@@ -1119,6 +1119,48 @@ function QuizBApp() {
       }
     },
 
+    classReferencePreview() {
+      return {
+        referenceStudent: '',
+        referencePhoto: '',
+        referenceError: '',
+        referenceRequest: null,
+
+        async openClassReference(member, classId) {
+          if (this.$refs.classReferenceDialog.open) return;
+          this.clearClassReference();
+          const request = new AbortController();
+          this.referenceRequest = request;
+          this.referenceStudent = member.name;
+          this.$refs.classReferenceDialog.showModal();
+
+          try {
+            const result = await api.post('proctoring.class_reference', {
+              user_id: member.id,
+              class_id: classId,
+            }, { signal: request.signal });
+            if (this.$refs.classReferenceDialog?.open && !request.signal.aborted) this.referencePhoto = result.photo;
+          } catch (error) {
+            if (!request.signal.aborted) this.referenceError = error.message || 'Foto acuan gagal dimuat.';
+          } finally {
+            if (this.referenceRequest === request) this.referenceRequest = null;
+          }
+        },
+
+        clearClassReference() {
+          this.referenceRequest?.abort();
+          this.referenceRequest = null;
+          this.referenceStudent = '';
+          this.referencePhoto = '';
+          this.referenceError = '';
+        },
+
+        destroy() {
+          this.clearClassReference();
+        },
+      };
+    },
+
     resetExamPhotoUserId: null,
     async resetStudentExamPhoto(targetUser, classId = null) {
       if (this.resetExamPhotoUserId !== null) return;

@@ -92,7 +92,8 @@ function class_get(): void {
 
     // Ambil anggota
     $members = DB::all(
-        "SELECT u.id, u.name, u.email, u.avatar, cm.joined_at
+        "SELECT u.id, u.name, u.email, u.avatar, cm.joined_at,
+                (u.role IN ('user','pelajar')) AS is_student
          FROM class_members cm JOIN users u ON u.id = cm.user_id
          WHERE cm.class_id = ?
          ORDER BY cm.joined_at ASC",

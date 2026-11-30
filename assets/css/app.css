@@ -431,6 +431,8 @@ html { scroll-behavior: smooth; }
   animation: slideUp 0.3s ease-out;
 }
 .dark .modal-box { background: #111827; border: 1px solid #1f2937; }
+.class-reference-dialog { margin: auto; width: calc(100% - 1.5rem); }
+.class-reference-dialog::backdrop { background: rgba(0,0,0,0.6); }
 
 /* ---- Responsive ---- */
 @media (max-width: 640px) {

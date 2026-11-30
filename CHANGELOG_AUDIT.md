@@ -447,3 +447,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 * **Hasil Verifikasi**:
   - Pengecekan referensi `fix_correct_answers` lintas repo -> tidak dipanggil oleh kode frontend/test lain.
   - `git diff --check` -> bersih tanpa error whitespace/conflict. *(Jalankan `php -l api/admin.php` di server setelah `git pull` untuk memastikan).*
+
+
+### [2026-11-30 21:56:02 WIB] — Pratinjau Foto Acuan di Halaman Kelas
+- Paket: Pratinjau foto acuan pelajar di Kelas > Anggota dan instruksi verifikasi, audit, serta sinkronisasi repo. Verifikasi sebelum push meliputi lint PHP/JS, 26 pemeriksaan akses dan reset, 52 pemeriksaan protokol, 29 tes regresi Node, tes frontend, tes dialog headless, dan git diff --check.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261130-215602.json](docs/change-audit/proctoring-20261130-215602.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

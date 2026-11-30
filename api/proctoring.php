@@ -77,6 +77,43 @@ function proctoring_save_reference(): void {
     ]);
 }
 
+function requireClassStudentForReference(int $targetUserId, int $classId, array $actor): void {
+    $isTeacher = $actor['role'] === 'pengajar';
+    $teacherScope = $isTeacher ? 'AND c.teacher_id = ? AND c.is_active = 1' : '';
+    $params = $isTeacher ? [$targetUserId, $classId, $actor['id']] : [$targetUserId, $classId];
+    $student = DB::one(
+        "SELECT cm.id FROM class_members cm
+         JOIN classes c ON c.id = cm.class_id
+         JOIN users u ON u.id = cm.user_id
+         WHERE cm.user_id = ? AND c.id = ? AND u.role IN ('user','pelajar')
+         $teacherScope
+         LIMIT 1",
+        $params
+    );
+    if (!$student) {
+        jsonError($isTeacher ? 'Pelajar ini bukan anggota kelas aktif yang Anda kelola.' : 'Pelajar ini bukan anggota kelas tersebut.', 403);
+    }
+}
+
+/** POST: load a student's reference on demand from the class roster. */
+function proctoring_class_reference(): void {
+    $actor = requirePengajar();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
+    $body = getJsonBody();
+    $targetUserId = (int)($body['user_id'] ?? 0);
+    $classId = (int)($body['class_id'] ?? 0);
+    if ($targetUserId <= 0 || $classId <= 0) jsonError('ID pelajar dan kelas harus valid.', 400);
+
+    requireClassStudentForReference($targetUserId, $classId, $actor);
+    $reference = proctoringReference($targetUserId);
+    if (!$reference['binary']) jsonError('Foto acuan pelajar belum tersedia.', 404);
+
+    $image = @getimagesizefromstring($reference['binary']);
+    if (($image[2] ?? null) !== IMAGETYPE_JPEG) jsonError('Foto acuan pelajar tidak dapat ditampilkan.', 422);
+
+    jsonSuccess(['photo' => 'data:image/jpeg;base64,' . base64_encode($reference['binary'])]);
+}
+
 /**
  * Reset foto acuan ujian mahasiswa oleh Admin atau Pengajar
  * POST /api.php?action=proctoring.reset_reference
@@ -91,16 +128,7 @@ function proctoring_reset_reference(): void {
 
     if (($user['role'] ?? '') === 'pengajar') {
         if ($classId <= 0) jsonError('Pilih kelas mahasiswa yang akan direset.',400);
-        $isMyStudent = DB::one(
-            "SELECT cm.id FROM class_members cm
-             JOIN classes c ON c.id = cm.class_id
-             JOIN users u ON u.id = cm.user_id
-             WHERE cm.user_id = ? AND c.id = ? AND c.teacher_id = ? AND c.is_active = 1
-               AND u.role IN ('user','pelajar')
-             LIMIT 1",
-            [$targetUserId,$classId,$user['id']]
-        );
-        if (!$isMyStudent) jsonError('Mahasiswa ini bukan siswa di kelas aktif yang Anda kelola.',403);
+        requireClassStudentForReference($targetUserId, $classId, $user);
     }
 
     $resetOk = resetExamReferencePhoto($targetUserId);

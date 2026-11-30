@@ -1,0 +1,233 @@
+{
+  "recorded_at_wib": "2026-11-30T21:56:02+07:00",
+  "baseline": "410046c48b71629ca98c8faa9e1048baa03b3412",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "AGENTS.md",
+      "last_write_wib": "2026-11-30T21:55:27+07:00",
+      "sha256": "a9843ed72d6f657b9275ef00db362a9f6d26d1487348dfd0fb16a1eb2911e1a1",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 13,
+          "section": ""
+        }
+      ],
+      "description": "Privasi desktop dan alur verifikasi, audit, serta sinkronisasi Git"
+    },
+    {
+      "file": "api/class.php",
+      "last_write_wib": "2026-11-30T21:50:51+07:00",
+      "sha256": "2cb283183a2f8b67b6fef376e682ba5d29b7c4fa467c31170f8641a424803e91",
+      "hunks": [
+        {
+          "old_start": 95,
+          "old_count": 1,
+          "new_start": 95,
+          "new_count": 2,
+          "section": "function class_get(): void {"
+        }
+      ],
+      "description": "class_get: penanda role pelajar pada daftar anggota"
+    },
+    {
+      "file": "api/proctoring.php",
+      "last_write_wib": "2026-11-30T21:51:21+07:00",
+      "sha256": "b68465d24851e5310f22d4dbd09616f4132362aaf07f9f4173fd124ad8e65b39",
+      "hunks": [
+        {
+          "old_start": 79,
+          "old_count": 0,
+          "new_start": 80,
+          "new_count": 37,
+          "section": "function proctoring_save_reference(): void {"
+        },
+        {
+          "old_start": 94,
+          "old_count": 10,
+          "new_start": 131,
+          "new_count": 1,
+          "section": "function proctoring_reset_reference(): void {"
+        }
+      ],
+      "description": "Cakupan anggota kelas, pratinjau JPEG, dan pemakaian ulang aturan akses reset"
+    },
+    {
+      "file": "assets/css/app.css",
+      "last_write_wib": "2026-11-30T21:52:48+07:00",
+      "sha256": "4d10c0e5925311395fc570ac3cc6a09068ebefdd165da5e603d2ffa35929b4c1",
+      "hunks": [
+        {
+          "old_start": 433,
+          "old_count": 0,
+          "new_start": 434,
+          "new_count": 2,
+          "section": "html { scroll-behavior: smooth; }"
+        }
+      ],
+      "description": "Ukuran dialog foto acuan dan latar dialog"
+    },
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-11-30T21:51:21+07:00",
+      "sha256": "c9f90a260e944b78bd591f3f1169bf263daf4ba90510472744938a1abff1bc47",
+      "hunks": [
+        {
+          "old_start": 1121,
+          "old_count": 0,
+          "new_start": 1122,
+          "new_count": 42,
+          "section": "function QuizBApp() {"
+        }
+      ],
+      "description": "classReferencePreview: pembukaan dialog, permintaan foto, dan pembersihan saat ditutup"
+    },
+    {
+      "file": "pages/classroom-detail.html",
+      "last_write_wib": "2026-11-30T21:52:48+07:00",
+      "sha256": "0226d6d9324720284cb7f97f9333f414b9e770a5e4a0c524ea446fee31bae741",
+      "hunks": [
+        {
+          "old_start": 2,
+          "old_count": 1,
+          "new_start": 2,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 398,
+          "old_count": 7,
+          "new_start": 398,
+          "new_count": 16,
+          "section": ""
+        },
+        {
+          "old_start": 433,
+          "old_count": 0,
+          "new_start": 443,
+          "new_count": 20,
+          "section": ""
+        }
+      ],
+      "description": "Daftar anggota, tombol Lihat Foto Acuan, dan dialog foto"
+    },
+    {
+      "file": "tests/reset-photo-access.php",
+      "last_write_wib": "2026-11-30T21:52:48+07:00",
+      "sha256": "2361c873bfd0b590bd6344f88f40fc0e040c26f596908d97144cf40f816aa28f",
+      "hunks": [
+        {
+          "old_start": 10,
+          "old_count": 0,
+          "new_start": 11,
+          "new_count": 2,
+          "section": "class DB {"
+        },
+        {
+          "old_start": 16,
+          "old_count": 1,
+          "new_start": 18,
+          "new_count": 4,
+          "section": "class DB {"
+        },
+        {
+          "old_start": 18,
+          "old_count": 1,
+          "new_start": 23,
+          "new_count": 1,
+          "section": "class DB {"
+        },
+        {
+          "old_start": 34,
+          "old_count": 0,
+          "new_start": 40,
+          "new_count": 22,
+          "section": "function runReset(string $label,string $role,array $input,int $expected,string $"
+        },
+        {
+          "old_start": 49,
+          "old_count": 0,
+          "new_start": 77,
+          "new_count": 7,
+          "section": "try {"
+        },
+        {
+          "old_start": 50,
+          "old_count": 0,
+          "new_start": 85,
+          "new_count": 11,
+          "section": "try {"
+        }
+      ],
+      "description": "Otorisasi pratinjau, JPEG, foto kosong, dan regresi reset"
+    },
+    {
+      "file": "tests/reset-photo-browser.cjs",
+      "last_write_wib": "2026-11-30T21:53:43+07:00",
+      "sha256": "b1f72fb6ab04558ba584d184aa83f4c98c724b20bc3a9daa14be50aaaf6ae876",
+      "hunks": [
+        {
+          "old_start": 8,
+          "old_count": 2,
+          "new_start": 8,
+          "new_count": 5,
+          "section": "const {chromium}=require(process.env.PLAYWRIGHT_MODULE_DIR||'playwright');"
+        },
+        {
+          "old_start": 11,
+          "old_count": 1,
+          "new_start": 14,
+          "new_count": 1,
+          "section": "const {chromium}=require(process.env.PLAYWRIGHT_MODULE_DIR||'playwright');"
+        },
+        {
+          "old_start": 13,
+          "old_count": 0,
+          "new_start": 17,
+          "new_count": 9,
+          "section": "const {chromium}=require(process.env.PLAYWRIGHT_MODULE_DIR||'playwright');"
+        },
+        {
+          "old_start": 15,
+          "old_count": 1,
+          "new_start": 27,
+          "new_count": 2,
+          "section": "const {chromium}=require(process.env.PLAYWRIGHT_MODULE_DIR||'playwright');"
+        },
+        {
+          "old_start": 17,
+          "old_count": 1,
+          "new_start": 30,
+          "new_count": 2,
+          "section": "const {chromium}=require(process.env.PLAYWRIGHT_MODULE_DIR||'playwright');"
+        }
+      ],
+      "description": "Integrasi tombol dan dialog pratinjau pada templat kelas"
+    },
+    {
+      "file": "tests/reset-photo-frontend.cjs",
+      "last_write_wib": "2026-11-30T21:53:08+07:00",
+      "sha256": "609b687881b893ebcb11c73b612ef4d5803a6644f283a72b4b0b1ff392a412f2",
+      "hunks": [
+        {
+          "old_start": 3,
+          "old_count": 1,
+          "new_start": 3,
+          "new_count": 1,
+          "section": "let requests=[],notices=[],accepted=true,finish;"
+        },
+        {
+          "old_start": 11,
+          "old_count": 0,
+          "new_start": 12,
+          "new_count": 37,
+          "section": "vm.createContext(ctx);vm.runInContext(fs.readFileSync('assets/js/app.v5.js','utf"
+        }
+      ],
+      "description": "Status pratinjau, foto kosong, dan pembatalan permintaan"
+    }
+  ]
+}

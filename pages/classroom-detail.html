@@ -1,5 +1,5 @@
 <!-- CLASSROOM DETAIL PAGE -->
-<div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
+<div x-data="classReferencePreview()" class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
 
   <!-- Loading -->
   <div x-show="classroom.detailLoading" class="space-y-6">
@@ -395,13 +395,22 @@
                     <p class="text-xs text-gray-400 truncate" x-text="member.email"></p>
                   </div>
                   <template x-if="(classroom.isTeacher && user?.role === 'pengajar') || user?.role === 'admin'">
-                    <button type="button" @click="resetStudentExamPhoto(member, classroom.detail.id)"
-                            :disabled="resetExamPhotoUserId !== null"
-                            :aria-label="'Reset foto acuan wajah ' + member.name"
-                            class="text-xs text-amber-600 dark:text-amber-400 hover:underline disabled:opacity-50 disabled:cursor-wait flex-shrink-0"
-                            title="Reset foto acuan wajah ujian siswa">
-                      <span x-text="resetExamPhotoUserId === member.id ? 'Mereset…' : 'Reset Wajah'"></span>
-                    </button>
+                    <div class="flex shrink-0 flex-col items-end gap-2">
+                      <button type="button"
+                              x-show="Number(member.is_student) === 1 && (user?.role === 'admin' || Number(classroom.detail.is_active) === 1)"
+                              @click="openClassReference(member, classroom.detail.id)"
+                              :aria-label="'Lihat foto acuan ' + member.name"
+                              class="text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline">
+                        Lihat Foto Acuan
+                      </button>
+                      <button type="button" @click="resetStudentExamPhoto(member, classroom.detail.id)"
+                              :disabled="resetExamPhotoUserId !== null"
+                              :aria-label="'Reset foto acuan wajah ' + member.name"
+                              class="text-xs text-amber-600 dark:text-amber-400 hover:underline disabled:opacity-50 disabled:cursor-wait"
+                              title="Reset foto acuan wajah ujian siswa">
+                        <span x-text="resetExamPhotoUserId === member.id ? 'Mereset…' : 'Reset Wajah'"></span>
+                      </button>
+                    </div>
                   </template>
                   <!-- Kick button (teacher only) -->
                   <template x-if="classroom.isTeacher">
@@ -430,6 +439,26 @@
     <p class="text-lg">Kelas tidak ditemukan</p>
     <button @click="navigate('/classroom')" class="mt-4 btn-primary">← Kembali ke Kelas</button>
   </div>
+
+  <dialog x-ref="classReferenceDialog" aria-labelledby="class-reference-title" aria-describedby="class-reference-description"
+          @close="if (!$el.open) clearClassReference()"
+          class="modal-box class-reference-dialog p-5 text-gray-900 dark:text-white sm:p-6">
+    <h2 id="class-reference-title" class="text-lg font-bold">Foto Acuan Ujian</h2>
+    <p class="mt-1 break-words font-semibold" x-text="referenceStudent"></p>
+    <p id="class-reference-description" class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+      Cocokkan wajah pada foto ini dengan pelajar yang namanya tertera di atas.
+    </p>
+    <p x-show="referenceRequest" role="status" class="my-6 text-center text-sm text-gray-600 dark:text-gray-300">Memuat foto acuan…</p>
+    <p x-show="referenceError" role="alert" class="my-4 text-sm text-red-700 dark:text-red-300" x-text="referenceError"></p>
+    <template x-if="referencePhoto">
+      <img :src="referencePhoto" :alt="'Foto acuan ujian ' + referenceStudent"
+           @error="referencePhoto = ''; referenceError = 'Foto acuan tidak dapat ditampilkan.'"
+           class="mx-auto mt-4 max-h-[55vh] max-w-full rounded-lg object-contain">
+    </template>
+    <form method="dialog" class="mt-5 flex justify-end">
+      <button type="submit" class="btn-secondary" autofocus>Tutup</button>
+    </form>
+  </dialog>
 
   <!-- === LEAVE CLASS MODAL (pelajar) === -->
   <template x-if="classroom.leaveModal.show">
