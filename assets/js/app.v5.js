@@ -149,7 +149,12 @@ function QuizBApp() {
       // Daftar quiz khusus untuk dropdown di tab Soal — agar tidak menimpa
       // pagination admin.quizzes pada tab Quiz.
       quizPicker: [],
-      contentQuizzes: [], contentQuizCount: 0, contentSearch: '', contentCategoryFilter: null, contentOpenGroups: [], contentOpenCategories: [],
+      contentQuizzes: [], contentQuizCount: 0, contentSearch: '', contentCategoryFilter: null,
+      contentOpenGroups: [], contentPage: 1, contentPageSize: 20, contentListRequest: 0,
+      contentListLoading: false, contentListError: '', contentStructureLoading: false,
+      contentStructureError: '', contentStructureRequest: 0,
+      contentQuestionsLoading: false, contentQuestionsError: '', questionListRequest: 0,
+      copyDestination: { open: false, search: '', page: 1, total: 0, quizzes: [], loading: false, error: '', request: 0 },
       contentSelectedQuiz: null,
       groups: [],
       allCategories: [],
@@ -318,7 +323,11 @@ function QuizBApp() {
         // _guardRoute akan menangani:
         //   - user BELUM login → akses protected route → redirect /login
         //   - user SUDAH login → akses /login atau /register → redirect /dashboard
+        if (this.currentRoute === '/dashboard' && this.user && this.finishContentLogin()) return;
         this._guardRoute(this.currentRoute);
+        if (this.currentRoute === '/admin/content' && window.location.hash === initialHash && ['admin', 'pengajar'].includes(this.user?.role)) {
+          this.loadAdminTab('content');
+        }
       } catch (e) {
         console.error('App init failed', e);
         this.showToast('Terjadi kesalahan saat memuat aplikasi', 'error', '❌');
@@ -357,10 +366,32 @@ function QuizBApp() {
         this.showToast('Silakan login untuk mengakses halaman ini', 'warning', '⚠️');
         return this.navigate('/login');
       }
+      if (route === '/admin/content' && !this.user) return this.redirectToContentLogin();
       if (admin_routes.some(r => route.startsWith(r)) && !['admin', 'pengajar'].includes(this.user?.role)) {
         this.showToast('Akses ditolak', 'error', '⛔');
         return this.navigate('/');
       }
+    },
+
+    redirectToContentLogin() {
+      try { sessionStorage.setItem('quizb_return_to_content', '1'); } catch (_) {}
+      this.showToast('Masuk untuk mengelola konten', 'info', 'ℹ️');
+      this.navigate('/login');
+    },
+
+    finishContentLogin() {
+      let pending = false;
+      try {
+        pending = sessionStorage.getItem('quizb_return_to_content') === '1';
+        sessionStorage.removeItem('quizb_return_to_content');
+      } catch (_) {}
+      if (!pending) return false;
+      if (!['admin', 'pengajar'].includes(this.user?.role)) {
+        this.showToast('Halaman Konten hanya tersedia untuk admin dan pengajar', 'warning', '⚠️');
+        return false;
+      }
+      this.navigate('/admin/content');
+      return true;
     },
 
     // ---- Router ----
@@ -405,6 +436,7 @@ function QuizBApp() {
       };
 
       const route = routeMap[base] || (path === '/' ? '/' : '/404');
+      if (this.currentRoute === '/admin/content' && route !== '/admin/content') this.leaveContentQuiz();
       this.currentRoute = route;
       this.routeParams  = rest;
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -473,6 +505,7 @@ function QuizBApp() {
           this.showToast('Silakan login untuk mengakses halaman ini', 'warning', '⚠️');
           return this.navigate('/login');
         }
+        if (route === '/admin/content' && !this.user) return this.redirectToContentLogin();
         if (admin_routes.some(r => route.startsWith(r)) && !['admin', 'pengajar'].includes(this.user?.role)) {
           this.showToast('Akses ditolak', 'error', '⛔');
           return this.navigate('/');
@@ -497,7 +530,7 @@ function QuizBApp() {
           setTimeout(() => this.navigate(this.user?.role === 'admin' ? '/admin/stats' : '/admin/content'), 0);
           return;
         }
-        this.loadAdminTab(tab);
+        if (tab !== 'content' || this._userLoaded) this.loadAdminTab(tab);
       }
       if (route === '/classroom')          this.loadClassroom();
       if (route.startsWith('/classroom/') && params[0]) this.loadClassroomDetail(params[0]);
@@ -611,7 +644,7 @@ function QuizBApp() {
         this.startTournamentPolling();
         this.pollCounts();
         this.showToast(`Selamat datang, ${this.user.name}!`, 'success', '👋');
-        this.navigate('/dashboard');
+        if (!this.finishContentLogin()) this.navigate('/dashboard');
       } catch (e) {
         f.error = e.message;
       } finally {
@@ -1579,6 +1612,10 @@ function QuizBApp() {
     // ---- Admin ----
     async loadAdminTab(tab) {
       this.admin.tab = tab;
+      if (tab === 'content') {
+        await Promise.all([this.loadContentStructure(), this.loadContentQuizzes()]);
+        return;
+      }
       this.admin.loading = true;
       try {
         if (tab === 'stats') {
@@ -1592,17 +1629,6 @@ function QuizBApp() {
           if (!this.admin.categories.length) {
             this.admin.categories = await api.get('admin.category_list');
           }
-        } else if (tab === 'content') {
-          const [cats, groupsData, quizData] = await Promise.all([
-            api.get('admin.category_list'),
-            api.get('admin.group_list'),
-            api.get('admin.quiz_list', { limit: 500, search: '' }),
-          ]);
-          this.admin.categories        = cats;
-          this.admin.allCategories     = groupsData.all_categories || cats;  // untuk modal assign
-          this.admin.groups            = groupsData.groups || [];
-          this.admin.contentQuizzes    = quizData.quizzes || [];
-          this.admin.contentQuizCount  = quizData.total   || 0;
         } else if (tab === 'users') {
           const data = await api.get('admin.user_list', { page: this.admin.usersPage, limit: 15, search: this.admin.usersSearch });
           this.admin.users      = data.users  || [];
@@ -1662,117 +1688,164 @@ function QuizBApp() {
       }
     },
 
+    async loadContentStructure() {
+      const state = this.admin;
+      const request = ++state.contentStructureRequest;
+      const generation = this._privateGeneration;
+      state.contentStructureLoading = true;
+      state.contentStructureError = '';
+      try {
+        const [categories, groups] = await Promise.all([
+          api.get('admin.category_list'),
+          api.get('admin.group_list'),
+        ]);
+        if (state.contentStructureRequest !== request || this._privateGeneration !== generation) return;
+        state.categories = categories || [];
+        state.groups = groups.groups || [];
+        state.allCategories = groups.all_categories || state.categories;
+        if (state.contentCategoryFilter && !state.categories.some(c => Number(c.id) === state.contentCategoryFilter)) {
+          state.contentCategoryFilter = null;
+          state.contentPage = 1;
+          this.leaveContentQuiz();
+          await this.loadContentQuizzes();
+        }
+      } catch (_) {
+        if (state.contentStructureRequest === request && this._privateGeneration === generation) {
+          state.contentStructureError = 'Rumpun dan kategori gagal dimuat.';
+        }
+      } finally {
+        if (state.contentStructureRequest === request && this._privateGeneration === generation) {
+          state.contentStructureLoading = false;
+        }
+      }
+    },
+
+    async loadContentQuizzes() {
+      const state = this.admin;
+      const request = ++state.contentListRequest;
+      const generation = this._privateGeneration;
+      state.contentListLoading = true;
+      state.contentListError = '';
+      try {
+        const result = await api.get('admin.quiz_list', {
+          page: state.contentPage,
+          limit: state.contentPageSize,
+          search: state.contentSearch.trim(),
+          category_id: state.contentCategoryFilter || '',
+        });
+        if (state.contentListRequest !== request || this._privateGeneration !== generation) return;
+        const total = Number(result.total) || 0;
+        const lastPage = Math.max(1, Math.ceil(total / state.contentPageSize));
+        if (state.contentPage > lastPage) {
+          state.contentPage = lastPage;
+          return await this.loadContentQuizzes();
+        }
+        state.contentQuizzes = result.quizzes || [];
+        state.contentQuizCount = total;
+      } catch (_) {
+        if (state.contentListRequest === request && this._privateGeneration === generation) {
+          state.contentListError = 'Daftar kuis gagal dimuat.';
+        }
+      } finally {
+        if (state.contentListRequest === request && this._privateGeneration === generation) state.contentListLoading = false;
+      }
+    },
+
     onAdminContentSearch(value) {
       this.admin.contentSearch = value;
-      const search = value.trim().toLowerCase();
-      if (search) {
-        this.admin.contentOpenGroups = this.getVisibleContentGroups().map(g => g.id);
-      }
+      this.admin.contentPage = 1;
+      this.leaveContentQuiz();
+      this.admin.contentListRequest++;
+      this.admin.contentListLoading = true;
+      this.searchContentQuizzes();
     },
 
-    getVisibleContentGroups() {
-      const search = this.admin.contentSearch.trim().toLowerCase();
-      if (!search) return this.admin.groups;
-      return this.admin.groups.filter(group => {
-        if (group.name?.toLowerCase().includes(search) || (group.description || '').toLowerCase().includes(search)) {
-          return true;
-        }
-        return this.getContentGroupCategories(group).length > 0;
-      });
+    searchContentQuizzes: debounce(function() {
+      if (this.currentRoute === '/admin/content') this.loadContentQuizzes();
+    }, 250),
+
+    selectContentCategory(categoryId) {
+      this.admin.contentCategoryFilter = categoryId === null ? null : Number(categoryId);
+      this.admin.contentPage = 1;
+      this.leaveContentQuiz();
+      this.loadContentQuizzes();
+      this.$nextTick(() => this.$refs.contentListHeading?.focus());
     },
 
-    getContentGroupCategories(group) {
-      if (!group || !group.categories) return [];
-      const categories = group.categories.map(cat => {
-        const full = this.admin.categories.find(c => c.id === cat.id) || cat;
-        return { ...full, ...cat, quiz_count: full.quiz_count ?? 0, group_id: group.id };
-      });
-      const search = this.admin.contentSearch.trim().toLowerCase();
-      if (!search) return categories;
-      if (group.name?.toLowerCase().includes(search) || (group.description || '').toLowerCase().includes(search)) {
-        return categories;
-      }
-      return categories.filter(cat => {
-        const catMatch = cat.name?.toLowerCase().includes(search) || cat.slug?.toLowerCase().includes(search);
-        if (catMatch) return true;
-        return this.getQuizzesByCategory(cat.id).some(quiz => {
-          return quiz.title?.toLowerCase().includes(search)
-            || (quiz.category_name || '').toLowerCase().includes(search)
-            || (quiz.group_name || '').toLowerCase().includes(search);
-        });
-      });
-    },
-
-    filteredUnassignedCategories() {
-      const cats = this.admin.categories.filter(cat => !cat.group_id || cat.group_id === 0);
-      const search = this.admin.contentSearch.trim().toLowerCase();
-      if (!search) return cats;
-      return cats.filter(cat => {
-        const catMatch = cat.name?.toLowerCase().includes(search) || cat.slug?.toLowerCase().includes(search);
-        if (catMatch) return true;
-        return this.getQuizzesByCategory(cat.id).some(quiz => {
-          return quiz.title?.toLowerCase().includes(search)
-            || (quiz.category_name || '').toLowerCase().includes(search)
-            || (quiz.group_name || '').toLowerCase().includes(search);
-        });
-      });
-    },
-
-    getFilteredQuizzes() {
-      let quizzes = Array.isArray(this.admin.contentQuizzes) ? [...this.admin.contentQuizzes] : [];
-      if (this.admin.contentCategoryFilter) {
-        quizzes = quizzes.filter(q => Number(q.category_id) === Number(this.admin.contentCategoryFilter));
-      }
-      const search = this.admin.contentSearch.trim().toLowerCase();
-      if (!search) return quizzes;
-      return quizzes.filter(quiz => {
-        return quiz.title?.toLowerCase().includes(search)
-          || (quiz.category_name || '').toLowerCase().includes(search)
-          || (quiz.group_name || '').toLowerCase().includes(search);
-      });
-    },
-
-    setContentCategoryFilter(catId) {
-      this.admin.contentCategoryFilter = Number(this.admin.contentCategoryFilter) === Number(catId) ? null : catId;
-    },
-
-    getCategoryQuizCount(catId) {
-      return this.admin.contentQuizzes.filter(q => Number(q.category_id) === Number(catId)).length;
-    },
-
-    getQuizzesByCategory(catId) {
-      return this.admin.contentQuizzes.filter(q => Number(q.category_id) === Number(catId));
-    },
-
-    // Pilih quiz di panel kiri → muat soal ke panel kanan (full CRUD, pakai state existing)
     async selectContentQuiz(quiz) {
-      if (this.admin.contentSelectedQuiz?.id === quiz.id) return;
-      this.admin.contentSelectedQuiz   = quiz;
-      this.admin.questionsQuizId       = quiz.id;
-      this.admin.questionsQuizTitle    = quiz.title;
-      this.admin.questionsQuizFilter   = quiz.id;
-      this.admin.questionsPage         = 1;
-      this.admin.questionsSearch       = '';
+      if (Number(this.admin.contentSelectedQuiz?.id) === Number(quiz.id)) return;
+      this.admin.contentSelectedQuiz = quiz;
+      this.admin.questionsQuizId = quiz.id;
+      this.admin.questionsQuizTitle = quiz.title;
+      this.admin.questionsQuizFilter = quiz.id;
+      this.admin.questionsPage = 1;
+      this.admin.questionsSearch = '';
+      this.closeContentCopy();
+      this.$nextTick(() => this.$refs.contentQuestionHeading?.focus());
       await this.reloadQuizQuestions();
     },
 
-    // Kembali dari soal ke daftar quiz (panel kanan)
-    backToContentQuizList() {
+    leaveContentQuiz() {
+      this.admin.questionListRequest++;
       this.admin.contentSelectedQuiz = null;
-      this.admin.questionsAll        = [];
-      this.admin.questionsTotal      = 0;
-      this.admin.questionsPage       = 1;
-      this.admin.questionsSearch     = '';
+      this.admin.questionsQuizId = null;
+      this.admin.questionsQuizFilter = null;
+      this.admin.questionsAll = [];
+      this.admin.questionsTotal = 0;
+      this.admin.questionsSearch = '';
+      this.admin.contentQuestionsLoading = false;
+      this.admin.contentQuestionsError = '';
+      this.closeContentCopy();
+    },
+
+    backToContentQuizList() {
+      const quizId = this.admin.contentSelectedQuiz?.id;
+      this.leaveContentQuiz();
+      this.$nextTick(() => (document.getElementById('content-quiz-' + quizId) || this.$refs.contentListHeading)?.focus());
     },
 
     toggleContentGroup(groupId) {
-      const idx = this.admin.contentOpenGroups.indexOf(groupId);
-      if (idx === -1) {
-        this.admin.contentOpenGroups.push(groupId);
-      } else {
-        this.admin.contentOpenGroups.splice(idx, 1);
+      const index = this.admin.contentOpenGroups.indexOf(groupId);
+      if (index === -1) this.admin.contentOpenGroups.push(groupId);
+      else this.admin.contentOpenGroups.splice(index, 1);
+    },
+
+    closeContentCopy() {
+      const state = this.admin.copyDestination;
+      state.open = false;
+      state.request++;
+    },
+
+    async loadContentCopyQuizzes() {
+      const state = this.admin.copyDestination;
+      const request = ++state.request;
+      const sourceId = this.admin.contentSelectedQuiz?.id;
+      state.loading = true;
+      state.error = '';
+      try {
+        const data = await api.get('admin.quiz_list', {
+          page: state.page, limit: 10, search: state.search.trim(), exclude_id: sourceId,
+        });
+        if (request !== state.request || state !== this.admin.copyDestination) return;
+        state.quizzes = data.quizzes || [];
+        state.total = Number(data.total) || 0;
+      } catch (_) {
+        if (request === state.request) state.error = 'Kuis tujuan gagal dimuat.';
+      } finally {
+        if (request === state.request) state.loading = false;
       }
     },
+
+    openContentCopy() {
+      const state = this.admin.copyDestination;
+      Object.assign(state, { open: true, search: '', page: 1, total: 0, quizzes: [] });
+      this.loadContentCopyQuizzes();
+      this.$nextTick(() => this.$refs.contentCopySearch?.focus());
+    },
+
+    searchContentCopy: debounce(function() {
+      if (this.admin.copyDestination.open) this.loadContentCopyQuizzes();
+    }, 250),
 
     async loadAdminLiveChallenges(silent = false) {
       if (!silent) this.admin.liveChallenges.loading = true;
@@ -1826,26 +1899,6 @@ function QuizBApp() {
       }
     },
 
-    toggleContentCategory(catId) {
-      const idx = this.admin.contentOpenCategories.indexOf(catId);
-      if (idx === -1) {
-        this.admin.contentOpenCategories.push(catId);
-        // Sinkronkan panel kanan agar langsung menampilkan quiz kategori ini
-        this.admin.contentCategoryFilter = catId;
-        this.admin.contentSelectedQuiz   = null;
-        this.admin.questionsAll          = [];
-        this.admin.questionsTotal        = 0;
-      } else {
-        this.admin.contentOpenCategories.splice(idx, 1);
-        if (Number(this.admin.contentCategoryFilter) === Number(catId)) {
-          this.admin.contentCategoryFilter = null;
-          this.admin.contentSelectedQuiz   = null;
-          this.admin.questionsAll          = [];
-          this.admin.questionsTotal        = 0;
-        }
-      }
-    },
-
     // ---- Sort helpers (client-side, per page) ----
     sortAdmin(tab, key) {
       const s = this.admin.sort[tab];
@@ -1885,12 +1938,13 @@ function QuizBApp() {
       this.admin.questionsAll = this.admin.questionsAll.map(q => ({ ...q, _sel: checked }));
     },
 
-    async copySelectedQuestionsTo(targetQuizId) {
+    async copySelectedQuestionsTo(targetQuizId, targetTitle = null) {
+      const sourceRequest = this.admin.questionListRequest;
       const selectedIds = this.admin.questionsAll.filter(q => q._sel).map(q => q.id);
       if (selectedIds.length === 0) return;
       
       const targetQuiz = this.admin.quizPicker.find(q => q.id === targetQuizId) || this.admin.contentQuizzes.find(q => q.id === targetQuizId);
-      if (!confirm(`Yakin ingin menyalin ${selectedIds.length} soal terpilih ke quiz "${targetQuiz ? targetQuiz.title : ''}"?`)) return;
+      if (!confirm(`Yakin ingin menyalin ${selectedIds.length} soal terpilih ke quiz "${targetTitle || targetQuiz?.title || ''}"?`)) return;
       
       this.admin.loading = true;
       try {
@@ -1899,7 +1953,7 @@ function QuizBApp() {
           target_quiz_id: targetQuizId
         });
         this.showToast(`${selectedIds.length} soal berhasil disalin`, 'success', '📋');
-        this.toggleSelectAllQuestions(false);
+        if (sourceRequest === this.admin.questionListRequest) this.toggleSelectAllQuestions(false);
       } catch (e) {
         this.showToast('Gagal menyalin soal: ' + e.message, 'error', '❌');
       } finally {
@@ -2492,6 +2546,7 @@ function QuizBApp() {
     },
 
     closeAdminModal() {
+      this.$refs.adminFormDialog?.close();
       this.admin.modal.show = false;
       this.admin.form = {};
       this.admin.formError = '';
@@ -2500,6 +2555,12 @@ function QuizBApp() {
     async saveAdminForm() {
       const { type } = this.admin.modal;
       const f = this.admin.form;
+      this.admin.formError = '';
+      if ((type === 'quiz_create' || type === 'quiz_edit') && (f.title || '').trim().length < 3) {
+        this.admin.formError = 'Judul kuis wajib diisi, minimal 3 karakter.';
+        this.$refs.adminQuizTitle?.focus();
+        return;
+      }
       this.admin.loading = true;
       try {
         if (type === 'group_create') {
@@ -2510,12 +2571,23 @@ function QuizBApp() {
           this.showToast('Rumpun berhasil diperbarui', 'success', '✅');
         } else if (type === 'quiz_create' || type === 'quiz_edit') {
           // Jika kategori baru perlu dibuat terlebih dahulu
-          if (f._newCat && f._newCatName && f._newCatName.trim().length >= 2) {
-            const newCat = await api.post('admin.category_create', { name: f._newCatName.trim() });
-            f.category_id = newCat.id;
+          if (f._newCat) {
+            const categoryName = (f._newCatName || '').trim();
+            if (categoryName.length < 2) {
+              this.admin.formError = 'Nama kategori baru wajib diisi, minimal 2 karakter.';
+              this.$refs.adminNewCategory?.focus();
+              return;
+            }
+            const newCat = await api.post('admin.category_create', { name: categoryName });
+            f.category_id = Number(newCat.id);
+            f._newCat = false;
             this.admin.categories = await api.get('admin.category_list');
           }
-          if (!f.category_id) { this.admin.formError = 'Pilih atau buat kategori terlebih dahulu'; this.admin.loading = false; return; }
+          if (!f.category_id) {
+            this.admin.formError = 'Pilih kategori atau buat kategori baru.';
+            this.$refs.adminQuizCategory?.focus();
+            return;
+          }
           if (type === 'quiz_create') {
             const newQuiz = await api.post('admin.quiz_create', f);
             this.showToast('Quiz berhasil dibuat', 'success', '✅');
@@ -2525,10 +2597,10 @@ function QuizBApp() {
               await this.loadAdminTab('content');
               if (newQuiz && newQuiz.category_id) {
                 const catId = Number(newQuiz.category_id);
-                if (!this.admin.contentOpenCategories.includes(catId)) {
-                  this.admin.contentOpenCategories.push(catId);
-                }
                 this.admin.contentCategoryFilter = catId;
+                this.admin.contentPage = 1;
+                this.admin.contentSearch = '';
+                await this.loadContentQuizzes();
                 const catObj = (this.admin.categories || []).find(c => Number(c.id) === catId);
                 if (catObj && catObj.group_id && !this.admin.contentOpenGroups.includes(catObj.group_id)) {
                   this.admin.contentOpenGroups.push(catObj.group_id);
@@ -2673,7 +2745,8 @@ function QuizBApp() {
     // ---- Import soal dari File (Word/Excel) ----
 
     openImportFileModal() {
-      const targetQuizId = this.admin.questionsQuizFilter || this.admin.contentSelectedQuiz?.id;
+      const targetQuizId = this.currentRoute === '/admin/content'
+        ? this.admin.contentSelectedQuiz?.id : this.admin.questionsQuizFilter;
       if (!targetQuizId) {
         this.showToast('Pilih filter quiz terlebih dahulu sebagai tujuan import', 'error', '❌');
         return;
@@ -2750,7 +2823,8 @@ function QuizBApp() {
     // ---- Import soal dari QuizB ----
 
     async openImportQuizbModal(quizId = null) {
-      const targetQuizId = quizId || this.admin.questionsQuizFilter || this.admin.contentSelectedQuiz?.id || null;
+      const targetQuizId = quizId || (this.currentRoute === '/admin/content'
+        ? this.admin.contentSelectedQuiz?.id : this.admin.questionsQuizFilter) || null;
       if (!targetQuizId && !this.admin.quizPicker.length) {
         try {
           const d = await api.get('admin.quiz_list', { limit: 500 });
@@ -2861,25 +2935,67 @@ function QuizBApp() {
     },
 
     async reloadQuizQuestions() {
-      this.admin.loading = true;
+      const state = this.admin;
+      const request = ++state.questionListRequest;
+      const generation = this._privateGeneration;
+      const quizId = state.questionsQuizFilter;
+      const isContent = this.currentRoute === '/admin/content';
+      const isCurrent = () => state.questionListRequest === request && state.questionsQuizFilter === quizId
+        && this._privateGeneration === generation;
+      if (isContent) {
+        state.contentQuestionsLoading = true;
+        state.contentQuestionsError = '';
+        state.questionsAll = [];
+        state.questionsTotal = 0;
+        this.closeContentCopy();
+      } else {
+        state.loading = true;
+      }
       try {
-        const qData = await api.get('question.list_all', {
-          page:    this.admin.questionsPage,
-          search:  this.admin.questionsSearch,
-          quiz_id: this.admin.questionsQuizFilter,
+        const data = await api.get('question.list_all', {
+          page: state.questionsPage,
+          search: state.questionsSearch,
+          quiz_id: quizId,
         });
-        this.admin.questionsAll   = (qData.questions || []).map(q => ({ ...q, _sel: false }));
-        this.admin.questionsTotal = qData.total     || 0;
-        const quizInContent = (this.admin.contentQuizzes || []).find(q => Number(q.id) === Number(this.admin.questionsQuizFilter));
-        if (quizInContent) {
-          quizInContent.question_count = this.admin.questionsTotal;
+        if (!isCurrent()) return;
+        const total = Number(data.total) || 0;
+        const lastPage = Math.max(1, Math.ceil(total / 20));
+        if (isContent && state.questionsPage > lastPage) {
+          state.questionsPage = lastPage;
+          return await this.reloadQuizQuestions();
+        }
+        state.questionsAll = (data.questions || []).map(q => ({ ...q, _sel: false }));
+        state.questionsTotal = total;
+        if (!state.questionsSearch) {
+          const quiz = state.contentQuizzes.find(q => Number(q.id) === Number(quizId));
+          if (quiz) quiz.question_count = total;
         }
       } catch (e) {
-        this.showToast(e.message, 'error', '❌');
+        if (!isCurrent()) return;
+        if (isContent) state.contentQuestionsError = 'Soal gagal dimuat.';
+        else this.showToast(e.message, 'error', '❌');
       } finally {
-        this.admin.loading = false;
+        if (isCurrent()) {
+          if (isContent) state.contentQuestionsLoading = false;
+          else state.loading = false;
+        }
       }
     },
+
+    updateContentQuestionSearch(value) {
+      this.admin.questionsSearch = value;
+      this.admin.questionsPage = 1;
+      this.admin.questionsAll = [];
+      this.admin.questionsTotal = 0;
+      this.admin.contentQuestionsLoading = true;
+      this.admin.questionListRequest++;
+      this.closeContentCopy();
+      this.searchContentQuestions();
+    },
+
+    searchContentQuestions: debounce(function() {
+      if (this.currentRoute === '/admin/content' && this.admin.contentSelectedQuiz) this.reloadQuizQuestions();
+    }, 250),
 
     // ---- Buka Kelola Soal dari tab Content ----
     async openContentQuizQuestions(quiz) {

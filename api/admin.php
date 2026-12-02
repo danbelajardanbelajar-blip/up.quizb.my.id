@@ -99,6 +99,17 @@ function admin_quiz_list(): void {
         $whereConditions[] = "q.created_by = " . (int)$user['id'];
     }
     
+    $categoryId = max(0, (int)($_GET['category_id'] ?? 0));
+    if ($categoryId) {
+        $whereConditions[] = 'q.category_id = ?';
+        $params[] = $categoryId;
+    }
+    $excludeId = max(0, (int)($_GET['exclude_id'] ?? 0));
+    if ($excludeId) {
+        $whereConditions[] = 'q.id <> ?';
+        $params[] = $excludeId;
+    }
+
     if ($search !== '') {
         $whereConditions[] = "(q.title LIKE ? OR c.name LIKE ? OR g.name LIKE ?)";
         $like     = '%' . $search . '%';
@@ -117,7 +128,7 @@ function admin_quiz_list(): void {
     )['cnt'] ?? 0);
 
     $quizzes = DB::all(
-        "SELECT q.id, q.title, q.slug, q.category_id, q.difficulty, q.time_limit,
+        "SELECT q.id, q.title, q.slug, q.description, q.category_id, q.difficulty, q.time_limit,
                 q.passing_score, q.is_published, q.max_attempts, q.require_camera, q.created_at,
                 c.name AS category_name, g.name AS group_name,
                 u.name AS creator_name,
@@ -128,7 +139,7 @@ function admin_quiz_list(): void {
          LEFT JOIN category_groups g ON c.group_id = g.id
          LEFT JOIN users u ON q.created_by = u.id
          $where
-         ORDER BY q.created_at DESC
+         ORDER BY q.created_at DESC, q.id DESC
          LIMIT ? OFFSET ?",
         [...$params, $limit, $offset]
     );

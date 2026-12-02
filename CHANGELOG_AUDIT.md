@@ -452,3 +452,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-11-30 21:56:02 WIB] — Pratinjau Foto Acuan di Halaman Kelas
 - Paket: Pratinjau foto acuan pelajar di Kelas > Anggota dan instruksi verifikasi, audit, serta sinkronisasi repo. Verifikasi sebelum push meliputi lint PHP/JS, 26 pemeriksaan akses dan reset, 52 pemeriksaan protokol, 29 tes regresi Node, tes frontend, tes dialog headless, dan git diff --check.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261130-215602.json](docs/change-audit/proctoring-20261130-215602.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-02 23:13:06 WIB] — Perbaikan Halaman Konten Admin
+- Paket: Perbaikan halaman Konten admin. Pencarian dan paginasi kuis dari server, daftar soal sesuai kuis aktif, kartu responsif, akses keyboard, status memuat dan gagal, validasi dialog, dan kembali ke Konten sesudah login. Verifikasi lulus: lint PHP dan JavaScript, Edge headless pada lebar 320/390/1440 px dengan API simulasi, uji SQL SQLite dengan 521 kuis dan batas akses pengajar, tes foto acuan di browser dan frontend, serta git diff --check dengan CRLF yang sudah ada. Pengujian produksi berautentikasi belum dijalankan.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [admin-content-20261202-231306.json](docs/change-audit/admin-content-20261202-231306.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

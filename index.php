@@ -564,7 +564,7 @@ unset($_SESSION['flash_type'], $_SESSION['flash_msg'], $_SESSION['is_new_user'])
           <a x-show="user?.role === 'admin'" href="#/admin/live-challenges" @click.prevent="navigate('/admin/live-challenges')" :class="currentRoute==='/admin/live-challenges' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">📡 Challenge Live</a>
         </div>
 
-        <div x-show="admin.loading" class="flex justify-center py-12"><div class="w-8 h-8 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div></div>
+        <div x-show="admin.loading && currentRoute !== '/admin/content'" class="flex justify-center py-12"><div class="w-8 h-8 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div></div>
         
         <div x-show="currentRoute === '/admin/stats'"><?php include 'pages/admin-stats.html'; ?></div>
         <div x-show="currentRoute === '/admin/content'"><?php include 'pages/admin-content.html'; ?></div>

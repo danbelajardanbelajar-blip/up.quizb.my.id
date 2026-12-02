@@ -1,306 +1,193 @@
-<div x-show="true" class="animate-fade-in">
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
-      <div class="space-y-1">
-        <p class="text-sm text-gray-500 dark:text-gray-400">Kelola Rumpun, Kategori, dan Quiz dalam satu halaman.</p>
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Tampilan folder dan file</h2>
+<div>
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+      <div>
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Kelola konten</h2>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Kelola rumpun, kategori, kuis, dan soal.</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button @click="openAdminModal('group_create', { icon: '📚', color: '#6366f1', order_num: admin.groups.length + 1 })" class="btn-secondary text-sm px-4 py-2">+ Rumpun</button>
-        <button @click="openAdminModal('category_create', { icon: '📂', color: '#6366f1' })" class="btn-secondary text-sm px-4 py-2">+ Kategori</button>
-        <button @click="openAdminModal('quiz_create',{is_published:1,difficulty:'medium',time_limit:600,passing_score:60,category_id: admin.contentCategoryFilter || ''})" class="btn-primary text-sm px-4 py-2">+ Quiz</button>
-        <button @click="openImportFileModal()" class="btn-secondary text-sm px-4 py-2">📥 Import Soal</button>
-        <button @click="openImportQuizbModal()" class="btn-secondary text-sm px-4 py-2">🌐 Import QuizB</button>
+        <button type="button" @click="openAdminModal('group_create', { icon: '📚', color: '#6366f1', order_num: admin.groups.length + 1 })" class="btn-secondary text-sm">+ Rumpun</button>
+        <button type="button" @click="openAdminModal('category_create', { icon: '📂', color: '#6366f1' })" class="btn-secondary text-sm">+ Kategori</button>
+        <button type="button" @click="openAdminModal('quiz_create', { is_published: 1, difficulty: 'medium', time_limit: 600, passing_score: 60, category_id: admin.contentCategoryFilter || '' })" class="btn-primary text-sm">+ Kuis</button>
       </div>
     </div>
 
-    <div class="flex flex-col gap-4 mb-5">
-      <div class="relative max-w-xl">
-        <span class="absolute inset-y-0 left-3 flex items-center text-gray-400">🔍</span>
-        <input type="search"
-               :value="admin.contentSearch"
-               @input="onAdminContentSearch($event.target.value)"
-               placeholder="Cari rumpun, kategori, atau quiz..."
-               class="form-input pl-10 py-2 w-full" />
-      </div>
-      <div class="text-sm text-gray-500 dark:text-gray-400">Menampilkan <span class="font-semibold" x-text="admin.contentQuizCount"></span> quiz, <span class="font-semibold" x-text="admin.categories.length"></span> kategori, dan <span class="font-semibold" x-text="admin.groups.length"></span> rumpun.</div>
-    </div>
-
-    <div class="grid lg:grid-cols-[360px_1fr] gap-6">
-      <div class="card p-4 overflow-hidden">
-        <div class="font-semibold text-gray-800 dark:text-gray-100 mb-3">Struktur Konten</div>
-        <template x-for="group in getVisibleContentGroups()" :key="group.id">
-          <div class="mb-3">
-            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-900">
-              <button @click="toggleContentGroup(group.id)"
-                      class="flex-1 flex items-center justify-between text-left gap-3">
-                <div class="flex items-center gap-3">
-                  <span class="inline-flex h-9 w-9 rounded-full items-center justify-center text-lg"
-                        :style="'background:' + group.color + '22; color:' + group.color"> <span x-text="group.icon"></span></span>
-                  <div>
-                    <p class="font-semibold text-sm" x-text="group.name"></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400" x-text="getContentGroupCategories(group).length + ' kategori'"></p>
-                  </div>
-                </div>
-                <span class="text-sm text-gray-500" x-text="admin.contentOpenGroups.includes(group.id) ? '▾' : '▸'"></span>
+    <div class="grid lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] gap-4 items-start">
+      <section class="card p-3 sm:p-4 min-w-0" aria-labelledby="content-structure-heading" :aria-busy="admin.contentStructureLoading">
+        <h3 id="content-structure-heading" class="font-semibold text-gray-900 dark:text-white">Struktur konten</h3>
+        <p x-show="admin.contentStructureLoading" role="status" class="py-4 text-sm text-gray-600 dark:text-gray-300">Memuat rumpun dan kategori…</p>
+        <div x-show="admin.contentStructureError" class="py-4">
+          <p role="alert" class="text-sm text-red-700 dark:text-red-300" x-text="admin.contentStructureError"></p>
+          <button type="button" @click="loadContentStructure()" class="btn-secondary text-sm mt-2">Coba lagi</button>
+        </div>
+        <div x-show="!admin.contentStructureLoading && !admin.contentStructureError" class="mt-2 text-sm">
+          <button type="button" @click="selectContentCategory(null)" :aria-pressed="!admin.contentCategoryFilter"
+                  class="min-h-11 w-full rounded-lg px-2 text-left font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
+                  :class="!admin.contentCategoryFilter && 'bg-gray-100 dark:bg-gray-800'">Semua kuis</button>
+          <template x-for="group in admin.groups" :key="group.id">
+            <div class="mt-2 rounded-lg border border-gray-200 dark:border-gray-700 p-2">
+              <button type="button" @click="toggleContentGroup(group.id)" :aria-expanded="admin.contentOpenGroups.includes(group.id)"
+                      :aria-controls="'content-group-' + group.id" class="min-h-11 w-full text-left font-semibold break-words">
+                <span aria-hidden="true" x-text="admin.contentOpenGroups.includes(group.id) ? '▾' : '▸'"></span>
+                <span aria-hidden="true" x-text="group.icon"></span>
+                <span x-text="group.name"></span>
               </button>
-              <div class="flex gap-2 text-xs items-center">
-                <button @click.stop="openGroupAssignModal(group)" class="text-primary-600 hover:underline">Atur</button>
-                <button @click.stop="openAdminModal('group_edit', group)" class="text-blue-500 hover:underline">Edit</button>
-                <button @click.stop="deleteAdminItem('group', group.id)" class="text-red-500 hover:underline">Hapus</button>
-              </div>
-            </div>
-            <div x-show="admin.contentOpenGroups.includes(group.id)" class="mt-3 space-y-3 pl-4 border-l border-gray-200 dark:border-gray-700">
-              <template x-for="cat in getContentGroupCategories(group)" :key="cat.id">
-                <div class="rounded-lg border p-3 bg-white dark:bg-gray-950 transition-colors"
-                     :class="Number(admin.contentCategoryFilter) === Number(cat.id)
-                               ? 'border-primary-400 dark:border-primary-600 ring-1 ring-primary-300 dark:ring-primary-700'
-                               : 'border-gray-200 dark:border-gray-800'">
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex-1 min-w-0">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <button @click="toggleContentCategory(cat.id)" class="flex items-center gap-2 text-sm font-medium text-gray-800 dark:text-gray-100 hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
-                          <span x-text="admin.contentOpenCategories.includes(cat.id) ? '▾' : '▸'"></span>
-                          <span x-text="cat.name"></span>
-                        </button>
-                        <p class="text-xs text-gray-500 dark:text-gray-400" x-text="getCategoryQuizCount(cat.id) + ' quiz'"></p>
-                      </div>
-                    </div>
-                    <div class="flex gap-2 text-xs flex-shrink-0 items-center">
-                      <button @click.stop="openAdminModal('quiz_create', { is_published: 1, difficulty: 'medium', time_limit: 600, passing_score: 60, category_id: cat.id })" class="text-primary-600 dark:text-primary-400 hover:underline font-medium">+ Quiz</button>
-                      <button @click.stop="openAdminModal('category_edit', cat)" class="text-blue-500 hover:underline">Edit</button>
-                      <button @click.stop="deleteAdminItem('category', cat.id)" class="text-red-500 hover:underline">Hapus</button>
-                    </div>
-                  </div>
-                  <div x-show="admin.contentOpenCategories.includes(cat.id)" class="mt-3 space-y-2 pl-4 border-l border-primary-200 dark:border-primary-800">
-                    <template x-for="quiz in getQuizzesByCategory(cat.id)" :key="quiz.id">
-                      <div class="flex items-center justify-between gap-3 rounded-md px-3 py-2 cursor-pointer transition-colors"
-                           :class="admin.contentSelectedQuiz?.id === quiz.id
-                             ? 'bg-primary-50 dark:bg-primary-900/30 ring-1 ring-primary-300 dark:ring-primary-700'
-                             : 'bg-gray-50 dark:bg-gray-900 hover:bg-primary-50 dark:hover:bg-primary-900/20'"
-                           @click.stop="selectContentQuiz(quiz)">
-                        <div class="text-sm truncate flex-1 font-medium" :title="quiz.title" x-text="quiz.title"></div>
-                        <div class="flex gap-2 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
-                          <button @click.stop="openAdminModal('quiz_edit', quiz)" class="hover:text-blue-500">Edit</button>
-                          <button @click.stop="deleteAdminItem('quiz', quiz.id)" class="hover:text-red-500">Hapus</button>
-                        </div>
-                      </div>
-                    </template>
-                    <div x-show="getQuizzesByCategory(cat.id).length === 0" class="text-xs text-gray-500 italic py-1">Belum ada quiz dalam kategori ini</div>
-                  </div>
+              <div x-show="admin.contentOpenGroups.includes(group.id)" :id="'content-group-' + group.id">
+                <div class="flex flex-wrap gap-1 pb-2 text-xs">
+                  <button type="button" @click="openGroupAssignModal(group)" class="min-h-10 px-2 text-primary-700 dark:text-primary-300">Atur kategori</button>
+                  <button type="button" @click="openAdminModal('group_edit', group)" class="min-h-10 px-2">Edit rumpun</button>
+                  <button type="button" @click="deleteAdminItem('group', group.id)" class="min-h-10 px-2 text-red-700 dark:text-red-300">Hapus rumpun</button>
                 </div>
-              </template>
-              <div x-show="getContentGroupCategories(group).length === 0" class="text-sm text-gray-500 italic py-1">Rumpun ini belum memiliki kategori.</div>
-            </div>
-          </div>
-        </template>
-
-        <div class="mt-4" x-show="filteredUnassignedCategories().length > 0 || !admin.contentSearch">
-          <div class="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-2">Kategori Tanpa Rumpun</div>
-          <template x-for="cat in filteredUnassignedCategories()" :key="cat.id">
-            <div class="rounded-lg border p-3 mb-2 bg-white dark:bg-gray-950 cursor-pointer transition-colors"
-                 :class="Number(admin.contentCategoryFilter) === Number(cat.id)
-                           ? 'border-primary-400 dark:border-primary-600 ring-1 ring-primary-300 dark:ring-primary-700'
-                           : 'border-gray-200 dark:border-gray-800'"
-                 @click="toggleContentCategory(cat.id)">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2 flex-1 min-w-0">
-                  <span class="text-gray-500" x-text="admin.contentOpenCategories.includes(cat.id) ? '▾' : '▸'"></span>
-                  <div>
-                    <p class="font-medium text-sm text-gray-800 dark:text-gray-100 hover:text-primary-600 dark:hover:text-primary-400" x-text="cat.name"></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5" x-text="getCategoryQuizCount(cat.id) + ' quiz'"></p>
-                  </div>
-                </div>
-                <div class="flex gap-2 text-xs flex-shrink-0 items-center">
-                  <button @click.stop="openAdminModal('quiz_create', { is_published: 1, difficulty: 'medium', time_limit: 600, passing_score: 60, category_id: cat.id })" class="text-primary-600 dark:text-primary-400 hover:underline font-medium">+ Quiz</button>
-                  <button @click.stop="openAdminModal('category_edit', cat)" class="text-blue-500 hover:underline">Edit</button>
-                  <button @click.stop="deleteAdminItem('category', cat.id)" class="text-red-500 hover:underline">Hapus</button>
-                </div>
-              </div>
-              <div x-show="admin.contentOpenCategories.includes(cat.id)" class="mt-3 space-y-2 pl-4 border-l border-primary-200 dark:border-primary-800">
-                <template x-for="quiz in getQuizzesByCategory(cat.id)" :key="quiz.id">
-                  <div class="flex items-center justify-between gap-3 rounded-md px-3 py-2 cursor-pointer transition-colors"
-                       :class="admin.contentSelectedQuiz?.id === quiz.id
-                         ? 'bg-primary-50 dark:bg-primary-900/30 ring-1 ring-primary-300 dark:ring-primary-700'
-                         : 'bg-gray-50 dark:bg-gray-900 hover:bg-primary-50 dark:hover:bg-primary-900/20'"
-                       @click.stop="selectContentQuiz(quiz)">
-                    <div class="text-sm truncate flex-1 font-medium" :title="quiz.title" x-text="quiz.title"></div>
-                    <div class="flex gap-2 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
-                      <button @click.stop="openAdminModal('quiz_edit', quiz)" class="hover:text-blue-500">Edit</button>
-                      <button @click.stop="deleteAdminItem('quiz', quiz.id)" class="hover:text-red-500">Hapus</button>
+                <template x-for="cat in group.categories || []" :key="cat.id">
+                  <div class="border-t border-gray-200 dark:border-gray-700">
+                    <button type="button" @click="selectContentCategory(cat.id)" :aria-pressed="admin.contentCategoryFilter === Number(cat.id)"
+                            class="min-h-11 w-full rounded-lg px-2 text-left font-medium break-words hover:bg-gray-100 dark:hover:bg-gray-800"
+                            :class="admin.contentCategoryFilter === Number(cat.id) && 'bg-gray-100 dark:bg-gray-800'" x-text="cat.name"></button>
+                    <div class="flex flex-wrap gap-1 px-1 text-xs">
+                      <button type="button" @click="openAdminModal('category_edit', admin.categories.find(c => Number(c.id) === Number(cat.id)) || cat)" :aria-label="'Edit kategori ' + cat.name" class="min-h-10 px-2">Edit</button>
+                      <button type="button" @click="deleteAdminItem('category', cat.id)" :aria-label="'Hapus kategori ' + cat.name" class="min-h-10 px-2 text-red-700 dark:text-red-300">Hapus</button>
                     </div>
                   </div>
                 </template>
-                <div x-show="getQuizzesByCategory(cat.id).length === 0" class="text-xs text-gray-500 italic py-1">Belum ada quiz dalam kategori ini</div>
+                <p x-show="!group.categories?.length" class="px-2 py-2 text-gray-600 dark:text-gray-300">Rumpun ini belum memiliki kategori.</p>
               </div>
             </div>
           </template>
-          <div x-show="filteredUnassignedCategories().length === 0" class="text-sm text-gray-500 italic">Semua kategori sudah berada dalam rumpun.</div>
-        </div>
-      </div>
-
-      <div class="card p-4 overflow-hidden">
-        <!-- Header panel kanan -->
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
-          <!-- Header dinamis -->
-          <div>
-            <p class="text-sm text-gray-500 dark:text-gray-400"
-               x-text="admin.contentSelectedQuiz ? 'Kelola Soal' : 'Daftar Quiz'"></p>
-            <h3 class="font-semibold text-gray-900 dark:text-white truncate max-w-xs"
-                :title="admin.contentSelectedQuiz?.title"
-                x-text="admin.contentSelectedQuiz
-                  ? admin.contentSelectedQuiz.title
-                  : (admin.contentCategoryFilter
-                      ? (admin.categories.find(c => Number(c.id) === Number(admin.contentCategoryFilter))?.name || 'Kategori')
-                      : 'Pilih kategori')">
-            </h3>
-          </div>
-          <div class="flex items-center gap-2 flex-shrink-0">
-            <!-- Saat lihat soal: kembali + jumlah soal -->
-            <template x-if="admin.contentSelectedQuiz">
-              <div class="flex items-center gap-2">
-                <button @click="backToContentQuizList()"
-                        class="flex items-center gap-1 text-xs px-2 py-1 rounded border border-gray-200 dark:border-gray-700 text-gray-500 hover:text-primary-600 hover:border-primary-400 transition-colors">
-                  ← Quiz
-                </button>
-                <span class="badge badge-secondary text-xs" x-text="admin.questionsTotal + ' soal'"></span>
-              </div>
-            </template>
-            <!-- Saat lihat daftar quiz: tambah quiz + badge + reset -->
-            <template x-if="!admin.contentSelectedQuiz && admin.contentCategoryFilter">
-              <div class="flex items-center gap-2">
-                <button @click="openAdminModal('quiz_create', { is_published: 1, difficulty: 'medium', time_limit: 600, passing_score: 60, category_id: admin.contentCategoryFilter })"
-                        class="btn-primary text-xs px-2.5 py-1 flex items-center gap-1 font-medium shadow-sm">
-                  <span>+ Quiz</span>
-                </button>
-                <span class="badge badge-primary text-sm" x-text="getFilteredQuizzes().length + ' quiz'"></span>
-                <button @click="admin.contentCategoryFilter = null; admin.contentOpenCategories = []; admin.contentSelectedQuiz = null;"
-                        class="text-xs text-gray-500 hover:text-red-500 transition-colors">✕ Reset</button>
+          <div x-show="admin.categories.some(cat => !Number(cat.group_id))" class="mt-4">
+            <h4 class="font-semibold">Kategori tanpa rumpun</h4>
+            <template x-for="cat in admin.categories.filter(cat => !Number(cat.group_id))" :key="cat.id">
+              <div class="mt-2 rounded-lg border border-gray-200 dark:border-gray-700 p-2">
+                <button type="button" @click="selectContentCategory(cat.id)" :aria-pressed="admin.contentCategoryFilter === Number(cat.id)"
+                        class="min-h-11 w-full rounded-lg px-2 text-left font-medium break-words hover:bg-gray-100 dark:hover:bg-gray-800"
+                        :class="admin.contentCategoryFilter === Number(cat.id) && 'bg-gray-100 dark:bg-gray-800'" x-text="cat.name"></button>
+                <div class="flex flex-wrap gap-1 text-xs">
+                  <button type="button" @click="openAdminModal('category_edit', cat)" :aria-label="'Edit kategori ' + cat.name" class="min-h-10 px-2">Edit</button>
+                  <button type="button" @click="deleteAdminItem('category', cat.id)" :aria-label="'Hapus kategori ' + cat.name" class="min-h-10 px-2 text-red-700 dark:text-red-300">Hapus</button>
+                </div>
               </div>
             </template>
           </div>
+          <p x-show="!admin.categories.length" class="py-3 text-gray-600 dark:text-gray-300">Belum ada kategori. Gunakan tombol + Kategori untuk membuat kategori pertama.</p>
         </div>
+      </section>
 
-        <!-- STATE 1: Placeholder — belum ada kategori dipilih -->
-        <div x-show="!admin.contentCategoryFilter && !admin.contentSelectedQuiz"
-             class="flex flex-col items-center justify-center py-16 text-center text-gray-400 dark:text-gray-600">
-          <div class="text-5xl mb-4">📂</div>
-          <p class="font-medium text-gray-600 dark:text-gray-400 text-sm">Pilih kategori untuk melihat quiz</p>
-          <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Klik nama kategori di panel kiri</p>
-        </div>
-
-        <!-- STATE 2: Daftar quiz — kategori dipilih, belum klik quiz -->
-        <div x-show="admin.contentCategoryFilter && !admin.contentSelectedQuiz">
-          <div class="overflow-x-auto">
-            <table class="data-table w-full">
-              <thead><tr>
-                <th class="text-left">Judul Quiz</th>
-                <th class="text-left">Info Soal</th>
-                <th class="text-left">Status</th>
-                <th class="text-right">Aksi</th>
-              </tr></thead>
-              <tbody>
-                <template x-for="quiz in getFilteredQuizzes()" :key="quiz.id">
-                  <tr class="cursor-pointer hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors"
-                      @click="selectContentQuiz(quiz)">
-                    <td class="max-w-xs">
-                      <div class="font-medium text-sm truncate" :title="quiz.title" x-text="quiz.title"></div>
-                    </td>
-                    <td>
-                      <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap" x-text="quiz.question_count + ' soal'"></span>
-                    </td>
-                    <td>
-                      <span class="badge text-xs" :class="quiz.is_published ? 'badge-success' : 'badge-warning'"
-                            x-text="quiz.is_published ? 'Aktif' : 'Draft'"></span>
-                    </td>
-                    <td class="text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <button @click.stop="duplicateAdminQuiz(quiz.id)" class="text-xs text-green-600 dark:text-green-400 hover:underline">Duplikat</button>
-                        <button @click.stop="openAdminModal('quiz_edit', quiz)" class="text-xs text-blue-500 hover:underline">Edit</button>
-                        <button @click.stop="deleteAdminItem('quiz', quiz.id)" class="text-xs text-red-500 hover:underline">Hapus</button>
-                      </div>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
+      <div class="card p-3 sm:p-4 min-w-0">
+        <section x-show="!admin.contentSelectedQuiz" aria-labelledby="content-list-heading" :aria-busy="admin.contentListLoading">
+          <h3 id="content-list-heading" x-ref="contentListHeading" tabindex="-1" class="font-semibold text-gray-900 dark:text-white break-words"
+              x-text="admin.categories.find(cat => Number(cat.id) === admin.contentCategoryFilter)?.name || 'Semua kuis'"></h3>
+          <label for="content-quiz-search" class="mt-3 mb-1 block text-sm font-medium">Cari kuis</label>
+          <input id="content-quiz-search" type="search" :value="admin.contentSearch" @input="onAdminContentSearch($event.target.value)"
+                 placeholder="Judul kuis, kategori, atau rumpun" class="form-input w-full">
+          <p x-show="admin.contentListLoading" role="status" class="py-8 text-sm text-gray-600 dark:text-gray-300">Memuat daftar kuis…</p>
+          <div x-show="!admin.contentListLoading && admin.contentListError" class="py-8">
+            <p role="alert" class="text-sm text-red-700 dark:text-red-300" x-text="admin.contentListError"></p>
+            <button type="button" @click="loadContentQuizzes()" class="btn-secondary text-sm mt-2">Coba lagi</button>
           </div>
-          <div x-show="getFilteredQuizzes().length === 0" class="text-center py-10 text-gray-500 text-sm italic">
-            <p>Tidak ada quiz untuk kategori ini.</p>
-            <button @click="openAdminModal('quiz_create', { is_published: 1, difficulty: 'medium', time_limit: 600, passing_score: 60, category_id: admin.contentCategoryFilter })"
-                    class="mt-3 btn-primary text-xs px-3 py-1.5 not-italic inline-flex items-center gap-1 font-medium">
-              + Tambah Quiz Pertama
-            </button>
-          </div>
-        </div>
-
-        <!-- STATE 3: Kelola Soal — full CRUD inline, tanpa pindah halaman -->
-        <div x-show="admin.contentSelectedQuiz">
-          <!-- Toolbar soal -->
-          <div class="flex flex-wrap items-center gap-2 mb-3">
-            <div class="relative flex-1 min-w-[160px]">
-              <span class="absolute inset-y-0 left-2.5 flex items-center text-gray-400 pointer-events-none text-xs">🔍</span>
-              <input type="search"
-                     :value="admin.questionsSearch"
-                     @input="onAdminQuestionSearch($event.target.value)"
-                     placeholder="Cari soal..."
-                     class="form-input pl-8 py-1.5 text-sm w-full" />
+          <div x-show="!admin.contentListLoading && !admin.contentListError" class="mt-3">
+            <p role="status" class="mb-3 text-sm text-gray-600 dark:text-gray-300" x-show="admin.contentQuizCount"
+               x-text="admin.contentQuizCount + (admin.contentSearch.trim() ? ' kuis cocok' : ' kuis')"></p>
+            <div x-show="!admin.contentQuizCount" class="py-5 text-sm text-gray-600 dark:text-gray-300">
+              <p x-text="admin.contentSearch.trim() ? 'Tidak ada kuis yang cocok.' : 'Belum ada kuis dalam daftar ini.'"></p>
+              <button type="button" x-show="admin.contentSearch.trim()" @click="onAdminContentSearch('')" class="btn-secondary mt-2 text-sm">Hapus kata kunci</button>
             </div>
-            <label class="flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors">
-              <input type="checkbox"
-                     @change="toggleSelectAllQuestions($event.target.checked)"
-                     :checked="admin.questionsAll.length > 0 && admin.questionsAll.every(q => q._sel)"
-                     class="accent-primary-600" />
-              <span>Semua</span>
+            <ul class="space-y-2">
+              <template x-for="quiz in admin.contentQuizzes" :key="quiz.id">
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-2 sm:p-3">
+                  <div class="flex flex-wrap gap-2 items-start justify-between">
+                    <div class="min-w-0 flex-1 basis-48">
+                      <button type="button" :id="'content-quiz-' + quiz.id" @click="selectContentQuiz(quiz)"
+                              class="min-h-11 w-full py-1 text-left font-semibold break-words text-primary-700 dark:text-primary-300 hover:underline"
+                              :aria-label="'Buka soal untuk ' + quiz.title" x-text="quiz.title"></button>
+                      <p class="text-sm text-gray-600 dark:text-gray-300 break-words"
+                         x-text="[quiz.category_name, quiz.question_count + ' soal', Number(quiz.is_published) ? 'Terbit' : 'Draf'].filter(Boolean).join(' · ')"></p>
+                    </div>
+                    <div class="flex flex-wrap gap-1 text-sm">
+                      <button type="button" @click="duplicateAdminQuiz(quiz.id)" :aria-label="'Duplikat kuis ' + quiz.title" class="min-h-11 px-2 hover:underline">Duplikat</button>
+                      <button type="button" @click="openAdminModal('quiz_edit', quiz)" :aria-label="'Edit kuis ' + quiz.title" class="min-h-11 px-2 hover:underline">Edit</button>
+                      <button type="button" @click="deleteAdminItem('quiz', quiz.id)" :aria-label="'Hapus kuis ' + quiz.title" class="min-h-11 px-2 text-red-700 dark:text-red-300 hover:underline">Hapus</button>
+                    </div>
+                  </div>
+                </li>
+              </template>
+            </ul>
+            <nav x-show="admin.contentQuizCount > admin.contentPageSize" aria-label="Halaman kuis" class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+              <button type="button" @click="admin.contentPage--; loadContentQuizzes()" :disabled="admin.contentPage <= 1" class="btn-secondary disabled:opacity-50">Sebelumnya</button>
+              <span x-text="'Halaman ' + admin.contentPage + ' dari ' + Math.ceil(admin.contentQuizCount / admin.contentPageSize)"></span>
+              <button type="button" @click="admin.contentPage++; loadContentQuizzes()" :disabled="admin.contentPage * admin.contentPageSize >= admin.contentQuizCount" class="btn-secondary disabled:opacity-50">Berikutnya</button>
+            </nav>
+          </div>
+        </section>
+
+        <section x-show="admin.contentSelectedQuiz" aria-labelledby="content-question-heading">
+          <button type="button" @click="backToContentQuizList()" class="btn-secondary text-sm mb-3">← Daftar kuis</button>
+          <p class="text-sm text-gray-600 dark:text-gray-300">Kelola soal</p>
+          <h3 id="content-question-heading" x-ref="contentQuestionHeading" tabindex="-1" class="mb-3 text-lg font-semibold text-gray-900 dark:text-white break-words"
+              x-text="admin.contentSelectedQuiz?.title"></h3>
+          <div class="flex flex-wrap gap-2 items-start mb-4">
+            <button type="button" @click="openAdminModal('question_create', buildQuestionForm(admin.contentSelectedQuiz?.id))" class="btn-primary text-sm min-h-11">+ Soal</button>
+            <button type="button" @click="openImportFileModal()" class="btn-secondary text-sm min-h-11">Impor file</button>
+            <button type="button" @click="openImportQuizbModal()" class="btn-secondary text-sm min-h-11">Impor QuizB</button>
+            <details class="min-w-0">
+              <summary @keydown.escape.prevent="$el.parentElement.open = false; $el.focus()" class="btn-secondary text-sm min-h-11 cursor-pointer">Ekspor soal</summary>
+              <div class="mt-1 flex flex-wrap gap-1" @keydown.escape.prevent="$el.parentElement.open = false; $el.parentElement.querySelector('summary').focus()">
+                <template x-for="format in ['pdf', 'excel', 'word']" :key="format">
+                  <button type="button" @click="const details = $el.closest('details'); details.open = false; details.querySelector('summary').focus(); exportQuizQuestions(format)"
+                          class="btn-secondary text-sm uppercase" x-text="format"></button>
+                </template>
+              </div>
+            </details>
+          </div>
+
+          <label for="content-question-search" class="mb-1 block text-sm font-medium">Cari soal</label>
+          <input id="content-question-search" type="search" :value="admin.questionsSearch" @input="updateContentQuestionSearch($event.target.value)" class="form-input w-full">
+          <div x-show="!admin.contentQuestionsLoading && !admin.contentQuestionsError && admin.questionsAll.length" class="flex flex-wrap items-center gap-2 my-3 text-sm">
+            <label class="flex min-h-11 items-center gap-2">
+              <input type="checkbox" @change="toggleSelectAllQuestions($event.target.checked)"
+                     :checked="admin.questionsAll.length > 0 && admin.questionsAll.every(q => q._sel)" class="accent-primary-600">
+              Pilih semua di halaman ini
             </label>
-            <button @click="openImportFileModal()" class="btn-secondary text-xs px-2.5 py-1.5">📥 File</button>
-            <button @click="openImportQuizbModal()" class="btn-secondary text-xs px-2.5 py-1.5">🌐 QuizB</button>
-            <!-- Export dropdown -->
-            <div class="relative group">
-              <button class="btn-secondary text-xs px-2.5 py-1.5 flex items-center gap-1">
-                📤 Export
-                <span class="text-xs">▼</span>
-              </button>
-              <div class="absolute right-0 mt-1 w-32 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
-                <button @click="exportQuizQuestions('pdf')" class="block w-full text-left px-3 py-2 text-xs hover:bg-primary-50 dark:hover:bg-primary-900/30">📄 PDF</button>
-                <button @click="exportQuizQuestions('excel')" class="block w-full text-left px-3 py-2 text-xs hover:bg-green-50 dark:hover:bg-green-900/30">📊 Excel</button>
-                <button @click="exportQuizQuestions('word')" class="block w-full text-left px-3 py-2 text-xs hover:bg-blue-50 dark:hover:bg-blue-900/30">📝 Word</button>
-              </div>
+            <button type="button" @click="openContentCopy()" :disabled="!selectedAdminQuestionsCount" :aria-expanded="admin.copyDestination.open"
+                    aria-controls="content-copy-panel" class="btn-secondary text-sm disabled:opacity-50">Salin ke kuis</button>
+            <button type="button" @click="deleteSelectedQuestions()" :disabled="!selectedAdminQuestionsCount" class="btn-secondary text-sm text-red-700 dark:text-red-300 disabled:opacity-50">Hapus pilihan</button>
+          </div>
+          <p x-show="selectedAdminQuestionsCount > 0" role="status" class="mb-2 text-sm text-gray-600 dark:text-gray-300" x-text="selectedAdminQuestionsCount + ' soal terpilih'"></p>
+          <section x-show="admin.copyDestination.open" id="content-copy-panel" aria-labelledby="content-copy-heading" class="p-3 mb-3 rounded-lg border border-gray-200 dark:border-gray-700">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 id="content-copy-heading" class="font-semibold">Salin ke kuis lain</h4>
+              <button type="button" @click="closeContentCopy()" class="btn-secondary text-sm">Tutup</button>
             </div>
-            <div class="relative flex-shrink-0" x-data="{ open: false }" @click.away="open = false">
-              <button @click="open = !open" 
-                      :disabled="selectedAdminQuestionsCount === 0"
-                      class="btn-secondary text-xs px-2.5 py-1.5 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
-                📋 Salin ke...
-              </button>
-              <div x-show="open" class="absolute right-0 z-10 mt-1 w-56 bg-white dark:bg-gray-800 shadow-lg rounded-lg border border-gray-200 dark:border-gray-700 max-h-60 overflow-y-auto" style="display: none;">
-                <template x-for="q in admin.contentQuizzes.filter(x => x.id !== (admin.questionsQuizFilter || admin.contentSelectedQuiz?.id))" :key="q.id">
-                  <button @click="copySelectedQuestionsTo(q.id); open = false" class="block w-full text-left px-4 py-2 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 truncate" x-text="q.title"></button>
+            <label for="content-copy-search" class="mt-2 mb-1 block text-sm">Cari kuis tujuan</label>
+            <input id="content-copy-search" type="search" x-ref="contentCopySearch" :value="admin.copyDestination.search" class="form-input w-full"
+                   @input="admin.copyDestination.search = $event.target.value; admin.copyDestination.page = 1; admin.copyDestination.request++; admin.copyDestination.loading = true; searchContentCopy()">
+            <p x-show="admin.copyDestination.loading" role="status" class="mt-2 text-sm">Memuat kuis tujuan…</p>
+            <div x-show="!admin.copyDestination.loading && admin.copyDestination.error" class="mt-2 text-sm">
+              <p role="alert" x-text="admin.copyDestination.error"></p>
+              <button type="button" @click="loadContentCopyQuizzes()" class="btn-secondary mt-1">Coba lagi</button>
+            </div>
+            <div x-show="!admin.copyDestination.loading && !admin.copyDestination.error" class="mt-2 text-sm">
+              <p x-show="!admin.copyDestination.total">Tidak ada kuis tujuan yang cocok.</p>
+              <ul>
+                <template x-for="quiz in admin.copyDestination.quizzes" :key="quiz.id">
+                  <li><button type="button" @click="copySelectedQuestionsTo(quiz.id, quiz.title); closeContentCopy()"
+                              class="min-h-11 text-left break-words text-primary-700 dark:text-primary-300 hover:underline" x-text="quiz.title"></button></li>
                 </template>
-                <div x-show="admin.contentQuizzes.filter(x => x.id !== (admin.questionsQuizFilter || admin.contentSelectedQuiz?.id)).length === 0" class="px-4 py-3 text-xs text-gray-500 text-center">Tidak ada quiz lain.</div>
-              </div>
+              </ul>
+              <nav x-show="admin.copyDestination.total > 10" aria-label="Halaman kuis tujuan" class="mt-2 flex flex-wrap gap-2">
+                <button type="button" @click="admin.copyDestination.page--; loadContentCopyQuizzes()" :disabled="admin.copyDestination.page <= 1" class="btn-secondary disabled:opacity-50">Sebelumnya</button>
+                <button type="button" @click="admin.copyDestination.page++; loadContentCopyQuizzes()" :disabled="admin.copyDestination.page * 10 >= admin.copyDestination.total" class="btn-secondary disabled:opacity-50">Berikutnya</button>
+              </nav>
             </div>
-            <button @click="deleteSelectedQuestions()"
-                    :disabled="selectedAdminQuestionsCount === 0"
-                    class="btn-danger text-xs px-2.5 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed" title="Hapus Terpilih">🗑️</button>
-            <button @click="openAdminModal('question_create', buildQuestionForm(admin.contentSelectedQuiz?.id))"
-                    class="btn-primary text-xs px-3 py-1.5">+ Soal</button>
-          </div>
-          <div x-show="selectedAdminQuestionsCount > 0" class="text-xs text-gray-500 mb-2">
-            <span class="font-semibold" x-text="selectedAdminQuestionsCount"></span> soal terpilih.
-            <button @click="toggleSelectAllQuestions(false)" class="underline ml-1">Bersihkan</button>
-          </div>
-
+          </section>
           <!-- Daftar soal dalam format card -->
-          <div class="space-y-3">
+          <div x-show="!admin.contentQuestionsLoading && !admin.contentQuestionsError" class="space-y-3">
             <template x-for="(q, idx) in sortedAdmin('questions', admin.questionsAll)" :key="q.id">
               <div class="border border-gray-200 dark:border-gray-800 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-900/50 transition-colors">
                 <!-- Header dengan checkbox dan nomor -->
                 <div class="flex items-start gap-3 mb-3">
-                  <input type="checkbox" x-model="q._sel" class="accent-primary-600 mt-1 flex-shrink-0" />
+                  <input type="checkbox" x-model="q._sel" :aria-label="'Pilih soal ' + (((admin.questionsPage - 1) * 20) + idx + 1)" class="accent-primary-600 mt-1 flex-shrink-0" />
                   <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-1">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
                       <span class="inline-block px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-medium text-gray-600 dark:text-gray-400">
-                        Soal <span x-text="idx + 1"></span>
+                        Soal <span x-text="((admin.questionsPage - 1) * 20) + idx + 1"></span>
                       </span>
                       <span class="inline-block px-2 py-0.5 rounded-full bg-primary-50 dark:bg-primary-900/30 text-xs font-medium text-primary-600 dark:text-primary-400">
                         <span x-text="q.points"></span> poin
@@ -330,7 +217,7 @@
                               : 'border-gray-300 dark:border-gray-600 text-gray-400'">
                         <span x-text="String.fromCharCode(65 + oidx)"></span>
                       </span>
-                      <span class="flex-1 text-sm break-words leading-relaxed"
+                      <span class="flex-1 min-w-0 text-sm break-words leading-relaxed"
                             dir="auto"
                             :class="opt.is_correct
                               ? 'text-green-700 dark:text-green-300 font-medium'
@@ -345,11 +232,11 @@
                 <!-- Aksi -->
                 <div class="flex items-center justify-end gap-2 ml-7 pt-2 border-t border-gray-100 dark:border-gray-800">
                   <button @click="openAdminModal('question_edit', {...q, options: q.options.map(o=>({...o}))})"
-                          class="text-xs px-3 py-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors">
+                          class="text-xs min-h-10 px-3 py-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors">
                     ✏️ Edit
                   </button>
                   <button @click="deleteAdminItem('question', q.id)"
-                          class="text-xs px-3 py-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors">
+                          class="text-xs min-h-10 px-3 py-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors">
                     🗑️ Hapus
                   </button>
                 </div>
@@ -357,26 +244,23 @@
             </template>
           </div>
 
-          <!-- Empty state -->
-          <div x-show="admin.questionsAll.length === 0 && !admin.loading" class="text-center py-10 text-gray-400">
-            <p class="text-3xl mb-2">❓</p>
-            <p class="text-sm">Quiz ini belum memiliki soal</p>
-            <button @click="openAdminModal('question_create', buildQuestionForm(admin.contentSelectedQuiz?.id))"
-                    class="mt-3 btn-primary text-sm px-4 py-2">+ Tambah Soal Pertama</button>
+          <p x-show="admin.contentQuestionsLoading" role="status" class="py-8 text-sm text-gray-600 dark:text-gray-300">Memuat soal…</p>
+          <div x-show="admin.contentQuestionsError" class="py-8">
+            <p role="alert" class="mb-2 text-sm text-red-700 dark:text-red-300" x-text="admin.contentQuestionsError"></p>
+            <button type="button" class="btn-secondary text-sm" @click="reloadQuizQuestions()">Coba lagi</button>
+          </div>
+          <div x-show="!admin.contentQuestionsLoading && !admin.contentQuestionsError && !admin.questionsAll.length" class="py-8 text-sm text-gray-600 dark:text-gray-300">
+            <p x-text="admin.questionsSearch.trim() ? 'Tidak ada soal yang cocok.' : 'Kuis ini belum memiliki soal.'"></p>
+            <button type="button" x-show="admin.questionsSearch.trim()" @click="updateContentQuestionSearch('')" class="btn-secondary mt-3 text-sm">Hapus kata kunci</button>
+            <button type="button" x-show="!admin.questionsSearch.trim()" @click="openAdminModal('question_create', buildQuestionForm(admin.contentSelectedQuiz?.id))" class="btn-primary mt-3 text-sm">Tambah soal pertama</button>
           </div>
 
-          <!-- Pagination soal -->
-          <div x-show="admin.questionsTotal > 20" class="flex items-center justify-center gap-2 mt-4">
-            <button @click="admin.questionsPage--; reloadQuizQuestions()" :disabled="admin.questionsPage <= 1"
-                    class="px-3 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">← Prev</button>
-            <span class="text-xs text-gray-500 px-2"
-                  x-text="'Hal. ' + admin.questionsPage + ' / ' + Math.max(1, Math.ceil(admin.questionsTotal/20))"></span>
-            <button @click="admin.questionsPage++; reloadQuizQuestions()" :disabled="admin.questionsPage*20 >= admin.questionsTotal"
-                    class="px-3 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">Next →</button>
-          </div>
-        </div>
+          <nav x-show="!admin.contentQuestionsLoading && !admin.contentQuestionsError && admin.questionsTotal > 20" aria-label="Halaman soal" class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <button type="button" @click="admin.questionsPage--; reloadQuizQuestions()" :disabled="admin.questionsPage <= 1" class="btn-secondary disabled:opacity-50">Sebelumnya</button>
+            <span x-text="'Halaman ' + admin.questionsPage + ' dari ' + Math.ceil(admin.questionsTotal / 20)"></span>
+            <button type="button" @click="admin.questionsPage++; reloadQuizQuestions()" :disabled="admin.questionsPage * 20 >= admin.questionsTotal" class="btn-secondary disabled:opacity-50">Berikutnya</button>
+          </nav>
+        </section>
       </div>
     </div>
   </div>
-
-  <!-- ===== QUIZZES TAB ===== -->
