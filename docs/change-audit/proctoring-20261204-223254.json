@@ -1,0 +1,198 @@
+{
+  "recorded_at_wib": "2026-12-04T22:32:54+07:00",
+  "baseline": "adcf1345be0717cf15fd6723b49db920e1f2fa16",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "assets/js/quiz-engine.v6.js",
+      "last_write_wib": "2026-12-04T22:32:32+07:00",
+      "sha256": "a5234b9e8283ea541591b5b6af7f0de3b99a268e52b2ea50d473e3a505fb27f5",
+      "hunks": [
+        {
+          "old_start": 50,
+          "old_count": 10,
+          "new_start": 49,
+          "new_count": 0,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 278,
+          "old_count": 0,
+          "new_start": 269,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 280,
+          "old_count": 1,
+          "new_start": 271,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 340,
+          "old_count": 1,
+          "new_start": 330,
+          "new_count": 0,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 580,
+          "old_count": 110,
+          "new_start": 569,
+          "new_count": 0,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 873,
+          "old_count": 8,
+          "new_start": 752,
+          "new_count": 0,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 900,
+          "old_count": 1,
+          "new_start": 772,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 919,
+          "old_count": 1,
+          "new_start": 791,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 990,
+          "old_count": 1,
+          "new_start": 862,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 1094,
+          "old_count": 1,
+          "new_start": 966,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 1099,
+          "old_count": 1,
+          "new_start": 971,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 1104,
+          "old_count": 1,
+          "new_start": 976,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 1111,
+          "old_count": 1,
+          "new_start": 983,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        }
+      ]
+    },
+    {
+      "file": "pages/quiz-engine.html",
+      "last_write_wib": "2026-12-04T22:31:45+07:00",
+      "sha256": "9a402fe943f77b696c23d34ad7f6f4c023975a43b4b52e2cd01779ceefe3c7b4",
+      "hunks": [
+        {
+          "old_start": 458,
+          "old_count": 27,
+          "new_start": 457,
+          "new_count": 0,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/proctoring-browser.cjs",
+      "last_write_wib": "2026-12-04T22:31:45+07:00",
+      "sha256": "8ed0e780ec8d3144ed31423312a1343f0b5547e4fd3a31788884082c0059ad2b",
+      "hunks": [
+        {
+          "old_start": 3,
+          "old_count": 1,
+          "new_start": 3,
+          "new_count": 1,
+          "section": "const {chromium}=require(process.env.PLAYWRIGHT_MODULE_DIR||'playwright');"
+        }
+      ]
+    },
+    {
+      "file": "tests/test-proctoring-suite.cjs",
+      "last_write_wib": "2026-12-04T22:32:32+07:00",
+      "sha256": "0bbcbb9ddd713650669c9729bdcfd107d08e3be2ca2455936a82c71f8e1a2763",
+      "hunks": [
+        {
+          "old_start": 17,
+          "old_count": 1,
+          "new_start": 17,
+          "new_count": 1,
+          "section": "function harness({reference=true,refError=false,modelError=false}={}){"
+        },
+        {
+          "old_start": 111,
+          "old_count": 7,
+          "new_start": 111,
+          "new_count": 12,
+          "section": "test('rightward motion guide clears on cancellation',async()=>{const h=harness()"
+        },
+        {
+          "old_start": 119,
+          "old_count": 7,
+          "new_start": 124,
+          "new_count": 6,
+          "section": "test('noise threshold is strictly above 80; continuous loud sound stays blocked"
+        },
+        {
+          "old_start": 127,
+          "old_count": 3,
+          "new_start": 131,
+          "new_count": 6,
+          "section": "test('network failure reshuffles options locally and cannot leave quiet particip"
+        },
+        {
+          "old_start": 149,
+          "old_count": 2,
+          "new_start": 156,
+          "new_count": 2,
+          "section": "test('periodic identity checks never accumulate images or submit a snapshot arch"
+        },
+        {
+          "old_start": 156,
+          "old_count": 1,
+          "new_start": 162,
+          "new_count": 0,
+          "section": "test('noise and browser-event reports contain metadata only, without camera imag"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "nodeSyntaxChecks": [
+      "assets/js/quiz-engine.v6.js",
+      "tests/test-proctoring-suite.cjs",
+      "tests/proctoring-browser.cjs"
+    ],
+    "nodeRegressionTests": {
+      "passed": 28,
+      "failed": 0
+    },
+    "gitDiffCheck": "passed",
+    "desktopUiAccess": false,
+    "browserUiTestsExecuted": false,
+    "androidChanged": false,
+    "deployedToServer": false
+  }
+}

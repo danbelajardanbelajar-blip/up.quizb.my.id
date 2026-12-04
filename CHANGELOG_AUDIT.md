@@ -467,3 +467,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-04 22:12:46 WIB] — QUIZB-EVENT-IP: catat IP kejadian
 - Paket: Catat IP pembuat user, soal, dan pengerjaan kuis ke tabel notify_event_ips untuk laporan WhatsApp. php -l PHP server pada salinan sementara lulus; uji recordEventIp dengan DB tiruan lulus; git diff --check lulus (cr-at-eol untuk api/admin.php yang tersimpan CRLF). Belum diuji lewat pendaftaran atau kuis nyata saat dicatat. Parent a9159fa.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [event-ip-20261204-221246.json](docs/change-audit/event-ip-20261204-221246.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-04 22:32:54 WIB] — Menonaktifkan Deteksi Suara Web
+- Paket: Menonaktifkan pengawasan suara web: video-only audio:false pada kamera utama/fallback; menghapus analisis mikrofon, penalti kebisingan, dan overlay suara. Pemeriksaan wajah, timer, dan verifikasi pengumpulan tetap aktif. Verifikasi: node --check untuk 3 berkas JS/CJS; 28 tes regresi Node lolos; git diff --check bersih. Pengujian hanya terminal/VM JavaScript; tidak mengakses desktop atau menjalankan browser UI. Android tidak berubah.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261204-223254.json](docs/change-audit/proctoring-20261204-223254.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

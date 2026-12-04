@@ -14,7 +14,7 @@ function harness({reference=true,refError=false,modelError=false}={}){
  setInterval:(fn,ms)=>{timers.set(++id,{fn,ms});return id;},clearInterval:key=>timers.delete(key),setTimeout:(fn,ms)=>{delayed.set(++id,{fn,ms});return id;},clearTimeout:key=>delayed.delete(key)};
  let sequence=[];
  const api={get:async(action,params)=>{events.push({action,params});if(action==='proctoring.check_reference'){if(refError)throw Error('Reference API failed');return{protocol:2,has_reference:reference};}if(action==='quiz.questions')return{quiz:{id:19,require_camera:1},questions:[{id:1,options:[]}]};return{};},post:async(action,body)=>{events.push({action,body});if(action==='proctoring.begin')return{session:'a'.repeat(64),nonce:'b'.repeat(64),capture_protocol:body.entry_mode==='background'?'vps-single-v1':undefined};if(action==='proctoring.verify')return sequence.shift()||{status:'VERIFIED',verified:true,next_nonce:('c'+frames.toString(16).padStart(63,'0')).slice(0,64),message:'Verified by server'};if(action==='proctoring.save_reference')return{success:true};if(action==='attempt.submit')return{attempt_id:123,score:80};return{success:true};}};
- ctx.api=api;vm.createContext(ctx);vm.runInContext(engineCode,ctx);const q=ctx.QuizEngine();q.quiz={id:19,require_camera:1};q.assignmentId=42;q.phase='ready';q.questions=[{id:1,options:[{id:2}]}];q.answers={};q.timeLeft=100;q.$refs={faceScanVideo:video,proctorPipVideo:video,proctorFreezeVideo:video};q.$nextTick=fn=>fn();q.startBgMusic=()=>{};q.stopBgMusic=()=>{};q.startProctoringAudio=()=>{};q.initFullscreenListeners=()=>{};q.removeFullscreenListeners=()=>{};
+ ctx.api=api;vm.createContext(ctx);vm.runInContext(engineCode,ctx);const q=ctx.QuizEngine();q.quiz={id:19,require_camera:1};q.assignmentId=42;q.phase='ready';q.questions=[{id:1,options:[{id:2}]}];q.answers={};q.timeLeft=100;q.$refs={faceScanVideo:video,proctorPipVideo:video,proctorFreezeVideo:video};q.$nextTick=fn=>fn();q.startBgMusic=()=>{};q.stopBgMusic=()=>{};q.initFullscreenListeners=()=>{};q.removeFullscreenListeners=()=>{};
  return{q,ctx,api,Q,stream,track,listeners,video,timers,delayed,events,setSequence:values=>{sequence=values;}};
 }
 const verdict=(status,verified=false,n='d')=>({status,verified,next_nonce:n.repeat(64),message:status});
@@ -108,25 +108,32 @@ test('LPPAI VPS protocol captures nine guided frames and uses single frames only
 
 test('rightward motion guide clears on cancellation',async()=>{const h=harness();h.q.cameraStream=h.stream;h.q._vpsDirection='right';const pending=h.q._captureVpsMotion(h.video,h.q._cameraGeneration);await settle();for(let i=0;i<3;i++){const entry=[...h.delayed].find(([,t])=>t.ms===1000);h.delayed.delete(entry[0]);entry[1].fn();await settle();}assert.equal(h.q.scanDirection,'left');h.q.stopCamera();assert.equal(h.q.scanDirection,'');const entry=[...h.delayed].find(([,t])=>t.ms===1000);entry[1].fn();await assert.rejects(pending,/dibatalkan/);});
 
-function noiseHarness(){const h=harness();let volume=0;h.q.phase='playing';h.q.cameraStream=h.stream;h.q._audioData=new Uint8Array(256);h.q._audioAnalyser={getByteFrequencyData:data=>data.fill(volume)};h.q.questions=[{id:1,options:[{id:2},{id:3}]},{id:9,options:[{id:10}]}];h.q.answers={1:2,9:10};h.volume=v=>volume=v;return h;}
-test('noise threshold is strictly above 80; continuous loud sound stays blocked and quiet resumes immediately',async()=>{
- const h=noiseHarness();h.volume(80);for(let i=0;i<30;i++)h.q.checkAmbientNoise();assert.equal(h.q.isNoiseFrozen,false);
- h.volume(81);for(let i=0;i<10;i++)h.q.checkAmbientNoise();assert.equal(h.q.isNoiseFrozen,false);h.q.checkAmbientNoise();assert.equal(h.q.isNoiseFrozen,true);await settle();
- assert.equal(h.events.filter(e=>e.action==='proctoring.swap_question').length,1);assert.equal(h.q.answers[1],undefined);assert.equal(h.q.answers[9],10);assert.equal(h.q.questions[0].options.length,2);
- h.q.startTimer();h.timers.get(h.q.timerInterval).fn();assert.equal(h.q.timeLeft,100);for(let i=0;i<200;i++)h.q.checkAmbientNoise();assert.equal(h.q.isNoiseFrozen,true);assert.equal(h.events.filter(e=>e.action==='proctoring.swap_question').length,1);
- h.volume(80);h.q.checkAmbientNoise();assert.equal(h.q.isNoiseFrozen,false);h.timers.get(h.q.timerInterval).fn();assert.equal(h.q.timeLeft,99);
+test('camera start requests video only and never initializes microphone monitoring',async()=>{
+ const h=harness();const constraints=[];let audioContexts=0;
+ h.ctx.navigator.mediaDevices.getUserMedia=async options=>{constraints.push(options);return h.stream;};
+ h.ctx.window.AudioContext=class { constructor(){audioContexts++;throw Error('Microphone must not be analyzed');} };
+ await h.q.startQuiz();await settle();
+ assert.equal(constraints.length,1);assert.equal(constraints[0].audio,false);assert.equal(constraints[0].video.facingMode,'user');
+ assert.equal(audioContexts,0);assert.equal(h.q.phase,'playing');assert.equal(h.q.showFaceWarning,false);
+ assert(![...h.timers.values()].some(t=>t.ms===150));
+ assert.equal(h.events.filter(e=>e.action==='proctoring.swap_question').length,0);
+ assert(h.events.some(e=>e.action==='proctoring.verify'));
+ h.q.startTimer();h.timers.get(h.q.timerInterval).fn();assert.equal(h.q.timeLeft,99);
+ h.q.stopCamera();assert.equal(h.track.stops,1);
 });
-test('quiet recovery waits only for pending replacement, then unlocks without a countdown',async()=>{
- const h=noiseHarness();let release;h.api.post=()=>new Promise(resolve=>release=resolve);h.volume(90);for(let i=0;i<11;i++)h.q.checkAmbientNoise();await settle();h.volume(10);h.q.checkAmbientNoise();assert.equal(h.q.isNoiseFrozen,true);assert.equal(h.q._noiseSwapPending,true);
- release({swapped:true,new_question:{id:7,options:[{id:8}]}});await settle();assert.equal(h.q.isNoiseFrozen,false);assert.equal(h.q._noiseSwapPending,false);assert.equal(h.q.questions[0].id,7);assert.equal(h.q.answers[9],10);
+
+test('fallback camera constraints also never request a microphone',async()=>{
+ const h=harness();const constraints=[];
+ h.ctx.navigator.mediaDevices.getUserMedia=async options=>{constraints.push(options);if(constraints.length===1)throw Error('Camera resolution unsupported');return h.stream;};
+ await h.q.startQuiz();await settle();
+ assert.equal(constraints.length,2);assert(constraints.every(c=>c.audio===false));assert.equal(h.q.phase,'playing');
 });
-test('network failure reshuffles options locally and cannot leave quiet participants locked',async()=>{
- const h=noiseHarness();h.api.post=async()=>{throw Error('offline')};h.volume(90);for(let i=0;i<11;i++)h.q.checkAmbientNoise();await settle();assert.equal(h.q.isNoiseFrozen,true);assert.equal(h.q._noiseSwapPending,false);assert.equal(h.q.questions[0].id,1);assert.notEqual(h.q.questions[0].options[0].id,2);
- h.volume(0);h.q.checkAmbientNoise();assert.equal(h.q.isNoiseFrozen,false);
-});
-test('late noise replacement cannot change another camera session or duplicate an active question id',async()=>{
- const h=noiseHarness();h.api.post=async()=>({swapped:true,new_question:{id:9,options:[{id:11}]}});h.volume(90);for(let i=0;i<11;i++)h.q.checkAmbientNoise();await settle();assert.equal(h.q.questions[0].id,1);assert.equal(new Set(h.q.questions.map(q=>q.id)).size,2);
- const other=noiseHarness();let release;other.api.post=()=>new Promise(resolve=>release=resolve);other.volume(90);for(let i=0;i<11;i++)other.q.checkAmbientNoise();await settle();other.q.stopCamera();release({swapped:true,new_question:{id:77,options:[]}});await settle();assert.equal(other.q.questions[0].id,1);assert.equal(other.q.isNoiseFrozen,false);
+
+test('quiz template has no noise overlay or removed audio bindings',()=>{
+ const template=fs.readFileSync(path.join(root,'pages/quiz-engine.html'),'utf8');
+ assert(!/isNoiseFrozen|_noiseLoud|_noiseSwapPending|Suara Keramaian Terdeteksi/.test(template));
+ assert(!/startProctoringAudio|checkAmbientNoise|triggerNoisePenalty|proctoring\.swap_question/.test(engineCode));
+ assert(template.includes('showFaceWarning'));
 });
 
 test('first-time enrollment still uses the server motion challenge before starting questions',async()=>{
@@ -146,14 +153,13 @@ test('periodic identity checks never accumulate images or submit a snapshot arch
  assert.equal(Object.hasOwn(payload,'snapshots'),false);assert(h.events.some(e=>e.action==='proctoring.verify'));
 });
 
-test('noise and browser-event reports contain metadata only, without camera images',async()=>{
- const h=noiseHarness();h.q.initFullscreenListeners=undefined;
+test('browser-event reports contain metadata only, without camera images',async()=>{
+ const h=harness();h.q.initFullscreenListeners=undefined;
  // Use actual listener registration rather than the harness no-op.
  const original=vm.runInContext('QuizEngine()',h.ctx);original.quiz={id:19};original.phase='playing';
  original.cameraStream=h.stream;original.initFullscreenListeners();original._fullscreenListener();
  h.ctx.document.hidden=true;original._visibilityListener();
  h.api.post=async(action,body)=>{h.events.push({action,body});return {swapped:false};};
- await h.q.triggerNoisePenalty();
  for(const event of h.events.filter(e=>['proctoring.log_event','proctoring.swap_question'].includes(e.action))) assert.equal(Object.hasOwn(event.body,'snapshot'),false);
  assert.equal(h.events.filter(e=>e.action==='proctoring.log_event').length,2);
 });

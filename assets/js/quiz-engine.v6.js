@@ -47,16 +47,6 @@ function QuizEngine() {
     _scanInterval: null,
     _initialCheckedIn: false,
 
-    // Audio Proctoring (Crowd / Noise Detection)
-    _audioCtx: null,
-    _audioAnalyser: null,
-    _audioData: null,
-    _audioInterval: null,
-    _sustainedNoiseDuration: 0,
-    isNoiseFrozen: false,
-    _noiseSwapPending: false,
-    _noiseLoud: false,
-
     // Fullscreen Monitoring
     isFullscreenExited: false,
     _fullscreenListener: null,
@@ -276,8 +266,9 @@ function QuizEngine() {
           if (!window.QuizFaceVerifier) throw Error('Modul kamera belum tersedia. Muat ulang halaman.');
           await window.QuizFaceVerifier.initCascade();
           if (generation!==this._cameraGeneration) return;
+          // Face monitoring uses video only; do not request microphone access.
           let stream;
-          try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:true}); }
+          try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false}); }
           catch (_) { if (generation!==this._cameraGeneration) return; stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}); }
           if (generation!==this._cameraGeneration) { stream.getTracks().forEach(track=>track.stop()); return; }
           this.cameraStream=stream;
@@ -337,7 +328,6 @@ function QuizEngine() {
           }
         });
         this.startFaceVerificationLoop();
-        this.startProctoringAudio();
         this.initFullscreenListeners();
       }
     },
@@ -577,116 +567,6 @@ function QuizEngine() {
       }
     },
 
-    // ---- Web Audio Ambient Noise Monitoring ----
-    startProctoringAudio() {
-      if (!this.cameraStream || this.cameraStream.getAudioTracks().length === 0) return;
-
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-
-        this._audioCtx = new AudioCtx();
-        const source = this._audioCtx.createMediaStreamSource(this.cameraStream);
-        const analyser = this._audioCtx.createAnalyser();
-        analyser.fftSize = 512;
-        analyser.smoothingTimeConstant = 0.4;
-        source.connect(analyser);
-
-        this._audioAnalyser = analyser;
-        this._audioData = new Uint8Array(analyser.frequencyBinCount);
-        this._sustainedNoiseDuration = 0;
-
-        if (this._audioInterval) clearInterval(this._audioInterval);
-        this._audioInterval = setInterval(() => this.checkAmbientNoise(), 150);
-      } catch (err) {
-        console.warn('[Proctoring Audio Init Warning]', err);
-      }
-    },
-
-    checkAmbientNoise() {
-      if (this.phase !== 'playing' || !this._audioAnalyser) return;
-
-      this._audioAnalyser.getByteFrequencyData(this._audioData);
-
-      // Frekuensi vokal / bicara manusia: ~250 Hz - 3400 Hz (bin 3 s/d bin 40 pada fftSize 512)
-      let sum = 0, count = 0;
-      for (let i = 3; i <= 40; i++) {
-        sum += this._audioData[i];
-        count++;
-      }
-      const avgVoiceVolume = count > 0 ? (sum / count) : 0;
-
-      // Continue sampling while blocked; resume on the first quiet sample after reshuffling.
-      this._noiseLoud = avgVoiceVolume > 80;
-      if (this.isNoiseFrozen) {
-        this._sustainedNoiseDuration = 0;
-        if (!this._noiseLoud && !this._noiseSwapPending) this.isNoiseFrozen = false;
-        return;
-      }
-      // Spectrum magnitude threshold, not calibrated sound pressure in dB.
-      if (this._noiseLoud) {
-        this._sustainedNoiseDuration += 150;
-        if (this._sustainedNoiseDuration >= 1650) {
-          // Terdeteksi suara obrolan / keramaian berlanjut > 1.6 detik -> Hukuman Layar Dibekukan & Soal Ditukar!
-          this._sustainedNoiseDuration = 0;
-          this.triggerNoisePenalty();
-        }
-      } else {
-        this._sustainedNoiseDuration = Math.max(0, this._sustainedNoiseDuration - 100);
-      }
-    },
-
-    _shuffleNoiseOptions(index, questionId) {
-      const question = this.questions[index];
-      if (!question || question.id !== questionId || !Array.isArray(question.options)) return;
-      const options = [...question.options];
-      for (let i=options.length-1;i>0;i--) {
-        const j=Math.floor(Math.random()*(i+1));
-        [options[i],options[j]]=[options[j],options[i]];
-      }
-      // Ensure a visible change when the random shuffle happens to preserve the old order.
-      if (options.length>1 && options.every((option,i)=>option.id===question.options[i].id)) {
-        [options[0],options[1]]=[options[1],options[0]];
-      }
-      question.options=options;
-    },
-
-    async triggerNoisePenalty() {
-      if (this.isNoiseFrozen || this._noiseSwapPending) return;
-      this.isNoiseFrozen=true; this._noiseSwapPending=true;
-      const generation=this._cameraGeneration;
-      const index=this.currentIndex;
-      const currentQId=this.current?.id;
-      if (currentQId && currentQId in this.answers) delete this.answers[currentQId];
-      try {
-        if (generation!==this._cameraGeneration || this.phase!=='playing') return;
-        const swapRes=await api.post('proctoring.swap_question', {
-          quiz_id:this.quiz?.id || 0,
-          assignment_id:Number(this.assignmentId) || 0,
-          current_question_id:currentQId,
-          exclude_question_ids:this.questions.map(q=>q.id),
-          notes:'Suara melewati ambang spektrum 80 selama akumulasi 1,65 detik; soal diacak ulang.'
-        },{signal:AbortSignal.timeout(10000)});
-        if (generation!==this._cameraGeneration || this.phase!=='playing') return;
-        const replacement=swapRes?.swapped && swapRes.new_question;
-        // Do not duplicate an existing question/answer id if the server pool is exhausted.
-        if (replacement && replacement.id && Array.isArray(replacement.options)
-            && !this.questions.some((q,i)=>i!==index && q.id===replacement.id)) {
-          this.questions[index]=replacement;
-        } else this._shuffleNoiseOptions(index,currentQId);
-      } catch (error) {
-        if (generation===this._cameraGeneration && this.phase==='playing') {
-          this._shuffleNoiseOptions(index,currentQId);
-          console.warn('Question replacement unavailable; current options reshuffled.');
-        }
-      } finally {
-        if (generation===this._cameraGeneration) {
-          this._noiseSwapPending=false;
-          if (!this._noiseLoud) this.isNoiseFrozen=false;
-        }
-      }
-    },
-
     // ---- Navigasi Kembali ke Halaman Sebelumnya ----
     exitToPreviousPage() {
       let targetFallback = '';
@@ -870,14 +750,6 @@ function QuizEngine() {
         try { freezeVideo.pause(); freezeVideo.srcObject = null; } catch (_) {}
       }
       if (this._scanInterval) clearInterval(this._scanInterval);
-      if (this._audioInterval) clearInterval(this._audioInterval);
-      this._audioInterval=null; this._audioAnalyser=null; this._audioData=null;
-      this._noiseSwapPending=false; this._noiseLoud=false; this.isNoiseFrozen=false;
-      this._sustainedNoiseDuration=0;
-      if (this._audioCtx) {
-        try { this._audioCtx.close(); } catch(e) {}
-        this._audioCtx = null;
-      }
       this.removeFullscreenListeners();
       if (this._proctorVideo) {
         try {
@@ -897,7 +769,7 @@ function QuizEngine() {
     startTimer() {
       clearInterval(this.timerInterval);
       this.timerInterval = setInterval(() => {
-        if (this.isNoiseFrozen || this.showFaceWarning || this._finalizingSubmit || this.loading) return; // Waktu dijeda saat layar dibekukan (keramaian / wajah tidak terdeteksi)
+        if (this.showFaceWarning || this._finalizingSubmit || this.loading) return; // Waktu dijeda saat layar dibekukan (wajah tidak terdeteksi)
         if (this.timeLeft > 0) {
           this.timeLeft--;
         } else {
@@ -916,7 +788,7 @@ function QuizEngine() {
       clearInterval(this.questionTimerInterval);
       if (!resuming) this.questionTimeLeft = this.questionTimerDefault;
       this.questionTimerInterval = setInterval(() => {
-        if (this.isNoiseFrozen || this.showFaceWarning || this._finalizingSubmit || this.loading) return; // Waktu dijeda saat layar dibekukan (keramaian / wajah tidak terdeteksi)
+        if (this.showFaceWarning || this._finalizingSubmit || this.loading) return; // Waktu dijeda saat layar dibekukan (wajah tidak terdeteksi)
         if (this.questionTimeLeft > 0) {
           this.questionTimeLeft--;
         } else {
@@ -987,7 +859,7 @@ function QuizEngine() {
     // ---- Select answer ----
     selectOption(questionId, optionId) {
       if (this.phase !== 'playing') return;
-      if (this.isNoiseFrozen || this.showFaceWarning) return; // Kunci interaksi saat layar dibekukan (wajah tidak terdeteksi / keramaian)
+      if (this.showFaceWarning) return; // Kunci interaksi saat layar dibekukan (wajah tidak terdeteksi)
       this.answers[questionId] = optionId;
       
       // Hitung skor sementara (khusus challenge)
@@ -1091,24 +963,24 @@ function QuizEngine() {
 
     // ---- Navigation (hanya exam/challenge) ----
     next() {
-      if (this.isNoiseFrozen || this.showFaceWarning) return;
+      if (this.showFaceWarning) return;
       if (this.currentIndex < this.questions.length - 1) this.currentIndex++;
     },
     prev() {
       if (this.isReviewMode) return; // tidak boleh kembali di review mode
-      if (this.isNoiseFrozen || this.showFaceWarning) return;
+      if (this.showFaceWarning) return;
       if (this.currentIndex > 0) this.currentIndex--;
     },
     goTo(index) {
       if (this.isReviewMode) return;
-      if (this.isNoiseFrozen || this.showFaceWarning) return;
+      if (this.showFaceWarning) return;
       this.currentIndex = index;
       this.showNav = false;
     },
 
     toggleFlag(qId) {
       if (this.isReviewMode) return;
-      if (this.isNoiseFrozen || this.showFaceWarning) return;
+      if (this.showFaceWarning) return;
       if (this.flagged.has(qId)) this.flagged.delete(qId);
       else this.flagged.add(qId);
       this.flagged = new Set(this.flagged);

@@ -455,33 +455,6 @@
     </div>
   </div>
 
-  <!-- Screen Freeze Overlay on Crowd Noise Violation -->
-  <div x-show="isNoiseFrozen"
-       x-cloak
-       class="fixed inset-0 z-50 bg-gray-950/95 backdrop-blur-md flex items-center justify-center p-4 select-none">
-    <div class="max-w-md w-full bg-gray-900 border border-red-500/40 rounded-3xl p-7 text-center shadow-2xl text-white animate-bounce-subtle">
-      <div class="w-20 h-20 rounded-full bg-red-900/40 border-2 border-red-500/60 flex items-center justify-center mx-auto mb-4 text-4xl animate-pulse">
-        📢
-      </div>
-      <h2 class="text-xl font-extrabold text-red-400 mb-2">
-        Suara Keramaian Terdeteksi!
-      </h2>
-      <p class="text-sm text-gray-300 leading-relaxed mb-5">
-        Sistem pengawasan mendeteksi adanya suara keramaian atau percakapan di sekitar Anda.
-        Pengerjaan dijeda sementara dan <strong>soal saat ini diacak ulang</strong>.
-      </p>
-
-      <div class="p-4 bg-gray-800/80 border border-gray-700 rounded-2xl mb-5">
-        <p class="text-sm font-semibold text-amber-300" role="status"
-           x-text="_noiseLoud ? 'Layar terbuka otomatis setelah suasana kembali tenang.' : (_noiseSwapPending ? 'Suasana sudah tenang. Menyiapkan soal…' : 'Suasana sudah tenang. Silakan lanjutkan.')"></p>
-      </div>
-
-      <p class="text-xs text-gray-400">
-        💡 Harap jaga suasana ruangan tetap tenang dan hening agar ujian dapat dilanjutkan.
-      </p>
-    </div>
-  </div>
-
   <!-- Fullscreen Exit Warning Modal -->
   <div x-show="isFullscreenExited && phase === 'playing'"
        x-cloak
