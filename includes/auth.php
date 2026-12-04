@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/event_ip.php';
 // ============================================
 // includes/auth.php — Session & Auth Helpers
 // ============================================
@@ -202,6 +203,7 @@ function getOrCreateAnonUser(): array {
             [$name, $anonEmail, $hash]
         );
         $userId = (int) DB::lastId();
+        recordEventIp('user', $userId);
     } catch (\Throwable $e) {
         // Jika terjadi race condition (duplicate email), ambil user yang sudah terbentuk
         $existing = DB::one(

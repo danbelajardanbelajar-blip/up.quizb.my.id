@@ -462,3 +462,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-04 10:31:24 WIB] — Export Nilai Kelas ke PDF
 - Paket: Tombol Export Nilai PDF di detail kelas memakai assignment.class_report. PDF A4 lanskap berisi rekap dan rincian setiap tugas. Verifikasi: PHP lint, Node syntax check, git diff --check, 29 regresi proctoring, alur ekspor dengan API tiruan dan pdfmake 0.3.15, serta inspeksi PDF 27 halaman (74 siswa, 8 tugas) dan PDF kelas tanpa siswa.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [classroom-export-pdf-20261204-103124.json](docs/change-audit/classroom-export-pdf-20261204-103124.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-04 22:12:46 WIB] — QUIZB-EVENT-IP: catat IP kejadian
+- Paket: Catat IP pembuat user, soal, dan pengerjaan kuis ke tabel notify_event_ips untuk laporan WhatsApp. php -l PHP server pada salinan sementara lulus; uji recordEventIp dengan DB tiruan lulus; git diff --check lulus (cr-at-eol untuk api/admin.php yang tersimpan CRLF). Belum diuji lewat pendaftaran atau kuis nyata saat dicatat. Parent a9159fa.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [event-ip-20261204-221246.json](docs/change-audit/event-ip-20261204-221246.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

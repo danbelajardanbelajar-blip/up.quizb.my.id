@@ -200,6 +200,7 @@ function attempt_submit(): void {
         );
     }
     $attemptId = (int)DB::lastId();
+    recordEventIp('attempt', $attemptId);
     if ($proctoringKey!==null) {
         proctoringBindReceipt($proctoringKey,$attemptId);
     }

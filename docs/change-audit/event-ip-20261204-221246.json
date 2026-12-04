@@ -1,0 +1,133 @@
+{
+  "recorded_at_wib": "2026-12-04T22:12:46+07:00",
+  "baseline": "a9159fae87f9d61ab21f5d22965ab015b7092991",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/admin.php",
+      "last_write_wib": "2026-12-04T22:12:09+07:00",
+      "sha256": "fb33dcb28dab3fc4216df6f475fdecff42ad82b42f2a005c43755fb939fcf11d",
+      "hunks": [
+        {
+          "old_start": 987,
+          "old_count": 0,
+          "new_start": 988,
+          "new_count": 1,
+          "section": "function admin_quiz_duplicate(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/attempt.php",
+      "last_write_wib": "2026-12-04T22:12:09+07:00",
+      "sha256": "3287fcca69259c63296d209c8cc11bcb8e5d5375e7411656b2bc90e3dce7aa7f",
+      "hunks": [
+        {
+          "old_start": 202,
+          "old_count": 0,
+          "new_start": 203,
+          "new_count": 1,
+          "section": "function attempt_submit(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/auth.php",
+      "last_write_wib": "2026-12-04T22:12:09+07:00",
+      "sha256": "3eed2adea28f2d04feb565d82516b9b7d42ed04fd247e6420d49a03104c469b9",
+      "hunks": [
+        {
+          "old_start": 95,
+          "old_count": 0,
+          "new_start": 96,
+          "new_count": 1,
+          "section": "function auth_register(): void {"
+        },
+        {
+          "old_start": 392,
+          "old_count": 0,
+          "new_start": 394,
+          "new_count": 1,
+          "section": "function auth_google(): void {"
+        },
+        {
+          "old_start": 499,
+          "old_count": 0,
+          "new_start": 502,
+          "new_count": 1,
+          "section": "function auth_google_native(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/question.php",
+      "last_write_wib": "2026-12-04T22:12:09+07:00",
+      "sha256": "4943163989eeced387790764f09f7a73ebdb4f4002c1b1b14ddd6480c337a335",
+      "hunks": [
+        {
+          "old_start": 531,
+          "old_count": 0,
+          "new_start": 532,
+          "new_count": 1,
+          "section": "function question_create(): void {"
+        },
+        {
+          "old_start": 2822,
+          "old_count": 0,
+          "new_start": 2824,
+          "new_count": 1,
+          "section": "function question_import_save(): void {"
+        },
+        {
+          "old_start": 3406,
+          "old_count": 0,
+          "new_start": 3409,
+          "new_count": 1,
+          "section": "function question_import_quizb(): void {"
+        },
+        {
+          "old_start": 3561,
+          "old_count": 0,
+          "new_start": 3565,
+          "new_count": 1,
+          "section": "function question_copy_bulk(): void {"
+        }
+      ]
+    },
+    {
+      "file": "includes/auth.php",
+      "last_write_wib": "2026-12-04T22:12:09+07:00",
+      "sha256": "292865b1d66e2b647583da519a8ee7b1627b909c30410df9caafb81a78dfd462",
+      "hunks": [
+        {
+          "old_start": 1,
+          "old_count": 0,
+          "new_start": 2,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 204,
+          "old_count": 0,
+          "new_start": 206,
+          "new_count": 1,
+          "section": "function getOrCreateAnonUser(): array {"
+        }
+      ]
+    },
+    {
+      "file": "includes/event_ip.php",
+      "last_write_wib": "2026-12-04T22:12:09+07:00",
+      "sha256": "786c7e184f698fe2029e44290f4ee1ca60d9e703d1516711190646e55fd3e6be",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 16,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}

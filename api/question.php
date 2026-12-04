@@ -529,6 +529,7 @@ function question_create(): void {
 
 
     $qId = (int)DB::lastId();
+    recordEventIp('question', $qId);
 
 
 
@@ -2820,6 +2821,7 @@ function question_import_save(): void {
 
 
         $qid = (int)DB::lastId();
+        recordEventIp('question', $qid);
 
 
 
@@ -3404,6 +3406,7 @@ function question_import_quizb(): void {
 
 
             $newQid = (int)DB::lastId();
+            recordEventIp('question', $newQid);
 
 
 
@@ -3559,6 +3562,7 @@ function question_copy_bulk(): void {
                     [$targetQuizId, $q['question_text'], $q['type'], $q['points'], $q['explanation'], $maxOrder]
                 );
                 $newQuestionId = (int)DB::lastId();
+                recordEventIp('question', $newQuestionId);
 
                 $options = DB::all("SELECT * FROM options WHERE question_id = ?", [(int)$q['id']]);
                 foreach ($options as $opt) {

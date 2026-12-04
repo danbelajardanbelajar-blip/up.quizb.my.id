@@ -93,6 +93,7 @@ function auth_register(): void {
         'INSERT INTO users (name, email, password_hash, is_active, email_verification_token) VALUES (?, ?, ?, 0, ?)',
         [$name, $email, $hash, $tokenHash]
     );
+    recordEventIp('user', (int)DB::lastId());
 
     // Kirim email konfirmasi
     try {
@@ -390,6 +391,7 @@ function auth_google(): void {
             'INSERT INTO users (name, email, google_id) VALUES (?, ?, ?)',
             [$name, $email, $googleId]
         );
+        recordEventIp('user', (int)DB::lastId());
         $newUser = DB::one('SELECT id, name, email, role, has_onboarded FROM users WHERE google_id = ?', [$googleId]);
         loginUser($newUser);
         header('Location: ' . APP_URL . '/#/google-setup');
@@ -497,6 +499,7 @@ function auth_google_native(): void {
             'INSERT INTO users (name, email, google_id, is_active, has_onboarded) VALUES (?, ?, ?, 1, 1)',
             [$name, $email, $googleId]
         );
+        recordEventIp('user', (int)DB::lastId());
         $newUser = DB::one('SELECT id, name, email, role, has_onboarded FROM users WHERE google_id = ?', [$googleId]);
         loginUser($newUser);
 

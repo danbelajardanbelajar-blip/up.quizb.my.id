@@ -985,6 +985,7 @@ function admin_quiz_duplicate(): void {
             ]
         );
         $newQuestionId = (int)DB::lastId();
+        recordEventIp('question', $newQuestionId);
 
         $options = DB::all("SELECT * FROM options WHERE question_id = ?", [$q['id']]);
         foreach ($options as $opt) {
