@@ -457,3 +457,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-02 23:13:06 WIB] — Perbaikan Halaman Konten Admin
 - Paket: Perbaikan halaman Konten admin. Pencarian dan paginasi kuis dari server, daftar soal sesuai kuis aktif, kartu responsif, akses keyboard, status memuat dan gagal, validasi dialog, dan kembali ke Konten sesudah login. Verifikasi lulus: lint PHP dan JavaScript, Edge headless pada lebar 320/390/1440 px dengan API simulasi, uji SQL SQLite dengan 521 kuis dan batas akses pengajar, tes foto acuan di browser dan frontend, serta git diff --check dengan CRLF yang sudah ada. Pengujian produksi berautentikasi belum dijalankan.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [admin-content-20261202-231306.json](docs/change-audit/admin-content-20261202-231306.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-04 10:31:24 WIB] — Export Nilai Kelas ke PDF
+- Paket: Tombol Export Nilai PDF di detail kelas memakai assignment.class_report. PDF A4 lanskap berisi rekap dan rincian setiap tugas. Verifikasi: PHP lint, Node syntax check, git diff --check, 29 regresi proctoring, alur ekspor dengan API tiruan dan pdfmake 0.3.15, serta inspeksi PDF 27 halaman (74 siswa, 8 tugas) dan PDF kelas tanpa siswa.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [classroom-export-pdf-20261204-103124.json](docs/change-audit/classroom-export-pdf-20261204-103124.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

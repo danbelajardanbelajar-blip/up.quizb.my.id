@@ -90,6 +90,7 @@ function QuizBApp() {
       loading:      true,
       detail:       null,
       detailLoading: true,
+      exportingPdf:  false,
       joinModal:    { show: false },
       createModal:  { show: false },
       joinCode:     '',
@@ -3868,6 +3869,43 @@ function QuizBApp() {
         this.navigate('/classroom/' + (classId || ''));
       } catch (e) {
         this.showToast(e.message || 'Gagal menghapus tugas', 'error', '❌');
+      }
+    },
+
+    async exportClassroomToPdf(classId) {
+      if (!classId || !this.classroom.isTeacher || this.classroom.exportingPdf) return;
+
+      const generation = this._privateGeneration;
+      this.classroom.exportingPdf = true;
+      try {
+        const report = await api.get('assignment.class_report', { class_id: classId });
+        if (this._privateGeneration !== generation) return;
+        if (!report.assignments?.length) {
+          this.showToast('Belum ada tugas di kelas ini', 'warning', '📋');
+          return;
+        }
+
+        const { blob, filename } = await createClassroomReportPdf(report);
+        if (this._privateGeneration !== generation) return;
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        try {
+          link.click();
+        } finally {
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+        this.showToast('Unduhan PDF kelas dimulai', 'success', '📄');
+      } catch (e) {
+        if (this._privateGeneration === generation) {
+          this.showToast(e.message || 'Gagal mengekspor nilai kelas ke PDF', 'error', '❌');
+        }
+      } finally {
+        this.classroom.exportingPdf = false;
       }
     },
 

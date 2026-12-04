@@ -1,0 +1,71 @@
+{
+  "recorded_at_wib": "2026-12-04T10:31:24+07:00",
+  "baseline": "c1392dcdbdd661971ef3561c01c05d414086ba36",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-04T10:18:11+07:00",
+      "sha256": "702f00ccb130a677494038850ce375b06e75320a9cbe7864ed23e73a2614e32d",
+      "hunks": [
+        {
+          "old_start": 92,
+          "old_count": 0,
+          "new_start": 93,
+          "new_count": 1,
+          "section": "State classroom.exportingPdf"
+        },
+        {
+          "old_start": 3873,
+          "old_count": 0,
+          "new_start": 3875,
+          "new_count": 37,
+          "section": "Handler exportClassroomToPdf"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/classroom-report-pdf.js",
+      "last_write_wib": "2026-12-04T10:18:54+07:00",
+      "sha256": "9607bec19f08ec51522a51bff0f6d969b01562f98f81ff6a2b5482c1e137d42f",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 147,
+          "section": "Loader pdfmake, tabel rekap dan detail tugas, serta pembuatan Blob PDF"
+        }
+      ]
+    },
+    {
+      "file": "index.php",
+      "last_write_wib": "2026-12-04T10:18:11+07:00",
+      "sha256": "b28bfe65b0f8d0be15c3b3a51cec158622724182cb772ce511369c1d7d5bc0f7",
+      "hunks": [
+        {
+          "old_start": 662,
+          "old_count": 0,
+          "new_start": 663,
+          "new_count": 1,
+          "section": "Pemuatan skrip PDF dengan versi filemtime"
+        }
+      ]
+    },
+    {
+      "file": "pages/classroom-detail.html",
+      "last_write_wib": "2026-12-04T10:18:11+07:00",
+      "sha256": "117ff20f20dfb7ecdfcc2579eec3e81aa1a1a94132f1b7e2256f4c3753f451b1",
+      "hunks": [
+        {
+          "old_start": 72,
+          "old_count": 0,
+          "new_start": 73,
+          "new_count": 9,
+          "section": "Tombol Export Nilai PDF di panel pengajar"
+        }
+      ]
+    }
+  ],
+  "verification": "Tombol Export Nilai PDF di detail kelas memakai assignment.class_report. PDF A4 lanskap berisi rekap dan rincian setiap tugas. Verifikasi: PHP lint, Node syntax check, git diff --check, 29 regresi proctoring, alur ekspor dengan API tiruan dan pdfmake 0.3.15, serta inspeksi PDF 27 halaman (74 siswa, 8 tugas) dan PDF kelas tanpa siswa."
+}
