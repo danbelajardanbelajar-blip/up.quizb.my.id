@@ -26,6 +26,7 @@ function startSecureSession(): void {
         ]);
         session_name('QUIZB_SESSION');
         session_start();
+        registerReportSkipCookie();
     }
 }
 

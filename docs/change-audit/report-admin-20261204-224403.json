@@ -1,0 +1,56 @@
+{
+  "recorded_at_wib": "2026-12-04T22:44:03+07:00",
+  "baseline": "4cbde7fb57e03e2306db453386f98f414c4097bd",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "includes/auth.php",
+      "last_write_wib": "2026-12-04T22:43:24+07:00",
+      "sha256": "bccca5046ad5590ebc35090fdaa48b28ba80af965fc89e6a00c46bb6f1ebf008",
+      "hunks": [
+        {
+          "old_start": 28,
+          "old_count": 0,
+          "new_start": 29,
+          "new_count": 1,
+          "section": "function startSecureSession(): void {"
+        }
+      ]
+    },
+    {
+      "file": "includes/event_ip.php",
+      "last_write_wib": "2026-12-04T22:43:24+07:00",
+      "sha256": "585bb65bf5a8781ad9c6640f375879464aa380cdbf239581f2e9e0d6dc247542",
+      "hunks": [
+        {
+          "old_start": 10,
+          "old_count": 2,
+          "new_start": 10,
+          "new_count": 3,
+          "section": "function recordEventIp(string $entity, int $entityId): void {"
+        },
+        {
+          "old_start": 16,
+          "old_count": 0,
+          "new_start": 18,
+          "new_count": 27,
+          "section": "function recordEventIp(string $entity, int $entityId): void {"
+        }
+      ]
+    },
+    {
+      "file": "tests/report-skip-cookie.php",
+      "last_write_wib": "2026-12-04T22:43:24+07:00",
+      "sha256": "6e4993811205bfb34671a8575451aead354c3986a04d40bab8c9c93a4c5e4cb6",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 16,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}
