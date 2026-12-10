@@ -116,7 +116,7 @@ function QuizBApp() {
       isTeacher:      false,
       // Create assignment modal
       assignModal: { show: false, editId: null },
-      assignForm:  { title: '', quiz_ids: [], mode: 'bebas', deadline: '', max_questions: '', shuffle_questions: null, shuffle_options: null, timer_per_question: '', duration_minutes: '', require_full_score: false, require_camera: false },
+      assignForm:  { title: '', quiz_ids: [], mode: 'bebas', deadline: '', max_questions: '', shuffle_questions: null, shuffle_options: null, timer_per_question: '', duration_minutes: '', require_full_score: false, require_camera: false, face_check_interval: 5 },
       assignError: '',
       assignLoading: false,
       assignQuizDropdownOpen: false,
@@ -1351,6 +1351,7 @@ function QuizBApp() {
         duration_minutes:    assign.duration_minutes   != null ? assign.duration_minutes   : '',
         require_full_score:  assign.require_full_score ? true : false,
         require_camera:      assign.require_camera == 1,
+        face_check_interval: assign.face_check_interval != null ? parseInt(assign.face_check_interval, 10) : 5,
       };
       this.classroom.assignQuizDropdownOpen = false;
       this.classroom.assignError = '';
@@ -1417,6 +1418,14 @@ function QuizBApp() {
         const shuffleO = f.shuffle_options   === true ? 1 : (f.shuffle_options   === false ? 0 : null);
         const timerPerQ = f.timer_per_question !== '' && f.timer_per_question != null ? parseInt(f.timer_per_question) : null;
         const durMins   = f.duration_minutes   !== '' && f.duration_minutes   != null ? parseInt(f.duration_minutes)   : null;
+        let faceCheckInterval = null;
+        if (f.require_camera) {
+          faceCheckInterval = f.face_check_interval !== '' && f.face_check_interval != null ? parseInt(f.face_check_interval, 10) : 5;
+          if (!Number.isFinite(faceCheckInterval) || faceCheckInterval < 3 || faceCheckInterval > 120) {
+            this.classroom.assignError = 'Interval cek wajah harus antara 3 sampai 120 detik';
+            return;
+          }
+        }
         
         const payload = {
           title:              f.title,
@@ -1429,6 +1438,7 @@ function QuizBApp() {
           duration_minutes:   durMins,
           require_full_score: f.require_full_score ? 1 : 0,
           require_camera:     f.require_camera ? 1 : 0,
+          face_check_interval: faceCheckInterval,
           quiz_ids:           f.quiz_ids,   // selalu kirim agar packages bisa diperbarui
         };
         
@@ -1462,7 +1472,8 @@ function QuizBApp() {
         timer_per_question: '', 
         duration_minutes: '', 
         require_full_score: false,
-        require_camera: false
+        require_camera: false,
+        face_check_interval: 5
       };
       this.classroom.assignQuizDropdownOpen = false;
       this.classroom.assignError = '';
@@ -1536,6 +1547,14 @@ function QuizBApp() {
         const shuffleO  = f.shuffle_options;
         const timerPerQ = f.timer_per_question !== '' && f.timer_per_question != null ? parseInt(f.timer_per_question) : null;
         const durMins   = f.duration_minutes   !== '' && f.duration_minutes   != null ? parseInt(f.duration_minutes)   : null;
+        let faceCheckInterval = null;
+        if (f.require_camera) {
+          faceCheckInterval = f.face_check_interval !== '' && f.face_check_interval != null ? parseInt(f.face_check_interval, 10) : 5;
+          if (!Number.isFinite(faceCheckInterval) || faceCheckInterval < 3 || faceCheckInterval > 120) {
+            this.classroom.assignError = 'Interval cek wajah harus antara 3 sampai 120 detik';
+            return;
+          }
+        }
         await api.post('assignment.create', {
           class_id:           parseInt(classId),
           quiz_ids:           f.quiz_ids,
@@ -1549,6 +1568,7 @@ function QuizBApp() {
           ...(durMins   !== null ? { duration_minutes:   durMins   } : {}),
           require_full_score: f.require_full_score ? 1 : 0,
           require_camera:     f.require_camera ? 1 : 0,
+          ...(faceCheckInterval !== null ? { face_check_interval: faceCheckInterval } : {}),
         });
         this.classroom.assignModal.show = false;
         this.showToast('Tugas berhasil dibuat!', 'success', '✅');

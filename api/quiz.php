@@ -218,10 +218,11 @@ function quiz_questions(): void {
     $assignmentData   = null;
 
     if ($assignmentId > 0) {
+        ensureProctoringTables();
         // Cari assignment — bisa punya satu atau multiple quiz packages
         $assignment = DB::one(
             'SELECT id, quiz_id, max_questions, shuffle_questions, shuffle_options, 
-                    timer_per_question, duration_minutes, require_camera
+                    timer_per_question, duration_minutes, require_camera, face_check_interval
              FROM assignments WHERE id = ? AND is_active = 1',
             [$assignmentId]
         );
@@ -236,6 +237,9 @@ function quiz_questions(): void {
             $quiz['exam_duration'] = $assignment['duration_minutes'] !== null ? ((int)$assignment['duration_minutes'] * 60) : null;
             if (!empty($assignment['require_camera'])) {
                 $quiz['require_camera'] = (int)$assignment['require_camera'];
+                $quiz['face_check_interval'] = !empty($assignment['face_check_interval'])
+                    ? max(3, min(120, (int)$assignment['face_check_interval']))
+                    : 5;
             }
         }
     }

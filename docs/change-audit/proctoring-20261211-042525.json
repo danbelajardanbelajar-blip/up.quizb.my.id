@@ -1,0 +1,336 @@
+{
+  "recorded_at_wib": "2026-12-11T04:25:25+07:00",
+  "baseline": "cf3617ed0a5ef979104e8630c97f670b8bdf92cd",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/assignment.php",
+      "last_write_wib": "2026-12-11T04:24:39+07:00",
+      "sha256": "1c662af4bdb5f9b34b231569264d46c47852d23a58586cb74c9876b36516db51",
+      "hunks": [
+        {
+          "old_start": 18,
+          "old_count": 0,
+          "new_start": 19,
+          "new_count": 1,
+          "section": "function assignment_create(): void {"
+        },
+        {
+          "old_start": 44,
+          "old_count": 0,
+          "new_start": 46,
+          "new_count": 8,
+          "section": "function assignment_create(): void {"
+        },
+        {
+          "old_start": 73,
+          "old_count": 2,
+          "new_start": 82,
+          "new_count": 2,
+          "section": "function assignment_create(): void {"
+        },
+        {
+          "old_start": 84,
+          "old_count": 1,
+          "new_start": 93,
+          "new_count": 2,
+          "section": "function assignment_create(): void {"
+        },
+        {
+          "old_start": 120,
+          "old_count": 0,
+          "new_start": 131,
+          "new_count": 1,
+          "section": "function assignment_list(): void {"
+        },
+        {
+          "old_start": 190,
+          "old_count": 0,
+          "new_start": 202,
+          "new_count": 1,
+          "section": "function assignment_get(): void {"
+        },
+        {
+          "old_start": 269,
+          "old_count": 0,
+          "new_start": 282,
+          "new_count": 1,
+          "section": "function assignment_update(): void {"
+        },
+        {
+          "old_start": 300,
+          "old_count": 0,
+          "new_start": 314,
+          "new_count": 14,
+          "section": "function assignment_update(): void {"
+        },
+        {
+          "old_start": 329,
+          "old_count": 1,
+          "new_start": 356,
+          "new_count": 1,
+          "section": "function assignment_update(): void {"
+        },
+        {
+          "old_start": 333,
+          "old_count": 1,
+          "new_start": 360,
+          "new_count": 1,
+          "section": "function assignment_update(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/class.php",
+      "last_write_wib": "2026-12-11T04:24:30+07:00",
+      "sha256": "3ae595f4f88c67c3daa406a8fa5074cff35bea970f10f31d480fd39c51dc18b2",
+      "hunks": [
+        {
+          "old_start": 1,
+          "old_count": 0,
+          "new_start": 2,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 103,
+          "old_count": 0,
+          "new_start": 105,
+          "new_count": 1,
+          "section": "function class_get(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/quiz.php",
+      "last_write_wib": "2026-12-11T04:24:30+07:00",
+      "sha256": "29810f7c9194a1edd97b5d1936316264ae5f13b5791cbd608b0bb7b81003e5a6",
+      "hunks": [
+        {
+          "old_start": 220,
+          "old_count": 0,
+          "new_start": 221,
+          "new_count": 1,
+          "section": "function quiz_questions(): void {"
+        },
+        {
+          "old_start": 224,
+          "old_count": 1,
+          "new_start": 225,
+          "new_count": 1,
+          "section": "function quiz_questions(): void {"
+        },
+        {
+          "old_start": 238,
+          "old_count": 0,
+          "new_start": 240,
+          "new_count": 3,
+          "section": "function quiz_questions(): void {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-11T04:24:48+07:00",
+      "sha256": "a01bbe5c7618c77a09f9bb5f8a7e3f8dc09502a23ee58f16dc45d6799341ec8f",
+      "hunks": [
+        {
+          "old_start": 119,
+          "old_count": 1,
+          "new_start": 119,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1353,
+          "old_count": 0,
+          "new_start": 1354,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1419,
+          "old_count": 0,
+          "new_start": 1421,
+          "new_count": 8,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1431,
+          "old_count": 0,
+          "new_start": 1441,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1465,
+          "old_count": 1,
+          "new_start": 1475,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1538,
+          "old_count": 0,
+          "new_start": 1550,
+          "new_count": 8,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1551,
+          "old_count": 0,
+          "new_start": 1571,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/quiz-engine.v6.js",
+      "last_write_wib": "2026-12-11T04:24:55+07:00",
+      "sha256": "ba5bab60e72a3a736a922d590833de79e1283a11dc530741666aae4a2d124b97",
+      "hunks": [
+        {
+          "old_start": 194,
+          "old_count": 0,
+          "new_start": 195,
+          "new_count": 4,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 597,
+          "old_count": 0,
+          "new_start": 602,
+          "new_count": 6,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 601,
+          "old_count": 0,
+          "new_start": 612,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 605,
+          "old_count": 1,
+          "new_start": 616,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 689,
+          "old_count": 1,
+          "new_start": 700,
+          "new_count": 4,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 694,
+          "old_count": 1,
+          "new_start": 708,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 700,
+          "old_count": 1,
+          "new_start": 714,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        }
+      ]
+    },
+    {
+      "file": "includes/proctoring-verification.php",
+      "last_write_wib": "2026-12-11T04:24:20+07:00",
+      "sha256": "5ef29225c2edd9504b2b12caf87d9371016a08bc6950a4352f3e22df7ea51566",
+      "hunks": [
+        {
+          "old_start": 64,
+          "old_count": 0,
+          "new_start": 65,
+          "new_count": 1,
+          "section": "function proctoringScope(array $user, int $quizId, int $assignmentId): array {"
+        },
+        {
+          "old_start": 73,
+          "old_count": 0,
+          "new_start": 75,
+          "new_count": 3,
+          "section": "function proctoringScope(array $user, int $quizId, int $assignmentId): array {"
+        },
+        {
+          "old_start": 75,
+          "old_count": 1,
+          "new_start": 79,
+          "new_count": 1,
+          "section": "function proctoringScope(array $user, int $quizId, int $assignmentId): array {"
+        },
+        {
+          "old_start": 121,
+          "old_count": 1,
+          "new_start": 125,
+          "new_count": 3,
+          "section": "function proctoringAdvance(array &$session, array $result, string $frameHash, in"
+        }
+      ]
+    },
+    {
+      "file": "includes/proctoring.php",
+      "last_write_wib": "2026-12-11T04:24:20+07:00",
+      "sha256": "d516254757867146d527ce40397ca1a2a53e8a26799e57e630af115f3d2dab05",
+      "hunks": [
+        {
+          "old_start": 30,
+          "old_count": 0,
+          "new_start": 31,
+          "new_count": 6,
+          "section": "function ensureProctoringTables(): void {"
+        }
+      ]
+    },
+    {
+      "file": "pages/classroom-detail.html",
+      "last_write_wib": "2026-12-11T04:24:48+07:00",
+      "sha256": "55dbde91fcb3ab38af248cbd5778bc4de1202bd5904d4525ba870f7557a1325f",
+      "hunks": [
+        {
+          "old_start": 832,
+          "old_count": 2,
+          "new_start": 832,
+          "new_count": 2,
+          "section": ""
+        },
+        {
+          "old_start": 835,
+          "old_count": 1,
+          "new_start": 835,
+          "new_count": 3,
+          "section": ""
+        },
+        {
+          "old_start": 837,
+          "old_count": 0,
+          "new_start": 840,
+          "new_count": 24,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/test-proctoring-suite.cjs",
+      "last_write_wib": "2026-12-11T04:25:01+07:00",
+      "sha256": "73d079a53a56c6ea92184c727197b2edf73999e788bbfda9ea89c10564ad0173",
+      "hunks": [
+        {
+          "old_start": 238,
+          "old_count": 0,
+          "new_start": 239,
+          "new_count": 19,
+          "section": "test('monitoring, warning recovery and final submission accept an off-center fac"
+        }
+      ]
+    }
+  ]
+}

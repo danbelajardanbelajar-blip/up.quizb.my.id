@@ -192,6 +192,10 @@ function QuizEngine() {
             }
             if (a && a.require_camera == 1) {
               this.quiz.require_camera = 1;
+              if (a.face_check_interval != null) {
+                const fci = parseInt(a.face_check_interval, 10);
+                if (Number.isFinite(fci) && fci >= 3) this.quiz.face_check_interval = Math.min(120, fci);
+              }
             }
           } catch (_) {
             // ignore — already have sane defaults
@@ -595,14 +599,21 @@ function QuizEngine() {
     },
 
     // ---- Periodic face identity verification (no image archive) ----
+    getFaceCheckIntervalMs() {
+      const sec = parseInt(this.quiz?.face_check_interval ?? this.assignment?.face_check_interval ?? 5, 10);
+      const clamped = Number.isFinite(sec) ? Math.min(120, Math.max(3, sec)) : 5;
+      return clamped * 1000;
+    },
+
     startFaceVerificationLoop() {
       if (!this.cameraStream) return;
       clearInterval(this.faceVerificationInterval);
       clearTimeout(this.faceVerificationTimeout);
+      const intervalMs = this.getFaceCheckIntervalMs();
       this.faceVerificationInterval = setInterval(() => {
         if (this.phase !== 'playing') return;
         this.checkFaceIdentity();
-      }, 5000); // Check presence every five seconds; identity remains verified by VPS.
+      }, intervalMs); // Check presence at configured interval (default 5s); identity remains verified by VPS.
       // Start the first presence/identity check after the preview is attached.
       this.faceVerificationTimeout = setTimeout(() => this.checkFaceIdentity(), 2000);
     },
@@ -686,18 +697,21 @@ function QuizEngine() {
     
     async checkFaceIdentity() {
       if (this.phase !== 'playing' || this._finalizingSubmit) return;
-      if (this._proctorBusy && (!this._lastServerVerified || Date.now()-this._lastServerVerified>=20000)) this._blockCamera('Menunggu pemeriksaan server. Waktu dijeda sementara.');
+      const intervalMs = this.getFaceCheckIntervalMs();
+      const serverCheckMs = Math.max(10000, intervalMs);
+      const graceMs = Math.max(20000, serverCheckMs * 2);
+      if (this._proctorBusy && (!this._lastServerVerified || Date.now()-this._lastServerVerified>=graceMs)) this._blockCamera('Menunggu pemeriksaan server. Waktu dijeda sementara.');
       try {
         const video=await this._cameraVideo();
         const frame=window.QuizFaceVerifier.evaluateFrame(video, { requireCentered: false });
         if (!frame.ready) { this._blockCamera(frame.label,'absence'); return; }
-        if (Date.now()-this._lastServerVerified>=10000) {
+        if (Date.now()-this._lastServerVerified>=serverCheckMs) {
           const result=await this._verifyCamera(video);
           if (this.phase !== 'playing') return;
           if (result.status === 'BUSY' || result.status === 'CANCELLED') return;
           if (result.verified !== true || result.status !== 'VERIFIED') { this._blockCamera(result.message); return; }
         }
-        if (this._lastServerVerified && Date.now()-this._lastServerVerified<20000) {
+        if (this._lastServerVerified && Date.now()-this._lastServerVerified<graceMs) {
           this.showFaceWarning=false; this.faceWarningType=''; this.faceAbsenceCounter=0; this.stopFastFaceCheck();
         }
       } catch (error) { if (this.phase==='playing') this._blockCamera(error.message,'camera'); }

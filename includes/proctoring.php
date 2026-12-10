@@ -28,6 +28,12 @@ function ensureProctoringTables(): void {
             DB::execute("ALTER TABLE users ADD COLUMN exam_reference_updated_at DATETIME NULL DEFAULT NULL AFTER exam_reference_photo");
         }
 
+        // 1b. Pastikan kolom face_check_interval tersedia di tabel assignments
+        $colInterval = DB::one("SHOW COLUMNS FROM assignments LIKE 'face_check_interval'");
+        if (!$colInterval) {
+            DB::execute("ALTER TABLE assignments ADD COLUMN face_check_interval INT NULL DEFAULT NULL AFTER require_camera");
+        }
+
         // 2. Buat tabel assignment_proctoring_logs jika belum ada
         DB::execute("CREATE TABLE IF NOT EXISTS assignment_proctoring_logs (
             id INT AUTO_INCREMENT PRIMARY KEY,

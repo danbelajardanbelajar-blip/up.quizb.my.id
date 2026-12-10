@@ -477,3 +477,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-04 22:44:03 WIB] — QUIZB-REPORT-SKIP-ADMIN: abaikan admin
 - Paket: Abaikan admin pada laporan WhatsApp: kolom is_admin pada notify_event_ips dan cookie wa_skip untuk sesi admin. php -l dan tests/report-skip-cookie.php lulus dengan PHP server pada salinan sementara; git diff --check lulus. Parent 4cbde7f.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [report-admin-20261204-224403.json](docs/change-audit/report-admin-20261204-224403.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-11 04:25:25 WIB] — Verifikasi kamera server v2
+- Paket: Penambahan opsi interval cek wajah (3-120 detik, default 5 detik) pada modal buat & edit tugas saat kamera diwajibkan. Verifikasi: php -l (5 file PHP) PASS, node -c (app.v5.js, quiz-engine.v6.js) PASS, node tests/test-proctoring-suite.cjs (29/29) PASS, git diff --check PASS.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261211-042525.json](docs/change-audit/proctoring-20261211-042525.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

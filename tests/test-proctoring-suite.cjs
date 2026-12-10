@@ -236,3 +236,22 @@ test('monitoring, warning recovery and final submission accept an off-center fac
  assert.deepEqual(requests.map(event => event.body.purpose), ['periodic', 'periodic', 'periodic', 'final']);
  assert.equal(h.events.filter(event => event.action === 'attempt.submit').length, 1);
 });
+
+test('startFaceVerificationLoop respects configurable face_check_interval clamped to 3-120s', () => {
+ const h = harness();
+ h.q.cameraStream = h.stream;
+ h.q.startFaceVerificationLoop();
+ assert.equal(h.timers.get(h.q.faceVerificationInterval).ms, 5000);
+
+ h.q.quiz.face_check_interval = 30;
+ h.q.startFaceVerificationLoop();
+ assert.equal(h.timers.get(h.q.faceVerificationInterval).ms, 30000);
+
+ h.q.quiz.face_check_interval = 1;
+ h.q.startFaceVerificationLoop();
+ assert.equal(h.timers.get(h.q.faceVerificationInterval).ms, 3000);
+
+ h.q.quiz.face_check_interval = 999;
+ h.q.startFaceVerificationLoop();
+ assert.equal(h.timers.get(h.q.faceVerificationInterval).ms, 120000);
+});

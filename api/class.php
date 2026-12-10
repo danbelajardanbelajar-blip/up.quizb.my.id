@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includes/proctoring.php';
 // ============================================
 // api/class.php — Class (Kelas) Endpoints
 // Roles: pengajar (buat/kelola), pelajar (join/lihat)
@@ -101,6 +102,7 @@ function class_get(): void {
     );
 
     // Ambil tugas beserta quiz packages per assignment
+    ensureProctoringTables();
     $assignments = DB::all(
         "SELECT a.*, q.title AS quiz_title, q.total_questions,
                 (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,

@@ -16,6 +16,7 @@ function assignment_create(): void {
         jsonError('Hanya pengajar yang dapat membuat tugas', 403);
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
+    ensureProctoringTables();
 
     $body             = getJsonBody();
     $classId          = (int)($body['class_id']             ?? 0);
@@ -42,6 +43,14 @@ function assignment_create(): void {
                         ? (int)(bool)$body['shuffle_options']   : null;
     $requireFull      = isset($body['require_full_score']) ? (int)(bool)$body['require_full_score'] : 0;
     $requireCamera    = isset($body['require_camera']) ? (int)(bool)$body['require_camera'] : 0;
+    $faceCheckInterval = null;
+    if ($requireCamera) {
+        $rawInterval = $body['face_check_interval'] ?? 5;
+        $faceCheckInterval = ($rawInterval !== '' && $rawInterval !== null) ? (int)$rawInterval : 5;
+        if ($faceCheckInterval < 3 || $faceCheckInterval > 120) {
+            jsonError('Interval cek wajah harus antara 3 sampai 120 detik');
+        }
+    }
 
     if ($classId <= 0) jsonError('Pilih kelas');
     if (empty($quizIds)) jsonError('Pilih minimal satu paket soal');
@@ -70,8 +79,8 @@ function assignment_create(): void {
         "INSERT INTO assignments
          (class_id, quiz_id, teacher_id, title, mode, deadline,
           max_questions, timer_per_question, duration_minutes,
-          shuffle_questions, shuffle_options, require_full_score, require_camera)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          shuffle_questions, shuffle_options, require_full_score, require_camera, face_check_interval)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )->execute([
         $classId, $primaryQuizId, $user['id'], $title, $mode,
         $deadline ?: null,
@@ -81,7 +90,8 @@ function assignment_create(): void {
         $shuffleQuestions,
         $shuffleOptions,
         $requireFull,
-        $requireCamera
+        $requireCamera,
+        $faceCheckInterval
     ]);
     $newId = $pdo->lastInsertId();
     
@@ -118,6 +128,7 @@ function assignment_create(): void {
 // ============================================
 function assignment_list(): void {
     $user    = requireAuth();
+    ensureProctoringTables();
     $classId = (int)($_GET['class_id'] ?? 0);
     if ($classId <= 0) jsonError('class_id diperlukan');
 
@@ -188,6 +199,7 @@ function assignment_list(): void {
 // ============================================
 function assignment_get(): void {
     $user = requireAuth();
+    ensureProctoringTables();
     $id   = (int)($_GET['id'] ?? 0);
     if ($id <= 0) jsonError('ID tidak valid');
 
@@ -267,6 +279,7 @@ function assignment_update(): void {
     $id   = (int)($_GET['id'] ?? 0);
     if ($_SERVER['REQUEST_METHOD'] !== 'PUT') jsonError('Method not allowed', 405);
     if ($id <= 0) jsonError('ID tidak valid');
+    ensureProctoringTables();
 
     $assignment = DB::one("SELECT * FROM assignments WHERE id = ?", [$id]);
     if (!$assignment) jsonError('Tugas tidak ditemukan', 404);
@@ -298,6 +311,20 @@ function assignment_update(): void {
     $requireCamera = array_key_exists('require_camera', $body)
                     ? (int)(bool)$body['require_camera']
                     : (int)$assignment['require_camera'];
+    $faceCheckInterval = null;
+    if ($requireCamera) {
+        if (array_key_exists('face_check_interval', $body)) {
+            $rawInterval = $body['face_check_interval'];
+            $faceCheckInterval = ($rawInterval !== '' && $rawInterval !== null) ? (int)$rawInterval : 5;
+        } else {
+            $faceCheckInterval = isset($assignment['face_check_interval']) && $assignment['face_check_interval'] !== null
+                ? (int)$assignment['face_check_interval']
+                : 5;
+        }
+        if ($faceCheckInterval < 3 || $faceCheckInterval > 120) {
+            jsonError('Interval cek wajah harus antara 3 sampai 120 detik');
+        }
+    }
 
 
     // Support updating quiz packages
@@ -326,11 +353,11 @@ function assignment_update(): void {
         "UPDATE assignments
          SET quiz_id = ?, title = ?, mode = ?, deadline = ?, is_active = ?,
              max_questions = ?, timer_per_question = ?, duration_minutes = ?,
-             shuffle_questions = ?, shuffle_options = ?, require_full_score = ?, require_camera = ?
+             shuffle_questions = ?, shuffle_options = ?, require_full_score = ?, require_camera = ?, face_check_interval = ?
          WHERE id = ?"
     )->execute([
         $primaryQuizId, $title, $mode, $deadline ?: null, $isActive,
-        $maxQ, $timerQ, $durMins, $shuffleQ, $shuffleO, $requireFull, $requireCamera, $id
+        $maxQ, $timerQ, $durMins, $shuffleQ, $shuffleO, $requireFull, $requireCamera, $faceCheckInterval, $id
     ]);
 
     // Update quiz packages jika ada perubahan

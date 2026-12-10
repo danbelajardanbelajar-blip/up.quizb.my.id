@@ -829,11 +829,37 @@
           </div>
         </div>
         <!-- Proctoring option -->
-        <div class="border border-gray-100 dark:border-gray-800 rounded-xl p-4">
-          <label class="form-label mb-3">Pengawasan (Proctoring)</label>
+        <div class="border border-gray-100 dark:border-gray-800 rounded-xl p-4 space-y-3">
+          <label class="form-label mb-1">Pengawasan (Proctoring)</label>
           <div class="flex items-center gap-3">
-            <input type="checkbox" id="assign_require_camera" x-model="classroom.assignForm.require_camera" class="form-checkbox" />
+            <input type="checkbox" id="assign_require_camera" x-model="classroom.assignForm.require_camera"
+                   @change="if (classroom.assignForm.require_camera && !classroom.assignForm.face_check_interval) classroom.assignForm.face_check_interval = 5"
+                   class="form-checkbox" />
             <label for="assign_require_camera" class="text-sm text-gray-500 dark:text-gray-400">Wajibkan akses kamera saat ujian (foto peserta akan direkam secara berkala)</label>
+          </div>
+          <div x-show="classroom.assignForm.require_camera" class="pt-3 border-t border-gray-100 dark:border-gray-800">
+            <label for="assign_face_check_interval" class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
+              📷 Interval Cek Wajah <span class="text-primary-500">(detik)</span>
+            </label>
+            <p class="text-xs text-gray-400 mb-2">Seberapa sering sistem memeriksa keberadaan &amp; kecocokan wajah peserta saat ujian (3–120 detik, default 5 detik).</p>
+            <div class="flex items-center gap-2">
+              <input type="number"
+                     id="assign_face_check_interval"
+                     x-model.number="classroom.assignForm.face_check_interval"
+                     min="3" max="120" placeholder="5"
+                     class="form-input flex-1 text-sm" />
+              <span class="text-xs text-gray-400 whitespace-nowrap">detik</span>
+            </div>
+            <div class="flex gap-1.5 mt-2 flex-wrap">
+              <template x-for="p in [3,5,10,15,30,60]">
+                <button type="button" @click="classroom.assignForm.face_check_interval = p"
+                        class="px-2 py-0.5 text-xs rounded border transition-colors"
+                        :class="classroom.assignForm.face_check_interval === p
+                          ? 'bg-primary-100 border-primary-400 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'border-gray-200 dark:border-gray-700 text-gray-400'">
+                  <span x-text="p+'s'"></span>
+                </button>
+              </template>
+            </div>
           </div>
         </div>
       </div>

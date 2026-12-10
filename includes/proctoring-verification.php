@@ -62,6 +62,7 @@ function proctoringScope(array $user, int $quizId, int $assignmentId): array {
     $quiz=DB::one('SELECT id, require_camera FROM quizzes WHERE id = ?',[$quizId]);
     if (!$quiz) jsonError('Kuis tidak ditemukan.',404);
     $required=!empty($quiz['require_camera']);
+    $faceCheckInterval=5;
     if ($assignmentId>0) {
         $assignment=DB::one('SELECT * FROM assignments WHERE id = ? AND is_active = 1',[$assignmentId]);
         if (!$assignment) jsonError('Tugas tidak aktif.',404);
@@ -71,8 +72,11 @@ function proctoringScope(array $user, int $quizId, int $assignmentId): array {
         if (!$package) jsonError('Kuis bukan bagian tugas ini.',403);
         if (!empty($assignment['deadline']) && strtotime($assignment['deadline'])<time()) jsonError('Batas waktu tugas sudah berakhir.',409);
         $required=$required || !empty($assignment['require_camera']);
+        if (!empty($assignment['face_check_interval'])) {
+            $faceCheckInterval=max(3,(int)$assignment['face_check_interval']);
+        }
     }
-    return ['required'=>$required,'quiz_id'=>$quizId,'assignment_id'=>$assignmentId];
+    return ['required'=>$required,'quiz_id'=>$quizId,'assignment_id'=>$assignmentId,'face_check_interval'=>$faceCheckInterval];
 }
 
 function proctoringReference(int $userId): array {
@@ -118,7 +122,9 @@ function proctoringCreateSession(array $user, array $scope, string $referenceVer
 }
 
 function proctoringAdvance(array &$session, array $result, string $frameHash, int $now, bool $final): string {
-    if (!empty($session['questions_released_at']) && $now-($session['last_good_at']??$session['questions_released_at'])>30) {
+    $faceCheckInterval = max(3, (int)($session['face_check_interval'] ?? 5));
+    $gapThreshold = max(30, $faceCheckInterval * 2 + 10);
+    if (!empty($session['questions_released_at']) && $now-($session['last_good_at']??$session['questions_released_at'])>$gapThreshold) {
         $session['review_required']=true;
         $session['monitoring_gaps']=($session['monitoring_gaps']??0)+1;
     }
