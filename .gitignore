@@ -9,6 +9,7 @@ config/firebase-service-account*.json
 config/*firebase*.json
 config/service-account.json
 config/notifications.php
+config/app-version.php
 .env
 .env.*
 

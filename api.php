@@ -60,6 +60,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/response.php';
 require_once __DIR__ . '/includes/helpers.php';
+require_once __DIR__ . '/includes/app-version.php';
 
 startSecureSession();
 
@@ -90,6 +91,9 @@ register_shutdown_function(function () {
         echo json_encode(['success' => false, 'error' => $message, 'message' => $message, 'code' => 500], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 });
+
+// Wajib update aplikasi Android: versi di bawah minimum dihentikan dengan HTTP 426 sebelum routing.
+enforceAndroidMinimumVersion();
 
 // Generate CSRF token on first call (GET requests)
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {

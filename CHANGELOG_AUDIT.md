@@ -482,3 +482,17 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-11 04:25:25 WIB] — Verifikasi kamera server v2
 - Paket: Penambahan opsi interval cek wajah (3-120 detik, default 5 detik) pada modal buat & edit tugas saat kamera diwajibkan. Verifikasi: php -l (5 file PHP) PASS, node -c (app.v5.js, quiz-engine.v6.js) PASS, node tests/test-proctoring-suite.cjs (29/29) PASS, git diff --check PASS.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261211-042525.json](docs/change-audit/proctoring-20261211-042525.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-11 07:27:43 WIB] — Gerbang Wajib Update Aplikasi Android (HTTP 426)
+- Paket: Gerbang wajib update aplikasi Android (HTTP 426) berdasarkan User-Agent QuizB-Android/<versi>; nonaktif sampai android_min_version diatur.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261211-072743.json](docs/change-audit/proctoring-20261211-072743.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+- Berkas & bagian:
+  - `includes/app-version.php` (baru, baris 1–98): `appVersionConfig()`, `isQuizbAndroidUserAgent()`, `androidAppVersion()`, `androidUpdateRequirement()` (fungsi murni), `enforceAndroidMinimumVersion()` (respons 426).
+  - `api.php` baris 63 (`require_once includes/app-version.php`) dan baris 95–97 (`enforceAndroidMinimumVersion()` sebelum pembuatan token CSRF dan routing).
+  - `config/app-version.example.php` (baru, baris 1–10): contoh `android_min_version` = `1.0.11` dan `android_update_message`.
+  - `.gitignore` baris 12: `config/app-version.php` tidak di-commit.
+  - `tests/app-version-gate.php` (baru, baris 1–56): 26 pemeriksaan.
+- Perilaku: request dengan `User-Agent` berisi `QuizB-Android` dan versi di bawah minimum (dibandingkan dengan `version_compare`, jadi 1.0.10 < 1.0.11) atau versi tak terbaca dihentikan dengan HTTP 426 + JSON `success:false`, `message`, `code:426`, `update_required:true`, `min_version`, `current_version`, `store_url`. Berlaku untuk semua action, termasuk login. Klien web tidak terpengaruh. Konfigurasi kosong/tidak valid = gerbang nonaktif (tidak memblokir siapa pun). Prioritas: env `QUIZB_ANDROID_MIN_VERSION` > `config/app-version.php`.
+- Verifikasi sebelum push (PHP 8.3.6 di VPS, salinan sementara `/tmp`, situs publik tidak disentuh): `php -l` 4 berkas lolos; `tests/app-version-gate.php` 26/26 lolos; `tests/report-skip-cookie.php` lolos; uji HTTP `php -S` dengan gerbang aktif: Android 1.0.9 → 426, 1.0.10 → 426, 1.0.11 → 200, browser web → 200, POST `auth.login` Android 1.0.9 → 426; gerbang nonaktif: Android 1.0.9 → 200. `git diff --check` bersih.
+- Status: di-deploy dalam keadaan **nonaktif**. Aktifkan setelah APK 1.0.11 tersedia di Google Play dengan membuat `config/app-version.php` dari contoh.

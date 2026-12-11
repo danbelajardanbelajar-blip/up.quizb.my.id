@@ -1,0 +1,84 @@
+{
+  "recorded_at_wib": "2026-12-11T07:27:43+07:00",
+  "baseline": "339909a826f289d135309826ad78005cb6e32f08",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": ".gitignore",
+      "last_write_wib": "2026-12-11T07:26:54+07:00",
+      "sha256": "2ef1ef691f9d226542fd9812fdb24049ef766c0fa82cec42cdd25353744a98cc",
+      "hunks": [
+        {
+          "old_start": 11,
+          "old_count": 0,
+          "new_start": 12,
+          "new_count": 1,
+          "section": "config/notifications.php"
+        }
+      ]
+    },
+    {
+      "file": "api.php",
+      "last_write_wib": "2026-12-11T07:26:54+07:00",
+      "sha256": "9c41d610e2b87dea7bccbe14ac1a12de2f88e0ee326f4e01f8f5a95d62a49f9c",
+      "hunks": [
+        {
+          "old_start": 62,
+          "old_count": 0,
+          "new_start": 63,
+          "new_count": 1,
+          "section": "require_once __DIR__ . '/includes/helpers.php';"
+        },
+        {
+          "old_start": 93,
+          "old_count": 0,
+          "new_start": 95,
+          "new_count": 3,
+          "section": "register_shutdown_function(function () {"
+        }
+      ]
+    },
+    {
+      "file": "config/app-version.example.php",
+      "last_write_wib": "2026-12-11T07:26:53+07:00",
+      "sha256": "1d160ed5968fa58e65adc2e2028f3c3e17ae86590dbba0567788d29d40fae9d0",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 10,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "includes/app-version.php",
+      "last_write_wib": "2026-12-11T07:26:53+07:00",
+      "sha256": "90613790a6c36689006633feef3774ee4ad754837cb1749674447da1007cfaa3",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 98,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/app-version-gate.php",
+      "last_write_wib": "2026-12-11T07:27:08+07:00",
+      "sha256": "6b23abc04c6a58866416880fddd3c343f380a7b9c9d2177188b72748cac4d122",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 56,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}
