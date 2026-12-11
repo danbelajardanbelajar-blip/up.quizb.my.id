@@ -217,12 +217,15 @@ function quiz_questions(): void {
     $shuffleOptions   = null;
     $assignmentData   = null;
 
+    $quiz['has_kkm'] = false;
+    $quiz['passing_score'] = null;
+
     if ($assignmentId > 0) {
         ensureProctoringTables();
         // Cari assignment — bisa punya satu atau multiple quiz packages
         $assignment = DB::one(
             'SELECT id, quiz_id, max_questions, shuffle_questions, shuffle_options, 
-                    timer_per_question, duration_minutes, require_camera, face_check_interval
+                    timer_per_question, duration_minutes, require_full_score, passing_score, require_camera, face_check_interval
              FROM assignments WHERE id = ? AND is_active = 1',
             [$assignmentId]
         );
@@ -231,6 +234,10 @@ function quiz_questions(): void {
             if ($assignment['max_questions'] !== null)    $limit            = (int)$assignment['max_questions'];
             if ($assignment['shuffle_questions'] !== null) $shuffleQuestions = (bool)(int)$assignment['shuffle_questions'];
             if ($assignment['shuffle_options']   !== null) $shuffleOptions   = (bool)(int)$assignment['shuffle_options'];
+
+            $kkmInfo = resolveAssignmentKkm($assignment['require_full_score'] ?? 0, $assignment['passing_score'] ?? null);
+            $quiz['has_kkm'] = $kkmInfo['has_kkm'];
+            $quiz['passing_score'] = $kkmInfo['passing_score'];
 
             // Expose timer_per_question, exam_duration, and require_camera to client when playing from assignment
             $quiz['timer_per_question'] = $assignment['timer_per_question'] !== null ? (int)$assignment['timer_per_question'] : null;

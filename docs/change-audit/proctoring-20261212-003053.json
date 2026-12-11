@@ -1,0 +1,378 @@
+{
+  "recorded_at_wib": "2026-12-12T00:30:53+07:00",
+  "baseline": "3bd3335ef7f1cb69a8ecfa22db24a84bcb1e65ad",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/assignment.php",
+      "last_write_wib": "2026-12-12T00:30:02+07:00",
+      "sha256": "a8cf4680800d03e8f6c56822144cd0e71e7f1be05a6a36f98e0606ad8a1beb6a",
+      "hunks": [
+        {
+          "old_start": 44,
+          "old_count": 0,
+          "new_start": 45,
+          "new_count": 7,
+          "section": "function assignment_create(): void {"
+        },
+        {
+          "old_start": 82,
+          "old_count": 2,
+          "new_start": 89,
+          "new_count": 2,
+          "section": "function assignment_create(): void {"
+        },
+        {
+          "old_start": 92,
+          "old_count": 0,
+          "new_start": 100,
+          "new_count": 1,
+          "section": "function assignment_create(): void {"
+        },
+        {
+          "old_start": 310,
+          "old_count": 0,
+          "new_start": 319,
+          "new_count": 13,
+          "section": "function assignment_update(): void {"
+        },
+        {
+          "old_start": 356,
+          "old_count": 1,
+          "new_start": 377,
+          "new_count": 1,
+          "section": "function assignment_update(): void {"
+        },
+        {
+          "old_start": 360,
+          "old_count": 1,
+          "new_start": 381,
+          "new_count": 1,
+          "section": "function assignment_update(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/attempt.php",
+      "last_write_wib": "2026-12-12T00:30:40+07:00",
+      "sha256": "2745dbe8eb5ff084bab9430772fd31a0ce6b5477056d651bee9d3cc5a74f6ee8",
+      "hunks": [
+        {
+          "old_start": 372,
+          "old_count": 0,
+          "new_start": 373,
+          "new_count": 1,
+          "section": "function attempt_result(): void {"
+        },
+        {
+          "old_start": 452,
+          "old_count": 1,
+          "new_start": 453,
+          "new_count": 1,
+          "section": "function attempt_result(): void {"
+        },
+        {
+          "old_start": 457,
+          "old_count": 1,
+          "new_start": 458,
+          "new_count": 1,
+          "section": "function attempt_result(): void {"
+        },
+        {
+          "old_start": 465,
+          "old_count": 0,
+          "new_start": 467,
+          "new_count": 3,
+          "section": "function attempt_result(): void {"
+        },
+        {
+          "old_start": 469,
+          "old_count": 1,
+          "new_start": 473,
+          "new_count": 1,
+          "section": "function attempt_result(): void {"
+        },
+        {
+          "old_start": 483,
+          "old_count": 3,
+          "new_start": 487,
+          "new_count": 4,
+          "section": "function attempt_result(): void {"
+        },
+        {
+          "old_start": 528,
+          "old_count": 0,
+          "new_start": 534,
+          "new_count": 1,
+          "section": "function attempt_history(): void {"
+        },
+        {
+          "old_start": 544,
+          "old_count": 1,
+          "new_start": 550,
+          "new_count": 2,
+          "section": "function attempt_history(): void {"
+        },
+        {
+          "old_start": 557,
+          "old_count": 0,
+          "new_start": 565,
+          "new_count": 3,
+          "section": "function attempt_history(): void {"
+        },
+        {
+          "old_start": 559,
+          "old_count": 3,
+          "new_start": 569,
+          "new_count": 4,
+          "section": "function attempt_history(): void {"
+        },
+        {
+          "old_start": 573,
+          "old_count": 0,
+          "new_start": 585,
+          "new_count": 1,
+          "section": "function attempt_dashboard(): void {"
+        },
+        {
+          "old_start": 601,
+          "old_count": 1,
+          "new_start": 613,
+          "new_count": 2,
+          "section": "function attempt_dashboard(): void {"
+        },
+        {
+          "old_start": 611,
+          "old_count": 0,
+          "new_start": 625,
+          "new_count": 3,
+          "section": "function attempt_dashboard(): void {"
+        },
+        {
+          "old_start": 613,
+          "old_count": 3,
+          "new_start": 629,
+          "new_count": 4,
+          "section": "function attempt_dashboard(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/quiz.php",
+      "last_write_wib": "2026-12-12T00:30:40+07:00",
+      "sha256": "ffdf5d464c88472511435124894d72b945b0e203217d93e3d64f9ae8e63f79f2",
+      "hunks": [
+        {
+          "old_start": 219,
+          "old_count": 0,
+          "new_start": 220,
+          "new_count": 3,
+          "section": "function quiz_questions(): void {"
+        },
+        {
+          "old_start": 225,
+          "old_count": 1,
+          "new_start": 228,
+          "new_count": 1,
+          "section": "function quiz_questions(): void {"
+        },
+        {
+          "old_start": 234,
+          "old_count": 0,
+          "new_start": 238,
+          "new_count": 4,
+          "section": "function quiz_questions(): void {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-12T00:30:22+07:00",
+      "sha256": "b09e863c0fd2c0bfc9569fcd0d78e112ad155950592131ed8ed134396075b70e",
+      "hunks": [
+        {
+          "old_start": 119,
+          "old_count": 1,
+          "new_start": 119,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1352,
+          "old_count": 0,
+          "new_start": 1353,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1420,
+          "old_count": 0,
+          "new_start": 1422,
+          "new_count": 8,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1439,
+          "old_count": 0,
+          "new_start": 1449,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1474,
+          "old_count": 0,
+          "new_start": 1485,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1549,
+          "old_count": 0,
+          "new_start": 1561,
+          "new_count": 8,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1569,
+          "old_count": 0,
+          "new_start": 1589,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        }
+      ]
+    },
+    {
+      "file": "includes/proctoring.php",
+      "last_write_wib": "2026-12-12T00:29:54+07:00",
+      "sha256": "f77def5256fa8e2602c193e496fc8d28f0ae21f3b48d30f7a013bf15aeab4650",
+      "hunks": [
+        {
+          "old_start": 31,
+          "old_count": 1,
+          "new_start": 31,
+          "new_count": 1,
+          "section": "function ensureProctoringTables(): void {"
+        },
+        {
+          "old_start": 35,
+          "old_count": 0,
+          "new_start": 36,
+          "new_count": 4,
+          "section": "function ensureProctoringTables(): void {"
+        },
+        {
+          "old_start": 62,
+          "old_count": 0,
+          "new_start": 67,
+          "new_count": 13,
+          "section": "function ensureProctoringTables(): void {"
+        }
+      ]
+    },
+    {
+      "file": "pages/classroom-detail.html",
+      "last_write_wib": "2026-12-12T00:30:22+07:00",
+      "sha256": "fdfb6ef773229509dc6138949c19af25b67d6843cadbedd4604c18e3ab4f498c",
+      "hunks": [
+        {
+          "old_start": 823,
+          "old_count": 3,
+          "new_start": 823,
+          "new_count": 3,
+          "section": ""
+        },
+        {
+          "old_start": 827,
+          "old_count": 2,
+          "new_start": 827,
+          "new_count": 33,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "pages/dashboard.html",
+      "last_write_wib": "2026-12-12T00:30:40+07:00",
+      "sha256": "c893528c5182fc2a57348cbf92c3a963bcfa91e16de6d065cca6d5340b62febb",
+      "hunks": [
+        {
+          "old_start": 427,
+          "old_count": 1,
+          "new_start": 427,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 438,
+          "old_count": 1,
+          "new_start": 438,
+          "new_count": 1,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "pages/history.html",
+      "last_write_wib": "2026-12-12T00:30:40+07:00",
+      "sha256": "8a2a3cb0dda73b898b08f98ff2dc7b2eea85d4ba87a22487952f0ddbf096bcef",
+      "hunks": [
+        {
+          "old_start": 29,
+          "old_count": 1,
+          "new_start": 29,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 47,
+          "old_count": 2,
+          "new_start": 47,
+          "new_count": 2,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "pages/quiz-engine.html",
+      "last_write_wib": "2026-12-12T00:30:40+07:00",
+      "sha256": "2483cec8d04def068ec134ed634e966c417ca26c6562a97ac844d86b6ca4cd70",
+      "hunks": [
+        {
+          "old_start": 167,
+          "old_count": 1,
+          "new_start": 167,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 176,
+          "old_count": 2,
+          "new_start": 176,
+          "new_count": 2,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "pages/result.html",
+      "last_write_wib": "2026-12-12T00:30:40+07:00",
+      "sha256": "ee2d8f0079236a732dc341f69ff8c7d522870383cd85ace762a97f74672cd71a",
+      "hunks": [
+        {
+          "old_start": 231,
+          "old_count": 2,
+          "new_start": 231,
+          "new_count": 2,
+          "section": ""
+        },
+        {
+          "old_start": 236,
+          "old_count": 1,
+          "new_start": 236,
+          "new_count": 1,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}

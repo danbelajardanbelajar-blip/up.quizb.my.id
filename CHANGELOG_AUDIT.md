@@ -505,3 +505,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 - Verifikasi pascaaktivasi di `https://quizb.my.id/api.php?action=quiz.list` (domain produksi yang dipakai APK, root yang sama dengan up.quizb.my.id): `QuizB-Android/1.0.9` → 426, `1.0.10` → 426, `1.0.11` → 200, `1.0.12` → 200, browser web → 200; halaman utama web → 200. Body 426 berisi `message`, `update_required:true`, `min_version:"1.0.11"`, `current_version`, `store_url`. `php -l config/app-version.php` lolos.
 - Dampak: APK 1.0.10 ke bawah tidak dapat memakai API sama sekali (termasuk login) dan menampilkan pesan pembaruan; APK 1.0.11 ke atas menampilkan layar "Pembaruan Diperlukan" bila batas dinaikkan lagi.
 - Cara menaikkan batas: ubah `android_min_version` di berkas tersebut. Cara menonaktifkan (rollback): hapus `config/app-version.php` atau kosongkan `android_min_version`; berlaku seketika tanpa restart.
+
+
+### [2026-12-12 00:30:53 WIB] — Menu KKM Tugas & Penyembunyian KKM Otomatis
+- Paket: Menu KKM per-tugas, toggle wajib 100, dan sembunyikan KKM jika tidak ditentukan guru. Verifikasi: node --check assets/js/app.v5.js dan git diff --check lolos; PHP CLI tidak tersedia di lingkungan lokal.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261212-003053.json](docs/change-audit/proctoring-20261212-003053.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

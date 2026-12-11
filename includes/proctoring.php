@@ -28,10 +28,14 @@ function ensureProctoringTables(): void {
             DB::execute("ALTER TABLE users ADD COLUMN exam_reference_updated_at DATETIME NULL DEFAULT NULL AFTER exam_reference_photo");
         }
 
-        // 1b. Pastikan kolom face_check_interval tersedia di tabel assignments
+        // 1b. Pastikan kolom face_check_interval & passing_score tersedia di tabel assignments
         $colInterval = DB::one("SHOW COLUMNS FROM assignments LIKE 'face_check_interval'");
         if (!$colInterval) {
             DB::execute("ALTER TABLE assignments ADD COLUMN face_check_interval INT NULL DEFAULT NULL AFTER require_camera");
+        }
+        $colPassingScore = DB::one("SHOW COLUMNS FROM assignments LIKE 'passing_score'");
+        if (!$colPassingScore) {
+            DB::execute("ALTER TABLE assignments ADD COLUMN passing_score INT NULL DEFAULT NULL AFTER require_full_score");
         }
 
         // 2. Buat tabel assignment_proctoring_logs jika belum ada
@@ -58,6 +62,19 @@ function ensureProctoringTables(): void {
     } catch (Throwable $e) {
         error_log('[Proctoring Table Setup Error] ' . $e->getMessage());
     }
+}
+
+/**
+ * Resolve KKM tugas: hanya aktif jika wajib 100 atau guru mengisi passing_score (1..100).
+ */
+function resolveAssignmentKkm($requireFullScore, $passingScore): array {
+    if (!empty($requireFullScore)) {
+        return ['has_kkm' => true, 'passing_score' => 100];
+    }
+    if ($passingScore !== null && $passingScore !== '' && (int)$passingScore > 0) {
+        return ['has_kkm' => true, 'passing_score' => (int)$passingScore];
+    }
+    return ['has_kkm' => false, 'passing_score' => null];
 }
 
 /**

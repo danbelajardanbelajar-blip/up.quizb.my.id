@@ -370,6 +370,7 @@ function updateQuizDifficultyFromStats(int $quizId): void {
 
 function attempt_result(): void {
     try {
+    ensureProctoringTables();
     $attemptId = (int)($_GET['id'] ?? 0);
     if (!$attemptId) jsonError('Attempt ID diperlukan');
 
@@ -449,12 +450,12 @@ function attempt_result(): void {
 
     // Cek apakah attempt ini merupakan bagian dari TUGAS (assignment)
     $assignmentRow = DB::one(
-        "SELECT aa.assignment_id, a.title AS assignment_title
+        "SELECT aa.assignment_id, a.title AS assignment_title, a.require_full_score, a.passing_score AS assignment_passing_score
          FROM assignment_attempts aa
          JOIN assignments a ON a.id = aa.assignment_id
          WHERE aa.attempt_id = ?
          UNION
-         SELECT asub.assignment_id, a.title AS assignment_title
+         SELECT asub.assignment_id, a.title AS assignment_title, a.require_full_score, a.passing_score AS assignment_passing_score
          FROM assignment_submissions asub
          JOIN assignments a ON a.id = asub.assignment_id
          WHERE asub.attempt_id = ?
@@ -463,10 +464,13 @@ function attempt_result(): void {
     );
 
     $isAssignment = !empty($assignmentRow);
+    $kkmInfo = $isAssignment
+        ? resolveAssignmentKkm($assignmentRow['require_full_score'] ?? 0, $assignmentRow['assignment_passing_score'] ?? null)
+        : ['has_kkm' => false, 'passing_score' => null];
     $attempt['is_assignment']    = $isAssignment;
     $attempt['assignment_id']    = $isAssignment ? (int)$assignmentRow['assignment_id'] : null;
     $attempt['assignment_title'] = $isAssignment ? $assignmentRow['assignment_title'] : null;
-    $attempt['has_kkm']          = $isAssignment;
+    $attempt['has_kkm']          = $kkmInfo['has_kkm'];
 
     // Cek apakah attempt ini merupakan bagian dari TANTANGAN (challenge)
     $challengeParticipant = DB::one(
@@ -480,9 +484,10 @@ function attempt_result(): void {
     // (bukan q.total_questions yang mencerminkan semua soal di database).
     $shownCount   = count($answers);
     $correctCount = (int)$attempt['correct_count'];
-    $passingScore = (int)($attempt['passing_score'] ?? 60);
-    // KKM dan status kelulusan HANYA berlaku jika attempt berasal dari TUGAS
-    $attempt['passed']          = $isAssignment ? ($attempt['score'] >= $passingScore) : null;
+    $passingScore = $kkmInfo['passing_score'];
+    $attempt['passing_score'] = $passingScore;
+    // KKM dan status kelulusan HANYA berlaku jika attempt berasal dari TUGAS dan guru menentukan KKM
+    $attempt['passed']          = ($isAssignment && $kkmInfo['has_kkm']) ? ((int)$attempt['score'] >= $passingScore) : null;
     $attempt['total_questions'] = $shownCount;
     $attempt['wrong_count']     = max(0, $shownCount - $correctCount);
     // Cast numerik ke int agar perbandingan === di JavaScript tidak kena type mismatch
@@ -526,6 +531,7 @@ function attempt_result(): void {
 
 function attempt_history(): void {
     try {
+    ensureProctoringTables();
     $user = requireAuth();
     [$page, $limit, $offset] = getPaginationParams();
 
@@ -541,7 +547,8 @@ function attempt_history(): void {
                 u.name AS user_name,
                 a.mode,
                 (SELECT aa.assignment_id FROM assignment_attempts aa WHERE aa.attempt_id = a.id LIMIT 1) AS assignment_id,
-                IF(a.score >= q.passing_score, 1, 0) AS raw_passed
+                (SELECT asg.require_full_score FROM assignment_attempts aa JOIN assignments asg ON asg.id = aa.assignment_id WHERE aa.attempt_id = a.id LIMIT 1) AS assign_require_full_score,
+                (SELECT asg.passing_score FROM assignment_attempts aa JOIN assignments asg ON asg.id = aa.assignment_id WHERE aa.attempt_id = a.id LIMIT 1) AS assign_passing_score
          FROM attempts a
          INNER JOIN quizzes q ON q.id = a.quiz_id
          INNER JOIN categories c ON c.id = q.category_id
@@ -555,10 +562,14 @@ function attempt_history(): void {
     // Cast booleans & KKM assignment check
     foreach ($history as &$h) {
         $isAssign = !empty($h['assignment_id']);
+        $kkmInfo  = $isAssign
+            ? resolveAssignmentKkm($h['assign_require_full_score'] ?? 0, $h['assign_passing_score'] ?? null)
+            : ['has_kkm' => false, 'passing_score' => null];
         $h['is_assignment'] = $isAssign;
-        $h['has_kkm']       = $isAssign;
-        $h['passed']        = $isAssign ? (bool)$h['raw_passed'] : null;
-        unset($h['raw_passed']);
+        $h['has_kkm']       = $kkmInfo['has_kkm'];
+        $h['passing_score'] = $kkmInfo['passing_score'];
+        $h['passed']        = $kkmInfo['has_kkm'] ? ((int)$h['score'] >= $kkmInfo['passing_score']) : null;
+        unset($h['assign_require_full_score'], $h['assign_passing_score']);
     }
     unset($h);
 
@@ -571,6 +582,7 @@ function attempt_history(): void {
 
 function attempt_dashboard(): void {
     try {
+    ensureProctoringTables();
     $user = requireAuth();
 
     $stats = DB::one(
@@ -598,7 +610,8 @@ function attempt_dashboard(): void {
                 q.id AS quiz_id, q.title AS quiz_title, q.total_questions, q.difficulty, q.passing_score,
                 c.icon AS category_icon, c.name AS category_name,
                 (SELECT aa.assignment_id FROM assignment_attempts aa WHERE aa.attempt_id = a.id LIMIT 1) AS assignment_id,
-                IF(a.score >= q.passing_score, 1, 0) AS raw_passed
+                (SELECT asg.require_full_score FROM assignment_attempts aa JOIN assignments asg ON asg.id = aa.assignment_id WHERE aa.attempt_id = a.id LIMIT 1) AS assign_require_full_score,
+                (SELECT asg.passing_score FROM assignment_attempts aa JOIN assignments asg ON asg.id = aa.assignment_id WHERE aa.attempt_id = a.id LIMIT 1) AS assign_passing_score
          FROM attempts a
          INNER JOIN quizzes q ON q.id = a.quiz_id
          INNER JOIN categories c ON c.id = q.category_id
@@ -609,10 +622,14 @@ function attempt_dashboard(): void {
 
     foreach ($recent as &$r) {
         $isAssign = !empty($r['assignment_id']);
+        $kkmInfo  = $isAssign
+            ? resolveAssignmentKkm($r['assign_require_full_score'] ?? 0, $r['assign_passing_score'] ?? null)
+            : ['has_kkm' => false, 'passing_score' => null];
         $r['is_assignment'] = $isAssign;
-        $r['has_kkm']       = $isAssign;
-        $r['passed']        = $isAssign ? (bool)$r['raw_passed'] : null;
-        unset($r['raw_passed']);
+        $r['has_kkm']       = $kkmInfo['has_kkm'];
+        $r['passing_score'] = $kkmInfo['passing_score'];
+        $r['passed']        = $kkmInfo['has_kkm'] ? ((int)$r['score'] >= $kkmInfo['passing_score']) : null;
+        unset($r['assign_require_full_score'], $r['assign_passing_score']);
     }
     unset($r);
 

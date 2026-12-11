@@ -42,6 +42,13 @@ function assignment_create(): void {
     $shuffleOptions   = array_key_exists('shuffle_options', $body)
                         ? (int)(bool)$body['shuffle_options']   : null;
     $requireFull      = isset($body['require_full_score']) ? (int)(bool)$body['require_full_score'] : 0;
+    $passingScore     = null;
+    if (!$requireFull && isset($body['passing_score']) && $body['passing_score'] !== '' && $body['passing_score'] !== null) {
+        $passingScore = (int)$body['passing_score'];
+        if ($passingScore < 1 || $passingScore > 100) {
+            jsonError('KKM harus antara 1 sampai 100');
+        }
+    }
     $requireCamera    = isset($body['require_camera']) ? (int)(bool)$body['require_camera'] : 0;
     $faceCheckInterval = null;
     if ($requireCamera) {
@@ -79,8 +86,8 @@ function assignment_create(): void {
         "INSERT INTO assignments
          (class_id, quiz_id, teacher_id, title, mode, deadline,
           max_questions, timer_per_question, duration_minutes,
-          shuffle_questions, shuffle_options, require_full_score, require_camera, face_check_interval)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          shuffle_questions, shuffle_options, require_full_score, passing_score, require_camera, face_check_interval)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )->execute([
         $classId, $primaryQuizId, $user['id'], $title, $mode,
         $deadline ?: null,
@@ -90,6 +97,7 @@ function assignment_create(): void {
         $shuffleQuestions,
         $shuffleOptions,
         $requireFull,
+        $passingScore,
         $requireCamera,
         $faceCheckInterval
     ]);
@@ -308,6 +316,19 @@ function assignment_update(): void {
     $requireFull = array_key_exists('require_full_score', $body)
                     ? (int)(bool)$body['require_full_score']
                     : (int)$assignment['require_full_score'];
+    $passingScore = null;
+    if (!$requireFull) {
+        if (array_key_exists('passing_score', $body)) {
+            if ($body['passing_score'] !== null && $body['passing_score'] !== '') {
+                $passingScore = (int)$body['passing_score'];
+                if ($passingScore < 1 || $passingScore > 100) {
+                    jsonError('KKM harus antara 1 sampai 100');
+                }
+            }
+        } elseif (isset($assignment['passing_score']) && $assignment['passing_score'] !== null) {
+            $passingScore = (int)$assignment['passing_score'];
+        }
+    }
     $requireCamera = array_key_exists('require_camera', $body)
                     ? (int)(bool)$body['require_camera']
                     : (int)$assignment['require_camera'];
@@ -353,11 +374,11 @@ function assignment_update(): void {
         "UPDATE assignments
          SET quiz_id = ?, title = ?, mode = ?, deadline = ?, is_active = ?,
              max_questions = ?, timer_per_question = ?, duration_minutes = ?,
-             shuffle_questions = ?, shuffle_options = ?, require_full_score = ?, require_camera = ?, face_check_interval = ?
+             shuffle_questions = ?, shuffle_options = ?, require_full_score = ?, passing_score = ?, require_camera = ?, face_check_interval = ?
          WHERE id = ?"
     )->execute([
         $primaryQuizId, $title, $mode, $deadline ?: null, $isActive,
-        $maxQ, $timerQ, $durMins, $shuffleQ, $shuffleO, $requireFull, $requireCamera, $faceCheckInterval, $id
+        $maxQ, $timerQ, $durMins, $shuffleQ, $shuffleO, $requireFull, $passingScore, $requireCamera, $faceCheckInterval, $id
     ]);
 
     // Update quiz packages jika ada perubahan

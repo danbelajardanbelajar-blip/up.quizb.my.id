@@ -820,12 +820,43 @@
             </div>
           </div>
         </div>
-        <!-- Require full score option (per-assignment) -->
-        <div class="border border-gray-100 dark:border-gray-800 rounded-xl p-4">
-          <label class="form-label mb-3">Harus dikerjakan sampai 100</label>
+        <!-- KKM & Require full score option (per-assignment) -->
+        <div class="border border-gray-100 dark:border-gray-800 rounded-xl p-4 space-y-3">
+          <label class="form-label mb-1">Kelulusan / KKM</label>
           <div class="flex items-center gap-3">
-            <input type="checkbox" id="assign_require_full_score" x-model="classroom.assignForm.require_full_score" class="form-checkbox" />
-            <label for="assign_require_full_score" class="text-sm text-gray-500 dark:text-gray-400">Jika dicentang, tugas hanya dianggap selesai jika skor 100%</label>
+            <input type="checkbox" id="assign_require_full_score" x-model="classroom.assignForm.require_full_score"
+                   @change="if (classroom.assignForm.require_full_score) classroom.assignForm.passing_score = ''"
+                   class="form-checkbox" />
+            <label for="assign_require_full_score" class="text-sm text-gray-500 dark:text-gray-400">Wajib 100 (tugas hanya dianggap selesai jika skor 100%)</label>
+          </div>
+          <div x-show="!classroom.assignForm.require_full_score" class="pt-3 border-t border-gray-100 dark:border-gray-800">
+            <label for="assign_passing_score" class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
+              🎯 Nilai KKM <span class="text-primary-500">(%)</span>
+            </label>
+            <p class="text-xs text-gray-400 mb-2">Opsional (1–100%). Kosongkan jika tugas tidak menggunakan KKM.</p>
+            <div class="flex items-center gap-2">
+              <input type="number"
+                     id="assign_passing_score"
+                     x-model.number="classroom.assignForm.passing_score"
+                     :disabled="classroom.assignForm.require_full_score"
+                     min="1" max="100" placeholder="Kosong = tanpa KKM"
+                     class="form-input flex-1 text-sm" />
+              <span class="text-xs text-gray-400 whitespace-nowrap">%</span>
+              <button type="button"
+                      x-show="classroom.assignForm.passing_score !== '' && classroom.assignForm.passing_score != null"
+                      @click="classroom.assignForm.passing_score = ''"
+                      class="text-xs text-gray-400 hover:text-red-500">✕</button>
+            </div>
+            <div class="flex gap-1.5 mt-2 flex-wrap">
+              <template x-for="p in [60,70,75,80,85,90]">
+                <button type="button" @click="classroom.assignForm.passing_score = p"
+                        class="px-2 py-0.5 text-xs rounded border transition-colors"
+                        :class="classroom.assignForm.passing_score === p
+                          ? 'bg-primary-100 border-primary-400 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'border-gray-200 dark:border-gray-700 text-gray-400'">
+                  <span x-text="p+'%'"></span>
+                </button>
+              </template>
+            </div>
           </div>
         </div>
         <!-- Proctoring option -->

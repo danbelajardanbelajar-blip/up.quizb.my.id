@@ -116,7 +116,7 @@ function QuizBApp() {
       isTeacher:      false,
       // Create assignment modal
       assignModal: { show: false, editId: null },
-      assignForm:  { title: '', quiz_ids: [], mode: 'bebas', deadline: '', max_questions: '', shuffle_questions: null, shuffle_options: null, timer_per_question: '', duration_minutes: '', require_full_score: false, require_camera: false, face_check_interval: 5 },
+      assignForm:  { title: '', quiz_ids: [], mode: 'bebas', deadline: '', max_questions: '', shuffle_questions: null, shuffle_options: null, timer_per_question: '', duration_minutes: '', require_full_score: false, passing_score: '', require_camera: false, face_check_interval: 5 },
       assignError: '',
       assignLoading: false,
       assignQuizDropdownOpen: false,
@@ -1350,6 +1350,7 @@ function QuizBApp() {
         timer_per_question:  assign.timer_per_question != null ? assign.timer_per_question : '',
         duration_minutes:    assign.duration_minutes   != null ? assign.duration_minutes   : '',
         require_full_score:  assign.require_full_score ? true : false,
+        passing_score:       !assign.require_full_score && assign.passing_score != null ? parseInt(assign.passing_score, 10) : '',
         require_camera:      assign.require_camera == 1,
         face_check_interval: assign.face_check_interval != null ? parseInt(assign.face_check_interval, 10) : 5,
       };
@@ -1418,6 +1419,14 @@ function QuizBApp() {
         const shuffleO = f.shuffle_options   === true ? 1 : (f.shuffle_options   === false ? 0 : null);
         const timerPerQ = f.timer_per_question !== '' && f.timer_per_question != null ? parseInt(f.timer_per_question) : null;
         const durMins   = f.duration_minutes   !== '' && f.duration_minutes   != null ? parseInt(f.duration_minutes)   : null;
+        let passingScore = null;
+        if (!f.require_full_score && f.passing_score !== '' && f.passing_score != null) {
+          passingScore = parseInt(f.passing_score, 10);
+          if (!Number.isFinite(passingScore) || passingScore < 1 || passingScore > 100) {
+            this.classroom.assignError = 'KKM harus antara 1 sampai 100';
+            return;
+          }
+        }
         let faceCheckInterval = null;
         if (f.require_camera) {
           faceCheckInterval = f.face_check_interval !== '' && f.face_check_interval != null ? parseInt(f.face_check_interval, 10) : 5;
@@ -1437,6 +1446,7 @@ function QuizBApp() {
           timer_per_question: timerPerQ,
           duration_minutes:   durMins,
           require_full_score: f.require_full_score ? 1 : 0,
+          passing_score:      passingScore,
           require_camera:     f.require_camera ? 1 : 0,
           face_check_interval: faceCheckInterval,
           quiz_ids:           f.quiz_ids,   // selalu kirim agar packages bisa diperbarui
@@ -1472,6 +1482,7 @@ function QuizBApp() {
         timer_per_question: '', 
         duration_minutes: '', 
         require_full_score: false,
+        passing_score: '',
         require_camera: false,
         face_check_interval: 5
       };
@@ -1547,6 +1558,14 @@ function QuizBApp() {
         const shuffleO  = f.shuffle_options;
         const timerPerQ = f.timer_per_question !== '' && f.timer_per_question != null ? parseInt(f.timer_per_question) : null;
         const durMins   = f.duration_minutes   !== '' && f.duration_minutes   != null ? parseInt(f.duration_minutes)   : null;
+        let passingScore = null;
+        if (!f.require_full_score && f.passing_score !== '' && f.passing_score != null) {
+          passingScore = parseInt(f.passing_score, 10);
+          if (!Number.isFinite(passingScore) || passingScore < 1 || passingScore > 100) {
+            this.classroom.assignError = 'KKM harus antara 1 sampai 100';
+            return;
+          }
+        }
         let faceCheckInterval = null;
         if (f.require_camera) {
           faceCheckInterval = f.face_check_interval !== '' && f.face_check_interval != null ? parseInt(f.face_check_interval, 10) : 5;
@@ -1567,6 +1586,7 @@ function QuizBApp() {
           ...(timerPerQ !== null ? { timer_per_question: timerPerQ } : {}),
           ...(durMins   !== null ? { duration_minutes:   durMins   } : {}),
           require_full_score: f.require_full_score ? 1 : 0,
+          ...(passingScore !== null ? { passing_score: passingScore } : {}),
           require_camera:     f.require_camera ? 1 : 0,
           ...(faceCheckInterval !== null ? { face_check_interval: faceCheckInterval } : {}),
         });
