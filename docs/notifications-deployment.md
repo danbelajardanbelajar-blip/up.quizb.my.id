@@ -56,6 +56,20 @@ Harus menghasilkan 403/404, bukan 200. Pastikan pemetaan `.htaccess` domain utam
 
 Server key yang dahulu tertulis di source tetap ada dalam riwayat Git. Tinjau dan cabut/rotasi key lama di konsol penyedia jika masih aktif. Menghapus literal dari versi terbaru bukan pencabutan key. Jangan menghapus atau mengganti service-account JSON yang sedang digunakan tanpa menyiapkan penggantinya.
 
+## Notifikasi aktivitas admin (Tahajjud)
+
+Setiap kuis selesai, `notifyAdminActivity()` mengirim ringkasan ke `https://tahajjud.quizb.my.id/api_notify.php` (topik FCM `admin_alerts`) setelah respons pengguna selesai. Secret bersama tidak disimpan di Git. Urutan pencarian: env `TAHAJJUD_NOTIFY_SECRET`, lalu file `TAHAJJUD_NOTIFY_SECRET_FILE`, default `/etc/quizb/tahajjud-notify.secret` (minimal 32 karakter). Tanpa secret, notifikasi dilewati dan dicatat di error log.
+
+File yang sama dibaca oleh penerima Tahajjud dan pengirim Wirid. Buat/rotasi di VPS:
+
+```sh
+sudo install -d -m 0750 -o root -g www-data /etc/quizb
+openssl rand -hex 32 | sudo tee /etc/quizb/tahajjud-notify.secret >/dev/null
+sudo chown root:www-data /etc/quizb/tahajjud-notify.secret && sudo chmod 0640 /etc/quizb/tahajjud-notify.secret
+```
+
+Rotasi berlaku langsung untuk semua aplikasi tanpa deploy. Secret lama `QUIZB_NOTIFY_SECRET_99` masih ada di riwayat Git dan sudah tidak diterima.
+
 ## Cron cPanel
 
 Buka cPanel → Cron Jobs, pilih setiap menit: `* * * * *`.

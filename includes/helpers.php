@@ -9,6 +9,52 @@
  */
 require_once __DIR__ . '/push_queue.php';
 
+/**
+ * Secret bersama untuk endpoint notifikasi admin Tahajjud.
+ * Tidak pernah disimpan di source: dibaca dari env TAHAJJUD_NOTIFY_SECRET, atau dari
+ * file TAHAJJUD_NOTIFY_SECRET_FILE (default /etc/quizb/tahajjud-notify.secret).
+ */
+function tahajjudNotifySecret(): string {
+    $secret = getenv('TAHAJJUD_NOTIFY_SECRET');
+    if (!is_string($secret) || trim($secret) === '') {
+        $file = getenv('TAHAJJUD_NOTIFY_SECRET_FILE') ?: '/etc/quizb/tahajjud-notify.secret';
+        $secret = is_file($file) && is_readable($file) ? (string)@file_get_contents($file) : '';
+    }
+    $secret = trim($secret);
+    return strlen($secret) >= 32 ? $secret : '';
+}
+
+/**
+ * Kirim sinyal aktivitas ke admin (topik FCM admin_alerts via Tahajjud).
+ * Dikirim setelah respons ke pengguna selesai; kegagalan hanya dicatat di log.
+ */
+function notifyAdminActivity(string $message): void {
+    $message = trim($message);
+    if ($message === '') return;
+    if (mb_strlen($message) > 300) $message = mb_substr($message, 0, 299) . '…';
+    $secret = tahajjudNotifySecret();
+    if ($secret === '') {
+        error_log('[admin activity notify] secret belum dikonfigurasi; notifikasi dilewati');
+        return;
+    }
+    register_shutdown_function(static function () use ($secret, $message): void {
+        if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+        $ch = curl_init('https://tahajjud.quizb.my.id/api_notify.php');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => http_build_query(['secret' => $secret, 'message' => $message]),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_TIMEOUT        => 4,
+            CURLOPT_NOSIGNAL       => true,
+        ]);
+        $ok = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($ok === false || $status !== 200) error_log('[admin activity notify] gagal, HTTP ' . $status);
+    });
+}
+
 function pushNotification(int $userId, string $type, string $title, string $body = '', string $link = '', array $extraData = []): void {
     $pdo = DB::conn();
     $ownsTransaction = !$pdo->inTransaction();

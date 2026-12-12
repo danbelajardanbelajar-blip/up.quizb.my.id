@@ -267,26 +267,10 @@ function attempt_submit(): void {
 
     if ($proctoringKey!==null) $_SESSION['proctoring_v2'][$proctoringKey]['response']=$attemptResponse;
 
-    // [REALTIME NOTIFIKASI] Tembak sinyal ke Tahajjud API secara asinkron
+    // [REALTIME NOTIFIKASI] Sinyal aktivitas ke admin (Tahajjud), dikirim setelah respons selesai.
     $quizTitle = $quiz['title'] ?? 'Quiz';
     $playerNameNotif = $resolvedPlayerName ?: ($user['name'] ?? 'User');
-    $msgText = "Pengerjaan '{$quizTitle}' oleh {$playerNameNotif} selesai dengan skor {$score}";
-
-    $notifyUrl = 'https://tahajjud.quizb.my.id/api_notify.php';
-    $postData = http_build_query([
-        'secret' => 'QUIZB_NOTIFY_SECRET_99',
-        'message' => $msgText
-    ]);
-
-    $ch = curl_init($notifyUrl);
-    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 150);
-    curl_setopt($ch, CURLOPT_TIMEOUT_MS, 250);
-    curl_setopt($ch, CURLOPT_NOSIGNAL, 1);
-    curl_setopt($ch, CURLOPT_POST, 1);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    @curl_exec($ch);
-    @curl_close($ch);
+    notifyAdminActivity("Pengerjaan '{$quizTitle}' oleh {$playerNameNotif} selesai dengan skor {$score}");
 
     // [TOURNAMENT] Jika dari turnamen, langsung rekam skor ke tabel peserta tanpa delay
     $tournamentId = (int)($body['tournament_id'] ?? 0);

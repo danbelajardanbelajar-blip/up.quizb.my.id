@@ -1,0 +1,70 @@
+{
+  "recorded_at_wib": "2026-12-12T08:56:32+07:00",
+  "baseline": "cb628a309c96394362f1f110905b8eb39559574a",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/attempt.php",
+      "last_write_wib": "2026-12-12T08:54:32+07:00",
+      "sha256": "7950a608c60624d4be91a89b238033272b89523788e68a6d8e962d2be6e48995",
+      "hunks": [
+        {
+          "old_start": 270,
+          "old_count": 1,
+          "new_start": 270,
+          "new_count": 1,
+          "section": "function attempt_submit(): void {"
+        },
+        {
+          "old_start": 273,
+          "old_count": 17,
+          "new_start": 273,
+          "new_count": 1,
+          "section": "function attempt_submit(): void {"
+        }
+      ]
+    },
+    {
+      "file": "docs/notifications-deployment.md",
+      "last_write_wib": "2026-12-12T08:54:57+07:00",
+      "sha256": "f23064e7e36cc4b188e7d901f10f9b312f48d36c55d20d42535ae060cc700d4a",
+      "hunks": [
+        {
+          "old_start": 58,
+          "old_count": 0,
+          "new_start": 59,
+          "new_count": 14,
+          "section": "Server key yang dahulu tertulis di source tetap ada dalam riwayat Git. Tinjau da"
+        }
+      ]
+    },
+    {
+      "file": "includes/helpers.php",
+      "last_write_wib": "2026-12-12T08:54:44+07:00",
+      "sha256": "c22ec36294a3d621c6477fb1d49fba46497605f7a970dfda0757e70ca1008385",
+      "hunks": [
+        {
+          "old_start": 11,
+          "old_count": 0,
+          "new_start": 12,
+          "new_count": 46,
+          "section": "require_once __DIR__ . '/push_queue.php';"
+        }
+      ]
+    },
+    {
+      "file": "tests/admin-activity-notify.php",
+      "last_write_wib": "2026-12-12T08:54:58+07:00",
+      "sha256": "5ec52c7af714d40139cd12498ba2c242d4769011e7d3b9c7b99e37a4c70ff8cd",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 34,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}
