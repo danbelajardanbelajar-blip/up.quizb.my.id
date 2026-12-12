@@ -90,6 +90,7 @@ function QuizBApp() {
       loading:      true,
       detail:       null,
       detailLoading: true,
+      detailRequest: 0,
       exportingPdf:  false,
       joinModal:    { show: false },
       createModal:  { show: false },
@@ -115,7 +116,8 @@ function QuizBApp() {
       activeTab:      'assignments',
       isTeacher:      false,
       // Create assignment modal
-      assignModal: { show: false, editId: null },
+      assignModal: { show: false, editId: null, prefilledQuiz: null },
+      assignFromContent: null,
       assignForm:  { title: '', quiz_ids: [], mode: 'bebas', deadline: '', max_questions: '', shuffle_questions: null, shuffle_options: null, timer_per_question: '', duration_minutes: '', require_full_score: false, passing_score: '', require_camera: false, face_check_interval: 5 },
       assignError: '',
       assignLoading: false,
@@ -157,6 +159,7 @@ function QuizBApp() {
       contentQuestionsLoading: false, contentQuestionsError: '', questionListRequest: 0,
       copyDestination: { open: false, search: '', page: 1, total: 0, quizzes: [], loading: false, error: '', request: 0 },
       contentSelectedQuiz: null,
+      assignmentClassPicker: null,
       groups: [],
       allCategories: [],
       questionsSourceTab: 'quizzes',
@@ -438,6 +441,8 @@ function QuizBApp() {
 
       const route = routeMap[base] || (path === '/' ? '/' : '/404');
       if (this.currentRoute === '/admin/content' && route !== '/admin/content') this.leaveContentQuiz();
+      if (this.currentRoute.startsWith('/classroom/') && this.currentRoute !== route) this.classroom.assignModal.show = false;
+      if (this.classroom.assignFromContent?.route !== route) this.classroom.assignFromContent = null;
       this.currentRoute = route;
       this.routeParams  = rest;
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1110,6 +1115,10 @@ function QuizBApp() {
     },
 
     async loadClassroomDetail(classId) {
+      const route = '/classroom/' + classId;
+      const generation = this._privateGeneration;
+      const request = ++this.classroom.detailRequest;
+      const isCurrent = () => this.currentRoute === route && this._privateGeneration === generation && this.classroom.detailRequest === request;
       this.classroom.detailLoading = true;
       this.classroom.detail = null;
       this.classroom.members = [];
@@ -1118,16 +1127,25 @@ function QuizBApp() {
       this.classroom.activeTab = this.classroom.activeTab || 'assignments';
       try {
         const data = await api.get('class.get', { id: classId });
+        if (!isCurrent()) return;
         this.classroom.detail         = data.class;
         this.classroom.members        = data.members || [];
         this.classroom.assignments    = data.assignments || [];
         this.classroom.teacherQuizzes = data.teacher_quizzes || [];
         this.classroom.isTeacher      = data.is_teacher || false;
         this.pageTitle = (data.class?.name || 'Kelas') + ' — QuizB';
+        const shortcut = this.classroom.assignFromContent;
+        if (shortcut?.route === route) {
+          this.classroom.assignFromContent = null;
+          if (data.is_teacher || this.user?.role === 'admin') {
+            this.classroom.activeTab = 'assignments';
+            this.openAssignWithQuiz(shortcut.quiz);
+          }
+        }
       } catch (e) {
-        this.showToast(e.message, 'error', '❌');
+        if (isCurrent()) this.showToast(e.message, 'error', '❌');
       } finally {
-        this.classroom.detailLoading = false;
+        if (isCurrent()) this.classroom.detailLoading = false;
       }
     },
 
@@ -1331,6 +1349,7 @@ function QuizBApp() {
 
     async openEditAssignModal(assign) {
       this.classroom.assignModal.editId = assign.id;
+      this.classroom.assignModal.prefilledQuiz = null;
       // Ekstrak quiz_ids dari quiz_packages jika tersedia, atau fallback ke quiz_id
       let quizIds = [];
       if (assign.quiz_packages && Array.isArray(assign.quiz_packages)) {
@@ -1463,17 +1482,21 @@ function QuizBApp() {
       }
     },
 
-    async openAssignWithQuiz(tq) {
-      await this.openAssignModal();
-      this.classroom.assignForm.title = 'Tugas: ' + tq.title;
-      this.classroom.assignForm.quiz_ids = [parseInt(tq.id)];
+    openAssignWithQuiz(quiz) {
+      return this.openAssignModal(quiz);
     },
 
-    async openAssignModal(existingAssign = null) {
+    assignmentQuizDetails(id) {
+      const quiz = this.classroom.assignModal.prefilledQuiz;
+      return Number(quiz?.id) === Number(id) ? quiz : this.classroom.quizListForAssign.find(q => Number(q.id) === Number(id));
+    },
+
+    async openAssignModal(quiz = null) {
       this.classroom.assignModal.editId = null;
+      this.classroom.assignModal.prefilledQuiz = quiz;
       this.classroom.assignForm  = { 
-        title: '', 
-        quiz_ids: [], 
+        title: quiz ? 'Tugas: ' + quiz.title : '',
+        quiz_ids: quiz ? [Number(quiz.id)] : [],
         mode: 'bebas', 
         deadline: '', 
         max_questions: '', 
@@ -1827,6 +1850,7 @@ function QuizBApp() {
     },
 
     leaveContentQuiz() {
+      this.admin.assignmentClassPicker = null;
       this.admin.questionListRequest++;
       this.admin.contentSelectedQuiz = null;
       this.admin.questionsQuizId = null;
@@ -1837,6 +1861,42 @@ function QuizBApp() {
       this.admin.contentQuestionsLoading = false;
       this.admin.contentQuestionsError = '';
       this.closeContentCopy();
+    },
+
+    openAssignmentClassPicker() {
+      const quiz = this.admin.contentSelectedQuiz;
+      if (!quiz) return;
+      this.admin.assignmentClassPicker = { quiz, classes: [], loading: true, error: '' };
+      this.loadAssignmentClasses();
+    },
+
+    closeAssignmentClassPicker(dialog) {
+      dialog.close();
+      this.admin.assignmentClassPicker = null;
+      this.$refs.contentAssignButton?.focus();
+    },
+
+    async loadAssignmentClasses() {
+      const picker = this.admin.assignmentClassPicker;
+      picker.loading = true;
+      picker.error = '';
+      try {
+        const classes = await api.get('class.list', { for_assignment: 1 });
+        if (this.admin.assignmentClassPicker === picker) picker.classes = classes;
+      } catch (_) {
+        if (this.admin.assignmentClassPicker === picker) picker.error = 'Daftar kelas gagal dimuat.';
+      } finally {
+        if (this.admin.assignmentClassPicker === picker) picker.loading = false;
+      }
+    },
+
+    chooseAssignmentClass(cls) {
+      const picker = this.admin.assignmentClassPicker;
+      if (!picker) return;
+      const route = '/classroom/' + cls.id;
+      this.classroom.assignFromContent = { route, quiz: picker.quiz };
+      this.admin.assignmentClassPicker = null;
+      this.navigate(route);
     },
 
     backToContentQuizList() {

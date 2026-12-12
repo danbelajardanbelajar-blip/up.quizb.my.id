@@ -1,0 +1,238 @@
+{
+  "recorded_at_wib": "2026-12-12T08:06:53+07:00",
+  "baseline": "16aa91d18e5f7135bc63be26cde03701fa5ec7ec",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/class.php",
+      "last_write_wib": "2026-12-12T08:01:05+07:00",
+      "sha256": "7a67dfe31f58ff4d875eda1927ba0d12899dfd58fcd01893fa7c3e58ad9a23b2",
+      "hunks": [
+        {
+          "old_start": 34,
+          "old_count": 0,
+          "new_start": 35,
+          "new_count": 12,
+          "section": "function class_list(): void {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-12T08:05:59+07:00",
+      "sha256": "eeae8556271958231a929a0915ba105735c42978677292da6ac16f8601a9d93b",
+      "hunks": [
+        {
+          "old_start": 92,
+          "old_count": 0,
+          "new_start": 93,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 118,
+          "old_count": 1,
+          "new_start": 119,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 159,
+          "old_count": 0,
+          "new_start": 162,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 440,
+          "old_count": 0,
+          "new_start": 444,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1112,
+          "old_count": 0,
+          "new_start": 1118,
+          "new_count": 4,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1120,
+          "old_count": 0,
+          "new_start": 1130,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1126,
+          "old_count": 0,
+          "new_start": 1137,
+          "new_count": 8,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1128,
+          "old_count": 1,
+          "new_start": 1146,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1130,
+          "old_count": 1,
+          "new_start": 1148,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1333,
+          "old_count": 0,
+          "new_start": 1352,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1466,
+          "old_count": 4,
+          "new_start": 1485,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1472,
+          "old_count": 1,
+          "new_start": 1489,
+          "new_count": 6,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1473,
+          "old_count": 0,
+          "new_start": 1496,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1475,
+          "old_count": 2,
+          "new_start": 1498,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1829,
+          "old_count": 0,
+          "new_start": 1853,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1841,
+          "old_count": 0,
+          "new_start": 1866,
+          "new_count": 36,
+          "section": "function QuizBApp() {"
+        }
+      ]
+    },
+    {
+      "file": "pages/admin-content.html",
+      "last_write_wib": "2026-12-12T08:04:52+07:00",
+      "sha256": "836f048b2567b5dd3467fac55813ddd15a22987ea00b422298fe406ca09d3af3",
+      "hunks": [
+        {
+          "old_start": 137,
+          "old_count": 0,
+          "new_start": 138,
+          "new_count": 2,
+          "section": ""
+        },
+        {
+          "old_start": 139,
+          "old_count": 0,
+          "new_start": 142,
+          "new_count": 31,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "pages/classroom-detail.html",
+      "last_write_wib": "2026-12-12T08:06:28+07:00",
+      "sha256": "856ffe23b6e151aec5e5bb87db00068205e6f5c3d6c4bd7bf6f400e1dfaeea6e",
+      "hunks": [
+        {
+          "old_start": 514,
+          "old_count": 2,
+          "new_start": 514,
+          "new_count": 3,
+          "section": ""
+        },
+        {
+          "old_start": 519,
+          "old_count": 2,
+          "new_start": 520,
+          "new_count": 6,
+          "section": ""
+        },
+        {
+          "old_start": 538,
+          "old_count": 1,
+          "new_start": 543,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 540,
+          "old_count": 1,
+          "new_start": 545,
+          "new_count": 1,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/admin-content-browser.cjs",
+      "last_write_wib": "2026-12-12T08:06:28+07:00",
+      "sha256": "cd0558c656e9c439e942917c0b7f804ab66e5a9bfb3956069b5cfcf5660743c7",
+      "hunks": [
+        {
+          "old_start": 27,
+          "old_count": 0,
+          "new_start": 28,
+          "new_count": 1,
+          "section": "const shell = `<!doctype html>"
+        },
+        {
+          "old_start": 48,
+          "old_count": 0,
+          "new_start": 50,
+          "new_count": 3,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 65,
+          "old_count": 0,
+          "new_start": 70,
+          "new_count": 12,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 181,
+          "old_count": 0,
+          "new_start": 198,
+          "new_count": 38,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 183,
+          "old_count": 1,
+          "new_start": 237,
+          "new_count": 1,
+          "section": "async function run() {"
+        }
+      ]
+    }
+  ]
+}

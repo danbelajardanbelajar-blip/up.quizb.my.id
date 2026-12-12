@@ -25,6 +25,7 @@ const shell = `<!doctype html>
       ${read('pages/admin-modals.html')}
     </section>
     <section x-show="currentRoute === '/login'">${read('pages/login.html')}</section>
+    <section x-show="currentRoute.startsWith('/classroom/')">${read('pages/classroom-detail.html')}</section>
   </main>
 </body>
 </html>`;
@@ -46,6 +47,9 @@ async function run() {
     let failQuestions = false;
     let delayA = false;
     let releaseA;
+    let failAssignmentClasses = true;
+    let assignmentClasses = [];
+    const createdAssignments = [];
     const requests = [];
     await context.route(origin + '/**', async route => {
       const request = route.request();
@@ -63,6 +67,18 @@ async function run() {
       if (action === 'auth.login') { signedIn = true; data = { ...user, csrf_token: 'fixture' }; }
       if (action === 'admin.category_list') data = [category];
       if (action === 'admin.group_list') data = { groups: [group], all_categories: [category] };
+      if (action === 'class.list') {
+        assert.equal(url.searchParams.get('for_assignment'), '1');
+        data = assignmentClasses;
+        if (failAssignmentClasses) status = 503;
+      }
+      if (action === 'class.get') {
+        const cls = assignmentClasses.find(cls => String(cls.id) === url.searchParams.get('id'));
+        data = { class: { ...cls, is_active: 1 }, is_teacher: cls.id === '8' };
+      }
+      if (action === 'quiz.stats') data = { total_quizzes: 1 };
+      if (action === 'quiz.list') data = [quizzes[1]];
+      if (action === 'assignment.create') createdAssignments.push(request.postDataJSON());
       if (action === 'admin.quiz_list') {
         const search = url.searchParams.get('search')?.toLowerCase() || '';
         const limit = Number(url.searchParams.get('limit'));
@@ -179,8 +195,46 @@ async function run() {
     await page.keyboard.press('Escape');
     await dialog.waitFor({state: 'hidden'});
 
+    delayA = false;
+    await back.click();
+    await openA.click();
+    await page.getByText('Soal khusus 1').waitFor();
+    const assign = page.getByRole('button', {name: 'Jadikan tugas', exact: true});
+    assert.equal(await assign.evaluate(el => el.previousElementSibling.querySelector('summary').textContent.trim()), 'Ekspor soal');
+    await assign.click();
+    const classPicker = page.getByRole('dialog', {name: 'Pilih kelas'});
+    await classPicker.getByText('Daftar kelas gagal dimuat.').waitFor();
+    failAssignmentClasses = false;
+    await classPicker.getByRole('button', {name: 'Coba lagi'}).click();
+    await classPicker.getByText('Belum ada kelas yang bisa dipilih.').waitFor();
+    await page.keyboard.press('Escape');
+    await classPicker.waitFor({state: 'hidden'});
+    await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'Jadikan tugas');
+
+    assignmentClasses = [{ id: '8', name: 'Kelas X.12', teacher_name: 'Rani' }, { id: '9', name: 'Kelas X.13', teacher_name: 'Dewi' }];
+    await assign.click();
+    await classPicker.getByRole('button', {name: 'Kelas X.13 Dewi'}).click();
+    await page.waitForURL('**/#/classroom/9');
+    const assignmentDialog = page.getByRole('dialog', {name: /Buat Tugas Baru/});
+    await assignmentDialog.waitFor();
+    assert.equal(await assignmentDialog.getByLabel('Kelas', {exact: true}).inputValue(), 'Kelas X.13');
+    await assignmentDialog.getByText(quizzes[0].title, {exact: true}).waitFor();
+    assert.equal(await assignmentDialog.getByLabel('Judul Tugas *').inputValue(), 'Tugas: ' + quizzes[0].title);
+    assert.equal(createdAssignments.length, 0);
+    await assignmentDialog.getByRole('button', {name: 'Buat Tugas', exact: true}).click();
+    await assignmentDialog.waitFor({state: 'hidden'});
+    assert.equal(createdAssignments.length, 1);
+    assert.equal(createdAssignments[0].class_id, 9);
+    assert.deepEqual(createdAssignments[0].quiz_ids, [1]);
+
+    await page.evaluate(() => { window.location.hash = '#/classroom/8'; });
+    await page.getByRole('button', {name: '+ Buat Tugas Pertama'}).click();
+    assert.equal(await assignmentDialog.getByLabel('Kelas', {exact: true}).inputValue(), 'Kelas X.12');
+    assert.equal(await assignmentDialog.getByLabel('Judul Tugas *').inputValue(), '');
+    await assignmentDialog.getByText('— Pilih dan tambahkan paket soal —').waitFor();
+
     assert.deepEqual(errors, []);
-    console.log('PASS admin content: login return, server search/pagination, 320/390/1440 px layouts, keyboard, failures/retry, stale question responses, copy lookup, and dialog validation');
+    console.log('PASS admin content: login return, search/pagination, responsive layouts, keyboard, retries, stale responses, copy lookup, dialog validation, and assignment prefill/submission');
   } finally {
     await browser.close();
   }

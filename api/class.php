@@ -32,6 +32,18 @@ function class_list(): void {
     $user = requireAuth();
     $userId = $user['id'];
 
+    if (($_GET['for_assignment'] ?? '') === '1') {
+        if (!in_array($user['role'], ['pengajar', 'admin'])) {
+            jsonError('Hanya pengajar yang dapat membuat tugas', 403);
+        }
+        $sql = 'SELECT c.id, c.name, u.name AS teacher_name FROM classes c JOIN users u ON u.id = c.teacher_id';
+        $order = ' ORDER BY c.name, c.id';
+        $classes = $user['role'] === 'admin'
+            ? DB::all($sql . $order)
+            : DB::all($sql . ' WHERE c.teacher_id = ?' . $order, [$userId]);
+        jsonSuccess($classes);
+    }
+
     if (in_array($user['role'], ['pengajar', 'admin'])) {
         // Pengajar: tampilkan kelas yang dibuat
         $classes = DB::all(

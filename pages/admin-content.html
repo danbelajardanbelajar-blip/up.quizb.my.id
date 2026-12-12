@@ -135,7 +135,40 @@
                 </template>
               </div>
             </details>
+            <button type="button" x-ref="contentAssignButton" @click="openAssignmentClassPicker()"
+                    class="btn-secondary text-sm min-h-11">Jadikan tugas</button>
           </div>
+
+          <template x-if="admin.assignmentClassPicker">
+            <dialog x-init="$nextTick(() => $el.showModal())"
+                    @cancel.prevent="closeAssignmentClassPicker($el)"
+                    aria-labelledby="content-assignment-class-heading"
+                    class="modal-box class-reference-dialog p-4 sm:p-6 text-gray-900 dark:text-gray-100">
+              <h3 id="content-assignment-class-heading" class="text-lg font-bold">Pilih kelas</h3>
+              <p class="mt-1 mb-4 text-sm text-gray-600 dark:text-gray-300 break-words" x-text="admin.assignmentClassPicker?.quiz.title"></p>
+              <p x-show="admin.assignmentClassPicker?.loading" role="status" class="text-sm">Memuat daftar kelas…</p>
+              <div x-show="admin.assignmentClassPicker?.error" class="space-y-2">
+                <p role="alert" class="text-sm" x-text="admin.assignmentClassPicker?.error"></p>
+                <button type="button" @click="loadAssignmentClasses()" class="btn-secondary text-sm">Coba lagi</button>
+              </div>
+              <p x-show="!admin.assignmentClassPicker?.loading && !admin.assignmentClassPicker?.error && !admin.assignmentClassPicker?.classes.length"
+                 class="text-sm">Belum ada kelas yang bisa dipilih.</p>
+              <ul class="space-y-2">
+                <template x-for="cls in admin.assignmentClassPicker?.classes || []" :key="cls.id">
+                  <li>
+                    <button type="button" @click="chooseAssignmentClass(cls)" class="btn-secondary w-full min-h-11 text-left text-sm">
+                      <span class="w-full min-w-0 break-words">
+                        <span x-text="cls.name"></span>
+                        <span x-show="user?.role === 'admin'" class="block text-xs" x-text="cls.teacher_name"></span>
+                      </span>
+                    </button>
+                  </li>
+                </template>
+              </ul>
+              <button type="button" autofocus @click="closeAssignmentClassPicker($el.closest('dialog'))"
+                      class="btn-secondary mt-4 min-h-11 text-sm">Batal</button>
+            </dialog>
+          </template>
 
           <label for="content-question-search" class="mb-1 block text-sm font-medium">Cari soal</label>
           <input id="content-question-search" type="search" :value="admin.questionsSearch" @input="updateContentQuestionSearch($event.target.value)" class="form-input w-full">

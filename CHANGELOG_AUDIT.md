@@ -510,3 +510,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-12 00:30:53 WIB] — Menu KKM Tugas & Penyembunyian KKM Otomatis
 - Paket: Menu KKM per-tugas, toggle wajib 100, dan sembunyikan KKM jika tidak ditentukan guru. Verifikasi: node --check assets/js/app.v5.js dan git diff --check lolos; PHP CLI tidak tersedia di lingkungan lokal.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261212-003053.json](docs/change-audit/proctoring-20261212-003053.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-12 08:06:53 WIB] — Jadikan Tugas dari Kelola Soal
+- Paket: Jadikan tugas dari Kelola Soal. Admin dapat memilih semua kelas, pengajar dapat memilih kelas sendiri. Pilihan membuka modal tugas dengan nama kelas dan kuis terisi. Verifikasi lulus: PHP dan JS syntax, parser HTML, Playwright headless untuk dialog, pengisian, dan payload, SQLite untuk tiga peran, 29 tes proctoring, regresi foto acuan, serta git diff --check. Tes pengumpulan jawaban assignment-submission.php gagal pada pemeriksaan atomic submit yang sama di commit dasar maupun perubahan ini.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261212-080653.json](docs/change-audit/proctoring-20261212-080653.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
