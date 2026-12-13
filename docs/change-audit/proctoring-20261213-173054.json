@@ -1,0 +1,91 @@
+{
+  "recorded_at_wib": "2026-12-13T17:30:54+07:00",
+  "baseline": "a9c01f55278115d2b6627812d8a7926c755e99cc",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/admin.php",
+      "last_write_wib": "2026-12-13T17:30:35+07:00",
+      "sha256": "fc28554a4b06c8ccdb973c11691937ef0fe4fb324ac2727cc92febe4e3f09507",
+      "hunks": [
+        {
+          "old_start": 630,
+          "old_count": 0,
+          "new_start": 631,
+          "new_count": 124,
+          "section": "function admin_user_activities(): void {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-13T17:30:35+07:00",
+      "sha256": "557f051689c7404e74572fd3f63fd0a19f84764b2777fbc45b0eecd9c7170066",
+      "hunks": [
+        {
+          "old_start": 58,
+          "old_count": 1,
+          "new_start": 58,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 181,
+          "old_count": 0,
+          "new_start": 183,
+          "new_count": 9,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 1757,
+          "old_count": 0,
+          "new_start": 1768,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3396,
+          "old_count": 0,
+          "new_start": 3409,
+          "new_count": 40,
+          "section": "function QuizBApp() {"
+        }
+      ]
+    },
+    {
+      "file": "index.php",
+      "last_write_wib": "2026-12-13T17:30:35+07:00",
+      "sha256": "0bb25f6f57fc4609918fa4a6b75e26611644de8a9a57e106d73b7abe3708b377",
+      "hunks": [
+        {
+          "old_start": 564,
+          "old_count": 0,
+          "new_start": 565,
+          "new_count": 1,
+          "section": "unset($_SESSION['flash_type'], $_SESSION['flash_msg'], $_SESSION['is_new_user'])"
+        },
+        {
+          "old_start": 574,
+          "old_count": 0,
+          "new_start": 576,
+          "new_count": 1,
+          "section": "unset($_SESSION['flash_type'], $_SESSION['flash_msg'], $_SESSION['is_new_user'])"
+        }
+      ]
+    },
+    {
+      "file": "pages/admin-activity-track.html",
+      "last_write_wib": "2026-12-13T17:30:35+07:00",
+      "sha256": "d159d9c2cc6c878ee3b6b3c008c907645abddba3265ae2460ed65747198e1aa9",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 169,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}

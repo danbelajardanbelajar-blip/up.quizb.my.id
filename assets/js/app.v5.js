@@ -55,7 +55,8 @@ function QuizBApp() {
               { href: '/admin/content', label: '📁 Konten' },
               { href: '/admin/users', label: '👥 Pengguna' },
               { href: '/admin/review', label: '🔍 Review Soal' },
-              { href: '/admin/analysis', label: '📈 Analisis Soal' }
+              { href: '/admin/analysis', label: '📈 Analisis Soal' },
+              { href: '/admin/activity-track', label: '🖱️ Klik & Page Track' }
             ] : [
                 { href: '/admin/content', label: '📁 Konten' }
               ]
@@ -178,6 +179,15 @@ function QuizBApp() {
         summary: { total_all: 0, page_views: 0, menu_clicks: 0, button_clicks: 0, last_activity_at: null },
         page: 1, perPage: 30, total: 0, totalPages: 1,
         eventType: 'all', search: '', loading: false,
+      },
+      // Global Click & Page Track page
+      activityTrack: {
+        logs: [],
+        summary: { total_all: 0, page_views: 0, menu_clicks: 0, button_clicks: 0, unique_users: 0, today_count: 0 },
+        topPages: [],
+        topClicks: [],
+        page: 1, perPage: 30, total: 0, totalPages: 1,
+        eventType: 'all', search: '', date: '', route: '', loading: false,
       },
 
       // Sort state per tab (client-side sort current page)
@@ -1755,6 +1765,8 @@ function QuizBApp() {
               }
             }, 3000);
           }
+        } else if (tab === 'activity-track') {
+          await this.loadAdminActivityTrack(this.admin.activityTrack.page || 1);
         }
       } catch (e) {
         this.showToast(e.message, 'error', '❌');
@@ -3393,6 +3405,46 @@ function QuizBApp() {
     onUserActivitySearch: debounce(function() {
       this.loadUserActivities(1);
     }, 300),
+
+    // ---- Global Click & Page Track Page ----
+    async loadAdminActivityTrack(page = 1) {
+      const at = this.admin.activityTrack;
+      at.page = page;
+      at.loading = true;
+      try {
+        const data = await api.get('admin.activity_track_list', {
+          page,
+          limit: at.perPage,
+          event_type: at.eventType,
+          search: at.search || '',
+          date: at.date || '',
+          route: at.route || '',
+        });
+        at.logs       = data.data || [];
+        at.summary    = data.summary || { total_all: 0, page_views: 0, menu_clicks: 0, button_clicks: 0, unique_users: 0, today_count: 0 };
+        at.topPages   = data.top_pages || [];
+        at.topClicks  = data.top_clicks || [];
+        at.total      = data.meta?.total || 0;
+        at.totalPages = data.meta?.total_pages || 1;
+      } catch (e) {
+        this.showToast(e.message, 'error', '❌');
+      } finally {
+        at.loading = false;
+      }
+    },
+
+    onAdminActivityTrackSearch: debounce(function() {
+      this.loadAdminActivityTrack(1);
+    }, 300),
+
+    resetAdminActivityTrackFilters() {
+      const at = this.admin.activityTrack;
+      at.search = '';
+      at.eventType = 'all';
+      at.date = '';
+      at.route = '';
+      this.loadAdminActivityTrack(1);
+    },
 
     // User history modal
     async loadUserHistory(u, embedded = false) {

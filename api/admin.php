@@ -628,6 +628,130 @@ function admin_user_activities(): void {
     ]);
 }
 
+function admin_activity_track_list(): void {
+    requireAdmin();
+    ensureUserActivityLogsTable();
+
+    [$page, $limit, $offset] = getPaginationParams();
+    $limit  = min(100, max(10, (int)($_GET['limit'] ?? 30)));
+    $offset = ($page - 1) * $limit;
+
+    $eventType = trim((string)($_GET['event_type'] ?? 'all'));
+    $search    = trim((string)($_GET['search'] ?? ''));
+    $route     = trim((string)($_GET['route'] ?? ''));
+    $date      = trim((string)($_GET['date'] ?? ''));
+    $userId    = (int)($_GET['user_id'] ?? 0);
+
+    $where  = ['1=1'];
+    $params = [];
+
+    if ($userId > 0) {
+        $where[]  = 'l.user_id = ?';
+        $params[] = $userId;
+    }
+    if (in_array($eventType, ['page_view', 'menu_click', 'button_click', 'action'], true)) {
+        $where[]  = 'l.event_type = ?';
+        $params[] = $eventType;
+    }
+    if ($route !== '') {
+        $where[]  = 'l.page_route = ?';
+        $params[] = $route;
+    }
+    if ($date !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        $where[]  = 'DATE(l.created_at) = ?';
+        $params[] = $date;
+    }
+    if ($search !== '') {
+        $where[]  = '(u.name LIKE ? OR u.email LIKE ? OR l.page_route LIKE ? OR l.target_label LIKE ? OR l.target_element LIKE ?)';
+        $like     = '%' . $search . '%';
+        array_push($params, $like, $like, $like, $like, $like);
+    }
+
+    $whereSql = implode(' AND ', $where);
+    $total = (int)(DB::one(
+        "SELECT COUNT(*) AS cnt
+         FROM user_activity_logs l
+         LEFT JOIN users u ON u.id = l.user_id
+         WHERE $whereSql",
+        $params
+    )['cnt'] ?? 0);
+
+    $rows = DB::all(
+        "SELECT l.id, l.user_id, l.event_type, l.page_route, l.target_label, l.target_element,
+                l.meta_json, l.ip_address, l.created_at,
+                COALESCE(u.name, CONCAT('User #', l.user_id)) AS user_name,
+                COALESCE(u.email, '') AS user_email,
+                COALESCE(u.role, 'user') AS user_role
+         FROM user_activity_logs l
+         LEFT JOIN users u ON u.id = l.user_id
+         WHERE $whereSql
+         ORDER BY l.created_at DESC, l.id DESC
+         LIMIT ? OFFSET ?",
+        [...$params, $limit, $offset]
+    );
+
+    foreach ($rows as &$r) {
+        $r['id']      = (int)$r['id'];
+        $r['user_id'] = (int)$r['user_id'];
+        $r['meta']    = !empty($r['meta_json']) ? (json_decode($r['meta_json'], true) ?: null) : null;
+        unset($r['meta_json']);
+    }
+    unset($r);
+
+    $summaryRow = DB::one(
+        "SELECT
+            COUNT(*) AS total_all,
+            SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) AS page_views,
+            SUM(CASE WHEN event_type = 'menu_click' THEN 1 ELSE 0 END) AS menu_clicks,
+            SUM(CASE WHEN event_type = 'button_click' THEN 1 ELSE 0 END) AS button_clicks,
+            COUNT(DISTINCT user_id) AS unique_users,
+            SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS today_count
+         FROM user_activity_logs"
+    );
+
+    $topPages = DB::all(
+        "SELECT page_route, COUNT(*) AS hits
+         FROM user_activity_logs
+         WHERE event_type = 'page_view' AND page_route <> ''
+         GROUP BY page_route
+         ORDER BY hits DESC
+         LIMIT 5"
+    );
+    foreach ($topPages as &$tp) { $tp['hits'] = (int)$tp['hits']; }
+    unset($tp);
+
+    $topClicks = DB::all(
+        "SELECT target_label, event_type, COUNT(*) AS hits
+         FROM user_activity_logs
+         WHERE event_type IN ('menu_click', 'button_click') AND target_label <> ''
+         GROUP BY target_label, event_type
+         ORDER BY hits DESC
+         LIMIT 5"
+    );
+    foreach ($topClicks as &$tc) { $tc['hits'] = (int)$tc['hits']; }
+    unset($tc);
+
+    jsonSuccess([
+        'data'       => $rows,
+        'summary'    => [
+            'total_all'     => (int)($summaryRow['total_all'] ?? 0),
+            'page_views'    => (int)($summaryRow['page_views'] ?? 0),
+            'menu_clicks'   => (int)($summaryRow['menu_clicks'] ?? 0),
+            'button_clicks' => (int)($summaryRow['button_clicks'] ?? 0),
+            'unique_users'  => (int)($summaryRow['unique_users'] ?? 0),
+            'today_count'   => (int)($summaryRow['today_count'] ?? 0),
+        ],
+        'top_pages'  => $topPages,
+        'top_clicks' => $topClicks,
+        'meta'       => [
+            'total'       => $total,
+            'page'        => $page,
+            'limit'       => $limit,
+            'total_pages' => max(1, (int)ceil($total / max(1, $limit))),
+        ],
+    ]);
+}
+
 // ---- Platform Statistics ----
 
 function admin_stats(): void {

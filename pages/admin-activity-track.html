@@ -1,0 +1,169 @@
+<div x-show="true" class="animate-fade-in space-y-5">
+  <!-- Summary KPI Cards -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div class="card p-3.5">
+      <p class="text-xs text-gray-400">Total Aktivitas</p>
+      <p class="text-xl font-bold text-gray-900 dark:text-white tabular-nums mt-0.5" x-text="admin.activityTrack.summary.total_all.toLocaleString()"></p>
+    </div>
+    <div class="card p-3.5">
+      <p class="text-xs text-gray-400">📄 Halaman</p>
+      <p class="text-xl font-bold text-blue-600 dark:text-blue-400 tabular-nums mt-0.5" x-text="admin.activityTrack.summary.page_views.toLocaleString()"></p>
+    </div>
+    <div class="card p-3.5">
+      <p class="text-xs text-gray-400">🧭 Menu</p>
+      <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5" x-text="admin.activityTrack.summary.menu_clicks.toLocaleString()"></p>
+    </div>
+    <div class="card p-3.5">
+      <p class="text-xs text-gray-400">🖱️ Tombol</p>
+      <p class="text-xl font-bold text-purple-600 dark:text-purple-400 tabular-nums mt-0.5" x-text="admin.activityTrack.summary.button_clicks.toLocaleString()"></p>
+    </div>
+    <div class="card p-3.5">
+      <p class="text-xs text-gray-400">👥 User Aktif</p>
+      <p class="text-xl font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5" x-text="admin.activityTrack.summary.unique_users.toLocaleString()"></p>
+    </div>
+    <div class="card p-3.5">
+      <p class="text-xs text-gray-400">📅 Hari Ini</p>
+      <p class="text-xl font-bold text-primary-600 dark:text-primary-400 tabular-nums mt-0.5" x-text="admin.activityTrack.summary.today_count.toLocaleString()"></p>
+    </div>
+  </div>
+
+  <!-- Top Pages & Top Clicks -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="card p-4">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">📄 Halaman Paling Sering Dibuka</h3>
+      <div class="space-y-2" x-show="admin.activityTrack.topPages.length > 0">
+        <template x-for="tp in admin.activityTrack.topPages" :key="tp.page_route">
+          <button @click="admin.activityTrack.route = (admin.activityTrack.route === tp.page_route ? '' : tp.page_route); admin.activityTrack.eventType = 'page_view'; loadAdminActivityTrack(1)"
+                  class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs border transition-colors"
+                  :class="admin.activityTrack.route === tp.page_route ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50'">
+            <span class="font-mono text-gray-800 dark:text-gray-200 truncate" x-text="tp.page_route"></span>
+            <span class="badge bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 tabular-nums ml-2 flex-shrink-0" x-text="tp.hits + 'x'"></span>
+          </button>
+        </template>
+      </div>
+      <p x-show="admin.activityTrack.topPages.length === 0" class="text-xs text-gray-400 py-4 text-center">Belum ada data halaman</p>
+    </div>
+
+    <div class="card p-4">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">🖱️ Menu / Tombol Paling Sering Diklik</h3>
+      <div class="space-y-2" x-show="admin.activityTrack.topClicks.length > 0">
+        <template x-for="(tc, idx) in admin.activityTrack.topClicks" :key="idx">
+          <button @click="admin.activityTrack.search = tc.target_label; admin.activityTrack.route = ''; admin.activityTrack.eventType = tc.event_type; loadAdminActivityTrack(1)"
+                  class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs border border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+            <span class="text-gray-800 dark:text-gray-200 truncate flex items-center gap-1.5">
+              <span x-text="tc.event_type === 'menu_click' ? '🧭' : '🖱️'"></span>
+              <span class="truncate" x-text="tc.target_label"></span>
+            </span>
+            <span class="badge bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 tabular-nums ml-2 flex-shrink-0" x-text="tc.hits + 'x'"></span>
+          </button>
+        </template>
+      </div>
+      <p x-show="admin.activityTrack.topClicks.length === 0" class="text-xs text-gray-400 py-4 text-center">Belum ada data klik</p>
+    </div>
+  </div>
+
+  <!-- Filter Toolbar -->
+  <div class="card p-4">
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <div class="relative flex-1 min-w-[200px]">
+        <span class="absolute inset-y-0 left-3 flex items-center text-gray-400 pointer-events-none">🔍</span>
+        <input type="search"
+               x-model="admin.activityTrack.search"
+               @input="onAdminActivityTrackSearch()"
+               placeholder="Cari nama user, email, halaman, atau tombol..."
+               class="form-input pl-9 py-2 text-sm w-full" />
+      </div>
+      <select x-model="admin.activityTrack.eventType" @change="loadAdminActivityTrack(1)" class="form-input py-2 text-sm w-auto min-w-[150px]">
+        <option value="all">Semua Aktivitas</option>
+        <option value="page_view">📄 Halaman</option>
+        <option value="menu_click">🧭 Menu</option>
+        <option value="button_click">🖱️ Tombol</option>
+      </select>
+      <input type="date"
+             x-model="admin.activityTrack.date"
+             @change="loadAdminActivityTrack(1)"
+             class="form-input py-2 text-sm w-auto" />
+      <button x-show="admin.activityTrack.search || admin.activityTrack.eventType !== 'all' || admin.activityTrack.date || admin.activityTrack.route"
+              @click="resetAdminActivityTrackFilters()"
+              class="px-3 py-2 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+        ✕ Reset Filter
+      </button>
+      <button @click="loadAdminActivityTrack(admin.activityTrack.page)"
+              class="px-3.5 py-2 text-xs font-medium rounded-lg bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 hover:bg-primary-100 transition-colors">
+        🔄 Refresh
+      </button>
+    </div>
+    <div x-show="admin.activityTrack.route" class="mt-2.5 flex items-center gap-2 text-xs text-primary-600 dark:text-primary-400">
+      <span>Filter halaman aktif:</span>
+      <span class="font-mono font-semibold" x-text="admin.activityTrack.route"></span>
+      <button @click="admin.activityTrack.route = ''; loadAdminActivityTrack(1)" class="underline">Hapus</button>
+    </div>
+  </div>
+
+  <!-- Activity Table -->
+  <div class="card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Pengguna</th>
+            <th>Tipe</th>
+            <th>Halaman</th>
+            <th>Menu / Tombol yang Diklik</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="log in admin.activityTrack.logs" :key="log.id">
+            <tr>
+              <td class="text-xs text-gray-400 whitespace-nowrap" x-text="formatDateTime(log.created_at)"></td>
+              <td>
+                <button @click="openUserActivityModal({ id: log.user_id, name: log.user_name, email: log.user_email, role: log.user_role })"
+                        class="text-left group">
+                  <p class="text-sm font-medium text-gray-800 dark:text-gray-100 group-hover:text-primary-600 dark:group-hover:text-primary-400 group-hover:underline" x-text="log.user_name"></p>
+                  <p class="text-[11px] text-gray-400" x-text="log.user_email"></p>
+                </button>
+              </td>
+              <td class="whitespace-nowrap">
+                <span class="badge text-[11px]"
+                      :class="{
+                        'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300': log.event_type === 'page_view',
+                        'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300': log.event_type === 'menu_click',
+                        'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300': log.event_type === 'button_click',
+                        'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300': log.event_type === 'action'
+                      }"
+                      x-text="{page_view:'📄 Halaman', menu_click:'🧭 Menu', button_click:'🖱️ Tombol', action:'⚡ Aksi'}[log.event_type] || log.event_type"></span>
+              </td>
+              <td class="text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap" x-text="log.page_route || '/'"></td>
+              <td>
+                <p class="text-xs font-medium text-gray-800 dark:text-gray-100 break-words max-w-[280px]" x-text="log.target_label"></p>
+                <p x-show="log.meta?.href" class="text-[11px] text-gray-400 font-mono truncate max-w-[260px]" x-text="log.meta?.href"></p>
+              </td>
+              <td class="text-xs font-mono text-gray-400 whitespace-nowrap" x-text="log.ip_address || '—'"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <div x-show="admin.activityTrack.logs.length === 0 && !admin.activityTrack.loading && !admin.loading" class="text-center py-12 text-gray-400">
+      <p class="text-4xl mb-2">🖱️</p>
+      <p class="text-sm">Belum ada data klik atau halaman yang sesuai filter</p>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <span class="text-xs text-gray-500 dark:text-gray-400" x-text="admin.activityTrack.total.toLocaleString() + ' aktivitas tercatat'"></span>
+    <div x-show="admin.activityTrack.totalPages > 1" class="flex items-center gap-2">
+      <button @click="loadAdminActivityTrack(admin.activityTrack.page - 1)"
+              :disabled="admin.activityTrack.page <= 1"
+              class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">← Prev</button>
+      <span class="text-sm text-gray-500 dark:text-gray-400 px-3"
+            x-text="'Halaman ' + admin.activityTrack.page + ' dari ' + admin.activityTrack.totalPages"></span>
+      <button @click="loadAdminActivityTrack(admin.activityTrack.page + 1)"
+              :disabled="admin.activityTrack.page >= admin.activityTrack.totalPages"
+              class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">Next →</button>
+    </div>
+  </div>
+</div>
