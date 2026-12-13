@@ -73,6 +73,11 @@
                placeholder="Cari nama user, email, halaman, atau tombol..."
                class="form-input pl-9 py-2 text-sm w-full" />
       </div>
+      <select x-model="admin.activityTrack.userType" @change="loadAdminActivityTrack(1)" class="form-input py-2 text-sm w-auto min-w-[160px]">
+        <option value="all">Semua Pengunjung</option>
+        <option value="registered">👤 User Login</option>
+        <option value="guest">🌐 Pengunjung Tamu</option>
+      </select>
       <select x-model="admin.activityTrack.eventType" @change="loadAdminActivityTrack(1)" class="form-input py-2 text-sm w-auto min-w-[150px]">
         <option value="all">Semua Aktivitas</option>
         <option value="page_view">📄 Halaman</option>
@@ -83,7 +88,7 @@
              x-model="admin.activityTrack.date"
              @change="loadAdminActivityTrack(1)"
              class="form-input py-2 text-sm w-auto" />
-      <button x-show="admin.activityTrack.search || admin.activityTrack.eventType !== 'all' || admin.activityTrack.date || admin.activityTrack.route"
+      <button x-show="admin.activityTrack.search || admin.activityTrack.eventType !== 'all' || admin.activityTrack.userType !== 'all' || admin.activityTrack.date || admin.activityTrack.route"
               @click="resetAdminActivityTrackFilters()"
               class="px-3 py-2 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
         ✕ Reset Filter
@@ -119,11 +124,20 @@
             <tr>
               <td class="text-xs text-gray-400 whitespace-nowrap" x-text="formatDateTime(log.created_at)"></td>
               <td>
-                <button @click="openUserActivityModal({ id: log.user_id, name: log.user_name, email: log.user_email, role: log.user_role })"
-                        class="text-left group">
-                  <p class="text-sm font-medium text-gray-800 dark:text-gray-100 group-hover:text-primary-600 dark:group-hover:text-primary-400 group-hover:underline" x-text="log.user_name"></p>
-                  <p class="text-[11px] text-gray-400" x-text="log.user_email"></p>
-                </button>
+                <template x-if="log.user_id > 0">
+                  <button @click="openUserActivityModal({ id: log.user_id, name: log.user_name, email: log.user_email, role: log.user_role })"
+                          class="text-left group">
+                    <p class="text-sm font-medium text-gray-800 dark:text-gray-100 group-hover:text-primary-600 dark:group-hover:text-primary-400 group-hover:underline" x-text="log.user_name"></p>
+                    <p class="text-[11px] text-gray-400" x-text="log.user_email"></p>
+                  </button>
+                </template>
+                <template x-if="!log.user_id">
+                  <button @click="admin.activityTrack.search = (log.visitor_id || log.ip_address || ''); loadAdminActivityTrack(1)"
+                          class="text-left group" title="Filter aktivitas pengunjung tamu ini">
+                    <p class="text-sm font-medium text-amber-700 dark:text-amber-300 group-hover:underline" x-text="'🌐 ' + log.user_name"></p>
+                    <p class="text-[11px] text-gray-400" x-text="log.user_email"></p>
+                  </button>
+                </template>
               </td>
               <td class="whitespace-nowrap">
                 <span class="badge text-[11px]"

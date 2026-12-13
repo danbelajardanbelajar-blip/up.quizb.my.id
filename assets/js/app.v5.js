@@ -187,7 +187,7 @@ function QuizBApp() {
         topPages: [],
         topClicks: [],
         page: 1, perPage: 30, total: 0, totalPages: 1,
-        eventType: 'all', search: '', date: '', route: '', loading: false,
+        eventType: 'all', userType: 'all', search: '', date: '', route: '', loading: false,
       },
 
       // Sort state per tab (client-side sort current page)
@@ -328,10 +328,11 @@ function QuizBApp() {
           this.startChallengePolling();
           this.startTournamentPolling();
           this.pollCounts();
-          if (this.user.role !== 'admin') {
-            this.initActivityTracker();
-            this.trackPageView(this.currentRoute);
-          }
+        }
+        // Track semua lalu lintas (login non-admin maupun pengunjung tamu)
+        if (this.user?.role !== 'admin') {
+          this.initActivityTracker();
+          this.trackPageView(this.currentRoute);
         }
 
         // —— Flash message dari PHP session (verify-email.php redirect) ——
@@ -3262,12 +3263,25 @@ function QuizBApp() {
     _activityTrackerInitialized: false,
     _lastTrackedRoute: '',
 
+    _getActivityVisitorId() {
+      try {
+        let vid = localStorage.getItem('quizb_visitor_id');
+        if (!vid) {
+          vid = 'v_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+          localStorage.setItem('quizb_visitor_id', vid);
+        }
+        return vid;
+      } catch (_) {
+        return '';
+      }
+    },
+
     initActivityTracker() {
       if (this._activityTrackerInitialized) return;
       this._activityTrackerInitialized = true;
 
       document.addEventListener('click', (e) => {
-        if (!this.user || !this.user.id || this.user.role === 'admin') return;
+        if (this.user?.role === 'admin') return;
         const el = e.target?.closest?.('button, a, [role="button"], [data-track]');
         if (!el) return;
 
@@ -3305,7 +3319,7 @@ function QuizBApp() {
     },
 
     trackPageView(route) {
-      if (!this.user || !this.user.id || this.user.role === 'admin' || !route) return;
+      if (this.user?.role === 'admin' || !route) return;
       if (this._lastTrackedRoute === route) return;
       this._lastTrackedRoute = route;
       this.trackActivity('page_view', 'Membuka halaman ' + route, 'route', {
@@ -3314,7 +3328,7 @@ function QuizBApp() {
     },
 
     trackActivity(eventType, targetLabel, targetElement = '', meta = null) {
-      if (!this.user || !this.user.id || this.user.role === 'admin') return;
+      if (this.user?.role === 'admin') return;
       this._activityQueue.push({
         event_type: eventType,
         page_route: this.currentRoute || '/',
@@ -3339,7 +3353,7 @@ function QuizBApp() {
         clearTimeout(this._activityFlushTimer);
         this._activityFlushTimer = null;
       }
-      if (!this._activityQueue.length || !this.user || this.user.role === 'admin') return;
+      if (!this._activityQueue.length || this.user?.role === 'admin') return;
       const events = this._activityQueue.splice(0, 25);
       try {
         const token = api._csrfToken || await api._getToken();
@@ -3349,7 +3363,7 @@ function QuizBApp() {
             'Content-Type': 'application/json',
             'X-CSRF-Token': token || '',
           },
-          body: JSON.stringify({ events }),
+          body: JSON.stringify({ events, visitor_id: this._getActivityVisitorId() }),
           credentials: 'same-origin',
           keepalive: useKeepalive,
         });
@@ -3418,6 +3432,7 @@ function QuizBApp() {
           page,
           limit: at.perPage,
           event_type: at.eventType,
+          user_type: at.userType,
           search: at.search || '',
           date: at.date || '',
           route: at.route || '',
@@ -3443,6 +3458,7 @@ function QuizBApp() {
       const at = this.admin.activityTrack;
       at.search = '';
       at.eventType = 'all';
+      at.userType = 'all';
       at.date = '';
       at.route = '';
       this.loadAdminActivityTrack(1);

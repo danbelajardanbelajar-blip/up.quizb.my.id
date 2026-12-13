@@ -657,6 +657,7 @@ function admin_activity_track_list(): void {
     $offset = ($page - 1) * $limit;
 
     $eventType = trim((string)($_GET['event_type'] ?? 'all'));
+    $userType  = trim((string)($_GET['user_type'] ?? 'all'));
     $search    = trim((string)($_GET['search'] ?? ''));
     $route     = trim((string)($_GET['route'] ?? ''));
     $date      = trim((string)($_GET['date'] ?? ''));
@@ -668,6 +669,11 @@ function admin_activity_track_list(): void {
     if ($userId > 0) {
         $where[]  = 'l.user_id = ?';
         $params[] = $userId;
+    }
+    if ($userType === 'registered') {
+        $where[] = 'l.user_id > 0';
+    } elseif ($userType === 'guest') {
+        $where[] = 'l.user_id = 0';
     }
     if (in_array($eventType, ['page_view', 'menu_click', 'button_click', 'action'], true)) {
         $where[]  = 'l.event_type = ?';
@@ -682,9 +688,9 @@ function admin_activity_track_list(): void {
         $params[] = $date;
     }
     if ($search !== '') {
-        $where[]  = '(u.name LIKE ? OR u.email LIKE ? OR l.page_route LIKE ? OR l.target_label LIKE ? OR l.target_element LIKE ?)';
+        $where[]  = '(u.name LIKE ? OR u.email LIKE ? OR l.visitor_id LIKE ? OR l.ip_address LIKE ? OR l.page_route LIKE ? OR l.target_label LIKE ? OR l.target_element LIKE ?)';
         $like     = '%' . $search . '%';
-        array_push($params, $like, $like, $like, $like, $like);
+        array_push($params, $like, $like, $like, $like, $like, $like, $like);
     }
 
     $whereSql = implode(' AND ', $where);
@@ -697,11 +703,11 @@ function admin_activity_track_list(): void {
     )['cnt'] ?? 0);
 
     $rows = DB::all(
-        "SELECT l.id, l.user_id, l.event_type, l.page_route, l.target_label, l.target_element,
+        "SELECT l.id, l.user_id, l.visitor_id, l.event_type, l.page_route, l.target_label, l.target_element,
                 l.meta_json, l.ip_address, l.created_at,
-                COALESCE(u.name, CONCAT('User #', l.user_id)) AS user_name,
-                COALESCE(u.email, '') AS user_email,
-                COALESCE(u.role, 'user') AS user_role
+                COALESCE(u.name, IF(l.user_id > 0, CONCAT('User #', l.user_id), CONCAT('Tamu ', COALESCE(NULLIF(LEFT(l.visitor_id, 8), ''), l.ip_address, 'anon')))) AS user_name,
+                COALESCE(u.email, IF(l.user_id > 0, '', 'Pengunjung Tidak Login')) AS user_email,
+                COALESCE(u.role, IF(l.user_id > 0, 'user', 'guest')) AS user_role
          FROM user_activity_logs l
          LEFT JOIN users u ON u.id = l.user_id
          WHERE $whereSql
@@ -724,7 +730,11 @@ function admin_activity_track_list(): void {
             SUM(CASE WHEN l.event_type = 'page_view' THEN 1 ELSE 0 END) AS page_views,
             SUM(CASE WHEN l.event_type = 'menu_click' THEN 1 ELSE 0 END) AS menu_clicks,
             SUM(CASE WHEN l.event_type = 'button_click' THEN 1 ELSE 0 END) AS button_clicks,
-            COUNT(DISTINCT l.user_id) AS unique_users,
+            COUNT(DISTINCT CASE
+                WHEN l.user_id > 0 THEN CONCAT('u:', l.user_id)
+                WHEN l.visitor_id <> '' THEN CONCAT('v:', l.visitor_id)
+                ELSE CONCAT('ip:', l.ip_address)
+            END) AS unique_users,
             SUM(CASE WHEN DATE(l.created_at) = CURDATE() THEN 1 ELSE 0 END) AS today_count
          FROM user_activity_logs l
          LEFT JOIN users u ON u.id = l.user_id

@@ -546,3 +546,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-13 17:34:25 WIB] — Verifikasi kamera server v2
 - Paket: Kecualikan role admin dari tracking (activity.track & app.v5.js) serta tampilan log aktivitas (admin_activity_track_list & admin_user_activities). Verifikasi: php -l, node --check, git diff --check.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261213-173425.json](docs/change-audit/proctoring-20261213-173425.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-13 17:43:35 WIB] — Verifikasi kamera server v2
+- Paket: Track semua lalu lintas (login non-admin maupun pengunjung tidak login/tamu) di seluruh halaman dan klik, dengan visitor_id dan filter tipe pengunjung. Verifikasi: php -l (3 berkas), node --check, git diff --check.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261213-174335.json](docs/change-audit/proctoring-20261213-174335.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

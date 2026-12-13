@@ -1,0 +1,259 @@
+{
+  "recorded_at_wib": "2026-12-13T17:43:35+07:00",
+  "baseline": "534d2fc2d07b49c9da3424b2adc5bd3d1ce927f5",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/activity.php",
+      "last_write_wib": "2026-12-13T17:43:23+07:00",
+      "sha256": "fa3e91edcc2b702a960b2c09c4ef8b601f7952b962b8659da6ad7d6a29679144",
+      "hunks": [
+        {
+          "old_start": 290,
+          "old_count": 1,
+          "new_start": 290,
+          "new_count": 1,
+          "section": "function activity_mode_history(): void {"
+        },
+        {
+          "old_start": 295,
+          "old_count": 1,
+          "new_start": 295,
+          "new_count": 1,
+          "section": "function activity_track(): void {"
+        },
+        {
+          "old_start": 307,
+          "old_count": 1,
+          "new_start": 307,
+          "new_count": 8,
+          "section": "function activity_track(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/admin.php",
+      "last_write_wib": "2026-12-13T17:43:23+07:00",
+      "sha256": "7f590221b3d1f22d61b84319e7a2350ebe95bf596764b13340cde1d263285d3e",
+      "hunks": [
+        {
+          "old_start": 659,
+          "old_count": 0,
+          "new_start": 660,
+          "new_count": 1,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 671,
+          "old_count": 0,
+          "new_start": 673,
+          "new_count": 5,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 685,
+          "old_count": 1,
+          "new_start": 691,
+          "new_count": 1,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 687,
+          "old_count": 1,
+          "new_start": 693,
+          "new_count": 1,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 700,
+          "old_count": 1,
+          "new_start": 706,
+          "new_count": 1,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 702,
+          "old_count": 3,
+          "new_start": 708,
+          "new_count": 3,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 727,
+          "old_count": 1,
+          "new_start": 733,
+          "new_count": 5,
+          "section": "function admin_activity_track_list(): void {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-13T17:43:23+07:00",
+      "sha256": "7c95a12cbc793c5d26060530e9c720faf9eceabb825d972671bc42803a078050",
+      "hunks": [
+        {
+          "old_start": 190,
+          "old_count": 1,
+          "new_start": 190,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 331,
+          "old_count": 4,
+          "new_start": 331,
+          "new_count": 5,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3264,
+          "old_count": 0,
+          "new_start": 3266,
+          "new_count": 13,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3270,
+          "old_count": 1,
+          "new_start": 3284,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3308,
+          "old_count": 1,
+          "new_start": 3322,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3317,
+          "old_count": 1,
+          "new_start": 3331,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3342,
+          "old_count": 1,
+          "new_start": 3356,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3352,
+          "old_count": 1,
+          "new_start": 3366,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3420,
+          "old_count": 0,
+          "new_start": 3435,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3445,
+          "old_count": 0,
+          "new_start": 3461,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        }
+      ]
+    },
+    {
+      "file": "includes/user_activity.php",
+      "last_write_wib": "2026-12-13T17:43:23+07:00",
+      "sha256": "2774c8fb70b71c3d5b6fdc4ca41166c00e502db8f1629e4701be9413f9086bff",
+      "hunks": [
+        {
+          "old_start": 3,
+          "old_count": 1,
+          "new_start": 3,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 14,
+          "old_count": 1,
+          "new_start": 14,
+          "new_count": 2,
+          "section": "function ensureUserActivityLogsTable(): void {"
+        },
+        {
+          "old_start": 23,
+          "old_count": 0,
+          "new_start": 25,
+          "new_count": 1,
+          "section": "function ensureUserActivityLogsTable(): void {"
+        },
+        {
+          "old_start": 26,
+          "old_count": 0,
+          "new_start": 29,
+          "new_count": 14,
+          "section": "function ensureUserActivityLogsTable(): void {"
+        },
+        {
+          "old_start": 29,
+          "old_count": 2,
+          "new_start": 45,
+          "new_count": 3,
+          "section": "function ensureUserActivityLogsTable(): void {"
+        },
+        {
+          "old_start": 35,
+          "old_count": 0,
+          "new_start": 53,
+          "new_count": 1,
+          "section": "function recordUserActivityEvents(int $userId, array $events): int {"
+        },
+        {
+          "old_start": 40,
+          "old_count": 2,
+          "new_start": 58,
+          "new_count": 2,
+          "section": "function recordUserActivityEvents(int $userId, array $events): int {"
+        },
+        {
+          "old_start": 66,
+          "old_count": 1,
+          "new_start": 84,
+          "new_count": 1,
+          "section": "function recordUserActivityEvents(int $userId, array $events): int {"
+        }
+      ]
+    },
+    {
+      "file": "pages/admin-activity-track.html",
+      "last_write_wib": "2026-12-13T17:43:23+07:00",
+      "sha256": "ed4700909e785b06bbed2f2ce4a08bec6fab225bc184b0afb055e9ed4ce95e2f",
+      "hunks": [
+        {
+          "old_start": 75,
+          "old_count": 0,
+          "new_start": 76,
+          "new_count": 5,
+          "section": ""
+        },
+        {
+          "old_start": 86,
+          "old_count": 1,
+          "new_start": 91,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 122,
+          "old_count": 5,
+          "new_start": 127,
+          "new_count": 14,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}

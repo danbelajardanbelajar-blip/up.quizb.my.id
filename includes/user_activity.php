@@ -1,6 +1,6 @@
 <?php
 // ============================================
-// includes/user_activity.php — User Activity Log Helpers
+// includes/user_activity.php — User & Guest Activity Log Helpers
 // ============================================
 
 function ensureUserActivityLogsTable(): void {
@@ -11,7 +11,8 @@ function ensureUserActivityLogsTable(): void {
     DB::execute("
         CREATE TABLE IF NOT EXISTS user_activity_logs (
             id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT UNSIGNED NOT NULL,
+            user_id INT UNSIGNED NOT NULL DEFAULT 0,
+            visitor_id VARCHAR(64) NOT NULL DEFAULT '',
             event_type VARCHAR(32) NOT NULL DEFAULT 'button_click',
             page_route VARCHAR(255) NOT NULL DEFAULT '',
             target_label VARCHAR(255) NOT NULL DEFAULT '',
@@ -21,24 +22,41 @@ function ensureUserActivityLogsTable(): void {
             user_agent VARCHAR(255) NOT NULL DEFAULT '',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             INDEX idx_ual_user_created (user_id, created_at),
+            INDEX idx_ual_visitor_created (visitor_id, created_at),
             INDEX idx_ual_created (created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
+
+    try {
+        $col = DB::one("SHOW COLUMNS FROM user_activity_logs LIKE 'visitor_id'");
+        if (!$col) {
+            DB::execute("
+                ALTER TABLE user_activity_logs
+                MODIFY COLUMN user_id INT UNSIGNED NOT NULL DEFAULT 0,
+                ADD COLUMN visitor_id VARCHAR(64) NOT NULL DEFAULT '' AFTER user_id,
+                ADD INDEX idx_ual_visitor_created (visitor_id, created_at)
+            ");
+        }
+    } catch (\Throwable $e) {
+        // Abaikan jika sudah sesuai atau sedang dalam transaksi
+    }
 }
 
-function recordUserActivityEvents(int $userId, array $events): int {
-    if ($userId <= 0 || empty($events)) return 0;
+function recordUserActivityEvents(int $userId, array $events, string $visitorId = ''): int {
+    if (empty($events)) return 0;
+    if ($userId < 0) $userId = 0;
     ensureUserActivityLogsTable();
 
     $allowedTypes = ['page_view', 'menu_click', 'button_click', 'action'];
     $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
     $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
+    $vid = substr(preg_replace('/[^a-zA-Z0-9_-]/', '', $visitorId), 0, 64);
 
     $pdo  = DB::conn();
     $stmt = $pdo->prepare("
         INSERT INTO user_activity_logs
-            (user_id, event_type, page_route, target_label, target_element, meta_json, ip_address, user_agent)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            (user_id, visitor_id, event_type, page_route, target_label, target_element, meta_json, ip_address, user_agent)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
 
     $count = 0;
@@ -63,7 +81,7 @@ function recordUserActivityEvents(int $userId, array $events): int {
             }
         }
 
-        $stmt->execute([$userId, $type, $route, $label, $element, $metaJson, $ip, $ua]);
+        $stmt->execute([$userId, $vid, $type, $route, $label, $element, $metaJson, $ip, $ua]);
         $count++;
     }
 

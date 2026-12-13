@@ -287,12 +287,12 @@ function activity_mode_history(): void {
 
 /**
  * POST ?action=activity.track
- * Rekam aktivitas klik halaman, menu, dan tombol oleh pengguna yang sedang login.
+ * Rekam aktivitas klik halaman, menu, dan tombol oleh semua pengunjung (login maupun tamu), kecuali role admin.
  */
 function activity_track(): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
     $user = getCurrentUser();
-    if (!$user || empty($user['id']) || ($user['role'] ?? '') === 'admin') {
+    if ($user && ($user['role'] ?? '') === 'admin') {
         jsonSuccess(['tracked' => 0]);
     }
 
@@ -304,6 +304,13 @@ function activity_track(): void {
         $events = [$body];
     }
 
-    $tracked = recordUserActivityEvents((int)$user['id'], $events);
+    $userId = (int)($user['id'] ?? 0);
+    $visitorId = (string)($body['visitor_id'] ?? ($_COOKIE['quizb_vid'] ?? ''));
+    $visitorId = preg_replace('/[^a-zA-Z0-9_-]/', '', $visitorId);
+    if ($visitorId === '') {
+        $visitorId = session_id() ?: bin2hex(random_bytes(12));
+    }
+
+    $tracked = recordUserActivityEvents($userId, $events, $visitorId);
     jsonSuccess(['tracked' => $tracked]);
 }
