@@ -1,0 +1,105 @@
+{
+  "recorded_at_wib": "2026-12-13T18:08:06+07:00",
+  "baseline": "2ebd4ddc9195a05b9c41cd8074638a16909d1380",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "bin/db-backup/maktabah-backup",
+      "last_write_wib": "2026-12-13T17:54:10+07:00",
+      "sha256": "f5af13ccf07e79e3c10e5d1d8fb6755404df9dd1797abed995652e3ece23f639",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 212,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/maktabah-backup.conf.example",
+      "last_write_wib": "2026-12-13T17:45:54+07:00",
+      "sha256": "a386782854f59c528bf3cb57073a9830495738e98f62432f290a3d71a20be8ee",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 31,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/maktabah-sqlite-helper.py",
+      "last_write_wib": "2026-12-13T17:48:54+07:00",
+      "sha256": "4b8dc87283807b11f7cd7a54030a8753100fc8713ba70681cbef4d0b9e4c5fc8",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 78,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/maktabah-backup-check.timer",
+      "last_write_wib": "2026-12-13T17:45:54+07:00",
+      "sha256": "b688ccc1d9784c7e2bc067990ed705e0a948b6c7f4d3f12f141a6a48801d99f5",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 11,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/maktabah-backup-run.timer",
+      "last_write_wib": "2026-12-13T17:45:54+07:00",
+      "sha256": "fa75b7391023e555d8fd9a834ececf06e145ed665b8645604e78b3bf29f4b12a",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 11,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/maktabah-backup@.service",
+      "last_write_wib": "2026-12-13T17:45:54+07:00",
+      "sha256": "c520b6bd8f9b06f66c4c4bd970b0147d74fd4d85725064613ac4393e8ae56e43",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 22,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "docs/db-backup.md",
+      "last_write_wib": "2026-12-13T18:07:05+07:00",
+      "sha256": "0e4ac29b7ca12e281dad331fd5714d2a7f6aa0a12d4281a4d8f6f696491d2530",
+      "hunks": [
+        {
+          "old_start": 80,
+          "old_count": 0,
+          "new_start": 81,
+          "new_count": 41,
+          "section": "Untuk mematikan off-site sementara, kosongkan `OFFSITE_REMOTE=` di `/etc/quizb-d"
+        }
+      ]
+    }
+  ]
+}

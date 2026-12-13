@@ -1,0 +1,31 @@
+# /etc/maktabah-backup/maktabah-backup.conf — read by maktabah-backup
+
+DB=/home/ubuntu/maktabah-baru/dev-data/maktabah.db
+# Small databases copied whole each run (consistent copies via the SQLite backup API).
+SMALL_DBS="/home/ubuntu/maktabah-baru/dev-data/tafsir_relasi.db /home/ubuntu/maktabah-baru/dev-data/nu-khutbah.db /home/ubuntu/maktabah-baru/dev-data/maktabah_tambahan.db"
+DB_USER=ubuntu
+
+# Encrypted, deduplicated restic repository on Google Drive (same rclone remote as QuizB).
+RESTIC_REPOSITORY=rclone:gdrive:Maktabah-Backup
+RESTIC_PASSWORD_FILE=/etc/maktabah-backup/restic-password
+
+# Night window: uploads stop at WINDOW_END and resume the next night.
+WINDOW_END=05:30
+RUN_MAX_MINUTES=300
+# Upload cap in KiB/s (~10 Mbit/s; the VPS uplink measured ~25 Mbit/s).
+LIMIT_UPLOAD_KIB=1250
+# Stop early if the pinned snapshot lets the live WAL grow past this (MB).
+MAX_WAL_MB=2048
+MIN_FREE_MB=5120
+
+# Retention (restic forget) and weekly prune day (ISO weekday, 7 = Sunday).
+KEEP_DAILY=7
+KEEP_WEEKLY=4
+KEEP_MONTHLY=6
+PRUNE_WEEKDAY=7
+# Weekly check downloads and verifies this share of the stored data.
+CHECK_SUBSET=2%
+
+# Alerts (in-app notification to QuizB admins) when backups stop completing.
+MAX_AGE_DAYS=3
+FIRST_UPLOAD_GRACE_DAYS=6

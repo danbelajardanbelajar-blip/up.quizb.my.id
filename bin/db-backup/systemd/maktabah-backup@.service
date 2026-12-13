@@ -1,0 +1,22 @@
+[Unit]
+Description=Maktabah database backup to Google Drive (%i)
+After=network-online.target maktabah.service
+Wants=network-online.target
+OnFailure=quizb-db-backup-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/maktabah-backup %i
+Nice=10
+IOSchedulingClass=idle
+CPUWeight=20
+TimeoutStartSec=6h
+UMask=0077
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# dev-data: the snapshot helper (running as ubuntu) must use the live -shm file
+# /etc/quizb-db-backup: rclone saves refreshed OAuth tokens to its config
+ReadWritePaths=/var/lib/maktabah-backup /var/cache/maktabah-restic /run/lock /etc/quizb-db-backup /home/ubuntu/maktabah-baru/dev-data
+ProtectKernelTunables=yes
+ProtectControlGroups=yes

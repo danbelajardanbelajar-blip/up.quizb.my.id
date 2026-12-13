@@ -78,3 +78,44 @@ Aktif sejak 13 Des 2026. Setiap selesai backup, set terbaru disalin ke folder `Q
 sudo rclone config reconnect gdrive: --config /etc/quizb-db-backup/rclone.conf   # jawab n, lalu jalankan rclone authorize di PC
 ```
 Untuk mematikan off-site sementara, kosongkan `OFFSITE_REMOTE=` di `/etc/quizb-db-backup.conf`.
+
+## Backup Maktabah (SQLite 63 GB, maktab.my.id)
+
+`maktabah.db` terlalu besar untuk disalin ke disk VPS (sisa ±18 GB), jadi backupnya dikirim langsung ke Google Drive dengan **restic** (`bin/db-backup/maktabah-backup` dan `maktabah-sqlite-helper.py`).
+
+| Hal | Aturan |
+|---|---|
+| Jadwal | Setiap malam 00.30 WIB, berhenti paling lambat 05.30 (`WINDOW_END`) |
+| Kecepatan | Dibatasi `LIMIT_UPLOAD_KIB=1250` (±10 Mbit/s) lewat `rclone --bwlimit`. Uplink VPS terukur ±25 Mbit/s. |
+| Bertahap | Jika jendela habis, proses berhenti (status *Bertahap*); malam berikutnya potongan yang sudah terunggah dipakai ulang |
+| Deduplikasi | Hanya potongan yang berubah yang diunggah; kompresi zstd; pack 64 MiB |
+| Konsisten | Helper (user `ubuntu`) mengunci snapshot baca SQLite setelah WAL tercheckpoint penuh (`PASSIVE`). Selama itu file utama tidak berubah, sementara web tetap baca/tulis lewat WAL. Ukuran dan mtime file dicek sebelum dan sesudah; jika berubah, snapshot dibuang. |
+| Pengaman web | `nice`, `ionice idle`, `CPUWeight=20`; berhenti dini bila WAL > `MAX_WAL_MB` (2 GB) atau disk < 5 GB |
+| Ikut serta | `tafsir_relasi.db`, `nu-khutbah.db`, `maktabah_tambahan.db` (salinan konsisten via SQLite backup API) |
+| Retensi | `restic forget` 7 harian, 4 mingguan, 6 bulanan; `prune --max-unused 10%` tiap Minggu |
+| Pemeriksaan | Minggu 06.00: `restic check --read-data-subset 2%` |
+| Peringatan | Notifikasi admin QuizB bila gagal, bila snapshot lengkap terakhir > 3 hari, atau unggahan pertama belum selesai setelah 6 hari |
+| Repositori | `rclone:gdrive:Maktabah-Backup` (dienkripsi restic). Password: `/etc/maktabah-backup/restic-password`, salinan pemulihan: `/etc/maktabah-backup/recovery.txt` (simpan di password manager) |
+
+Pemeriksaan dan pemulihan:
+
+```bash
+sudo maktabah-backup status
+systemctl list-timers 'maktabah-backup-*'
+journalctl -u maktabah-backup@run --since yesterday
+# daftar snapshot / pulihkan ke folder lain (butuh ±70 GB ruang kosong di tujuan)
+sudo env RCLONE_CONFIG=/etc/quizb-db-backup/rclone.conf RESTIC_PASSWORD_FILE=/etc/maktabah-backup/restic-password \
+     restic -r rclone:gdrive:Maktabah-Backup snapshots
+sudo env RCLONE_CONFIG=/etc/quizb-db-backup/rclone.conf RESTIC_PASSWORD_FILE=/etc/maktabah-backup/restic-password \
+     restic -r rclone:gdrive:Maktabah-Backup restore latest --target /mnt/tujuan
+```
+
+Database hasil restore adalah file SQLite biasa. Periksa dengan `PRAGMA integrity_check` sebelum dipakai. Dari mesin lain cukup memasang `rclone` + `restic`, membuat remote `gdrive` (lihat bagian Google Drive di atas), lalu memakai password restic dari password manager.
+
+Uji sebelum dipasang (13 Des 2026, database uji WAL 300 MB–1 GB dengan penulis aktif selama backup):
+
+- backup lengkap → restore lulus `integrity_check`, baris berurutan tepat di titik snapshot;
+- batas waktu 1 menit pada 512 KiB/s → status *Bertahap*, 29 MiB terunggah, lalu run berikutnya melanjutkan dan selesai;
+- batas WAL → berhenti dini;
+- snapshot lengkap terakhir lebih tua dari 3 hari → keluar gagal (memicu notifikasi);
+- `restic check` lolos.

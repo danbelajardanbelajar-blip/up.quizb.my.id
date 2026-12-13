@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# maktabah-backup — gradual, deduplicated, encrypted backup of the large Maktabah
+# SQLite database (maktab.my.id) to Google Drive with restic.
+#
+#   maktabah-backup run     back up inside the night window; resumes the next night
+#                           if the window ends first (restic reuses uploaded chunks)
+#   maktabah-backup check   verify repository structure and a sample of the data
+#   maktabah-backup status  print the last recorded status
+#
+# Consistency: maktabah-sqlite-helper pins a SQLite read snapshot in which the main
+# file is complete; while it is held SQLite cannot checkpoint into the file, so the
+# file restic reads stays constant and the web app keeps working through the WAL.
+# Configuration: /etc/maktabah-backup/maktabah-backup.conf
+set -Eeuo pipefail
+umask 077
+
+CONF=${MAKTABAH_BACKUP_CONF:-/etc/maktabah-backup/maktabah-backup.conf}
+# shellcheck source=/dev/null
+[[ -r $CONF ]] && . "$CONF"
+
+DB=${DB:-/home/ubuntu/maktabah-baru/dev-data/maktabah.db}
+SMALL_DBS=${SMALL_DBS:-"/home/ubuntu/maktabah-baru/dev-data/tafsir_relasi.db /home/ubuntu/maktabah-baru/dev-data/nu-khutbah.db /home/ubuntu/maktabah-baru/dev-data/maktabah_tambahan.db"}
+DB_USER=${DB_USER:-ubuntu}
+HELPER=${HELPER:-/usr/local/sbin/maktabah-sqlite-helper}
+STATE_DIR=${STATE_DIR:-/var/lib/maktabah-backup}
+STAGE_DIR=${STAGE_DIR:-$STATE_DIR/stage}
+export RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-rclone:gdrive:Maktabah-Backup}
+export RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-/etc/maktabah-backup/restic-password}
+export RESTIC_CACHE_DIR=${RESTIC_CACHE_DIR:-/var/cache/maktabah-restic}
+export RCLONE_CONFIG=${RCLONE_CONFIG:-/etc/quizb-db-backup/rclone.conf}
+RCLONE_ARGS=${RCLONE_ARGS:-"serve restic --stdio --drive-use-trash=false"}
+WINDOW_END=${WINDOW_END:-05:30}          # stop uploading at this local time
+RUN_MAX_MINUTES=${RUN_MAX_MINUTES:-300}   # never run longer than this
+LIMIT_UPLOAD_KIB=${LIMIT_UPLOAD_KIB:-1250} # ~10 Mbit/s, under half of the VPS uplink
+MAX_WAL_MB=${MAX_WAL_MB:-2048}            # stop early if the held snapshot lets the WAL grow past this
+MIN_FREE_MB=${MIN_FREE_MB:-5120}
+KEEP_DAILY=${KEEP_DAILY:-7}
+KEEP_WEEKLY=${KEEP_WEEKLY:-4}
+KEEP_MONTHLY=${KEEP_MONTHLY:-6}
+PRUNE_WEEKDAY=${PRUNE_WEEKDAY:-7}         # ISO weekday for prune after a complete backup
+CHECK_SUBSET=${CHECK_SUBSET:-2%}
+MAX_AGE_DAYS=${MAX_AGE_DAYS:-3}           # alert when the last complete snapshot is older
+FIRST_UPLOAD_GRACE_DAYS=${FIRST_UPLOAD_GRACE_DAYS:-6}
+LOCK_FILE=${LOCK_FILE:-/run/lock/maktabah-backup.lock}
+STATUS=$STATE_DIR/status.json
+
+log() { printf '%s [%s] %s\n' "$(date '+%F %T%z')" "${MODE:-?}" "$*" >&2; }
+die() { log "ERROR: $*"; exit 1; }
+# restic's own --limit-upload does not throttle the rclone backend; rclone --bwlimit does
+rclone_args() { local a=$RCLONE_ARGS; (( LIMIT_UPLOAD_KIB > 0 )) && a+=" --bwlimit ${LIMIT_UPLOAD_KIB}k"; printf '%s' "$a"; }
+restic_() { nice -n 10 ionice -c3 restic -o rclone.args="$(rclone_args)" "$@"; }
+as_owner() { runuser -u "$DB_USER" -- "$@"; }
+
+# status.json is a flat JSON object; update keys with python to keep it valid
+status_set() { # key=value ...  (values are strings; "@now" = current time)
+  python3 - "$STATUS" "$@" <<'PY'
+import json, os, sys, time
+path, *pairs = sys.argv[1:]
+try:
+    data = json.load(open(path))
+except Exception:
+    data = {}
+now = time.strftime('%Y-%m-%d %H:%M:%S%z')
+for p in pairs:
+    k, _, v = p.partition('=')
+    data[k] = now if v == '@now' else v
+tmp = path + '.tmp'
+with open(tmp, 'w') as f:
+    json.dump(data, f, indent=1, sort_keys=True)
+os.chmod(tmp, 0o644)  # no secrets inside; the panel reads it via sudo anyway
+os.replace(tmp, path)
+PY
+}
+status_get() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$STATUS" "$1" 2>/dev/null || true; }
+
+seconds_left() {
+  local now end cap
+  now=$(date +%s); end=$(date -d "today $WINDOW_END" +%s)
+  (( end > now )) || end=$(date -d "tomorrow $WINDOW_END" +%s)
+  cap=$(( RUN_MAX_MINUTES * 60 ))
+  (( end - now < cap )) && echo $(( end - now )) || echo "$cap"
+}
+
+days_since() { # "YYYY-mm-dd HH:MM:SS+zzzz" -> whole days, or 99999
+  [[ -n $1 ]] || { echo 99999; return; }
+  echo $(( ($(date +%s) - $(date -d "${1/+/ +}" +%s)) / 86400 ))
+}
+
+check_freshness() { # fail (=> alert) when backups stopped completing
+  local last first
+  last=$(status_get last_complete_at); first=$(status_get first_attempt_at)
+  if [[ -z $last ]]; then
+    (( $(days_since "$first") < FIRST_UPLOAD_GRACE_DAYS )) || die "first full upload not finished after ${FIRST_UPLOAD_GRACE_DAYS} days"
+  else
+    (( $(days_since "$last") <= MAX_AGE_DAYS )) || die "last complete snapshot is older than ${MAX_AGE_DAYS} days ($last)"
+  fi
+}
+
+run_backup() {
+  [[ -r $DB ]] || die "database not found: $DB"
+  local free; free=$(df -Pm "$STATE_DIR" | awk 'NR==2{print $4}')
+  (( free >= MIN_FREE_MB )) || die "free space ${free} MB below MIN_FREE_MB=${MIN_FREE_MB}"
+  [[ -n $(status_get first_attempt_at) ]] || status_set first_attempt_at=@now
+  # an interrupted run can leave a lock behind; unlock only removes locks of dead processes
+  restic_ unlock >&2 || true
+  status_set last_run_at=@now last_run_result=running last_run_message=
+
+  # small databases: consistent copies via the SQLite backup API
+  install -d -m 0700 -o "$DB_USER" -g "$DB_USER" "$STAGE_DIR"
+  local paths=("$DB") f
+  for f in $SMALL_DBS; do
+    [[ -r $f ]] || continue
+    as_owner python3 "$HELPER" copy "$f" "$STAGE_DIR/$(basename "$f")" >&2 || die "copy of $f failed"
+    paths+=("$STAGE_DIR/$(basename "$f")")
+  done
+
+  # pin the snapshot of the large database
+  local ready
+  coproc HOLD { as_owner python3 "$HELPER" hold "$DB"; }
+  read -r -t 180 ready <&"${HOLD[0]}" || ready="FAIL no answer from snapshot helper"
+  [[ $ready == READY* ]] || { kill "$HOLD_PID" 2>/dev/null || true; die "snapshot: ${ready#FAIL }"; }
+  local size0 mtime0; read -r _ size0 mtime0 _ <<<"$ready"
+  log "snapshot pinned ($ready)"
+
+  local budget reason_file="$STATE_DIR/.stop-reason" json="$STATE_DIR/last-run.jsonl"
+  budget=$(seconds_left); rm -f "$reason_file"
+  log "uploading for at most $((budget / 60)) min, limit ${LIMIT_UPLOAD_KIB} KiB/s (0 = none)"
+  set +e
+  RESTIC_PROGRESS_FPS=0.0167 timeout --signal=INT --kill-after=300 "$budget" \
+    nice -n 10 ionice -c3 restic -o rclone.args="$(rclone_args)" backup --json --tag maktabah --host vps \
+      --pack-size 64 --compression auto --read-concurrency 1 \
+      "${paths[@]}" > "$json" 2>"$STATE_DIR/last-run.err" &
+  local rpid=$!
+  ( while kill -0 "$rpid" 2>/dev/null; do
+      local wal; wal=$(( $(stat -c %s "$DB-wal" 2>/dev/null || echo 0) / 1048576 ))
+      # timeout(1) relays SIGINT to restic, which stops cleanly and keeps uploaded chunks
+      if (( wal > MAX_WAL_MB )); then echo "WAL ${wal} MB > ${MAX_WAL_MB} MB" > "$reason_file"; kill -INT "$rpid"; break; fi
+      sleep 20
+    done ) &
+  local wpid=$!
+  wait "$rpid"; local rc=$?
+  kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null
+  set -e
+
+  # release the snapshot and make sure the file really stayed constant
+  local size1 mtime1
+  size1=$(stat -c %s "$DB")
+  mtime1=$(python3 -c 'import os,sys;print(os.stat(sys.argv[1]).st_mtime_ns)' "$DB")
+  local hold_in=${HOLD[1]}
+  exec {hold_in}>&-   # EOF on the helper's stdin ends its read transaction
+  wait "$HOLD_PID" 2>/dev/null || true
+
+  local summary; summary=$(grep '"message_type":"summary"' "$json" | tail -1 || true)
+  if [[ $size1 != "$size0" || $mtime1 != "$mtime0" ]]; then
+    local sid=''
+    [[ -n $summary ]] && sid=$(python3 -c 'import json,sys;print(json.loads(sys.argv[1]).get("snapshot_id",""))' "$summary" 2>/dev/null || true)
+    [[ -n $sid ]] && restic_ forget "$sid" >&2 || true
+    die "database file changed while pinned (size $size0->$size1); snapshot discarded"
+  fi
+
+  if (( rc == 0 )) && [[ -n $summary ]]; then
+    local info; info=$(python3 -c '
+import json,sys; s=json.loads(sys.argv[1])
+print(s.get("snapshot_id","")[:8], s.get("data_added",0), s.get("total_bytes_processed",0), int(s.get("total_duration",0)))' "$summary")
+    local sid added processed dur; read -r sid added processed dur <<<"$info"
+    status_set last_run_result=complete last_complete_at=@now last_snapshot="$sid" \
+      last_added_bytes="$added" last_processed_bytes="$processed" last_duration_s="$dur" \
+      last_run_message="snapshot $sid, uploaded $(numfmt --to=iec "$added")B in $((dur / 60)) min"
+    log "complete: snapshot $sid, new data $(numfmt --to=iec "$added")B, $((dur / 60)) min"
+    restic_ unlock >&2 || true
+    restic_ forget --tag maktabah --host vps --keep-daily "$KEEP_DAILY" --keep-weekly "$KEEP_WEEKLY" --keep-monthly "$KEEP_MONTHLY" >&2 ||
+      log "forget failed (backup itself is fine; the weekly check reports repository problems)"
+    if [[ $(date +%u) == "$PRUNE_WEEKDAY" ]]; then
+      log "weekly prune"; restic_ prune --max-unused 10% >&2 || log "prune failed (backup itself is fine)"
+    fi
+  elif (( rc == 124 || rc == 130 )) || [[ -s $reason_file ]]; then
+    local why; why=$(cat "$reason_file" 2>/dev/null || echo "night window ended")
+    status_set last_run_result=partial last_run_message="stopped early: $why; continues next night"
+    log "stopped early ($why); uploaded chunks are kept and reused next run"
+    check_freshness
+  else
+    local err; err=$(grep -v '^$' "$STATE_DIR/last-run.err" | tail -3 | tr '\n' ' ' | cut -c1-300)
+    status_set last_run_result=failed last_run_message="restic exit $rc: $err"
+    die "restic exit $rc: $err"
+  fi
+  status_set snapshots_count="$(restic_ snapshots --tag maktabah --json 2>/dev/null | python3 -c 'import json,sys;print(len(json.load(sys.stdin)))' 2>/dev/null || echo '?')"
+}
+
+run_check() {
+  status_set last_check_at=@now last_check_result=running
+  restic_ unlock >&2 || true
+  if restic_ check --read-data-subset "$CHECK_SUBSET" >&2; then
+    status_set last_check_result=ok last_check_message="structure + ${CHECK_SUBSET} of data verified"
+  else
+    status_set last_check_result=failed last_check_message="restic check failed"
+    die "restic check failed"
+  fi
+  check_freshness
+}
+
+MODE=${1:-}
+case $MODE in
+  run|check)
+    # 0711: the snapshot helper (DB_USER) must reach its own 0700 stage dir inside
+    mkdir -p "$STATE_DIR"; chmod 711 "$STATE_DIR"
+    exec 9>"$LOCK_FILE"
+    flock -w 3600 9 || die "another maktabah backup is still running"
+    trap 'rc=$?; if (( rc )) && [[ $(status_get last_run_result) == running ]]; then status_set last_run_result=failed last_run_message="exit $rc, see journalctl -u maktabah-backup@$MODE"; fi' EXIT
+    if [[ $MODE == run ]]; then run_backup; else run_check; fi ;;
+  status) cat "$STATUS" 2>/dev/null || echo '{}' ;;
+  *) echo "usage: $0 run|check|status" >&2; exit 2 ;;
+esac

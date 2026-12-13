@@ -1,0 +1,11 @@
+[Unit]
+Description=Maktabah backup night window start
+
+[Timer]
+OnCalendar=*-*-* 00:30:00
+RandomizedDelaySec=300
+Persistent=false
+Unit=maktabah-backup@run.service
+
+[Install]
+WantedBy=timers.target
