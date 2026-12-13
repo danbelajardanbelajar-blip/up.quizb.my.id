@@ -292,7 +292,7 @@ function activity_mode_history(): void {
 function activity_track(): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
     $user = getCurrentUser();
-    if (!$user || empty($user['id'])) {
+    if (!$user || empty($user['id']) || ($user['role'] ?? '') === 'admin') {
         jsonSuccess(['tracked' => 0]);
     }
 

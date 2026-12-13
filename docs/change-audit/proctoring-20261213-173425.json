@@ -1,0 +1,105 @@
+{
+  "recorded_at_wib": "2026-12-13T17:34:25+07:00",
+  "baseline": "83eed81d6b156e4457a4d8b1e8dfad17c7c7116b",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/activity.php",
+      "last_write_wib": "2026-12-13T17:34:15+07:00",
+      "sha256": "1391bea61299aae52c43637e6f0b182a123663f6c07006db68300f8f4b1c70c4",
+      "hunks": [
+        {
+          "old_start": 295,
+          "old_count": 1,
+          "new_start": 295,
+          "new_count": 1,
+          "section": "function activity_track(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/admin.php",
+      "last_write_wib": "2026-12-13T17:34:15+07:00",
+      "sha256": "cb6cdd82f0aa92482acb949a3c5bf9d61bbba52d41b8cfe6bd653ce20ec15042",
+      "hunks": [
+        {
+          "old_start": 557,
+          "old_count": 0,
+          "new_start": 558,
+          "new_count": 20,
+          "section": "function admin_user_activities(): void {"
+        },
+        {
+          "old_start": 645,
+          "old_count": 1,
+          "new_start": 665,
+          "new_count": 1,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 704,
+          "old_count": 6,
+          "new_start": 724,
+          "new_count": 8,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 713,
+          "old_count": 4,
+          "new_start": 735,
+          "new_count": 5,
+          "section": "function admin_activity_track_list(): void {"
+        },
+        {
+          "old_start": 724,
+          "old_count": 4,
+          "new_start": 747,
+          "new_count": 5,
+          "section": "function admin_activity_track_list(): void {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-13T17:34:15+07:00",
+      "sha256": "a5ac954ad4ffd0e213960738dcc00259cdfaf646b707c80e69df67d1a2231d11",
+      "hunks": [
+        {
+          "old_start": 331,
+          "old_count": 2,
+          "new_start": 331,
+          "new_count": 4,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3268,
+          "old_count": 1,
+          "new_start": 3270,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3306,
+          "old_count": 1,
+          "new_start": 3308,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3315,
+          "old_count": 1,
+          "new_start": 3317,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3340,
+          "old_count": 1,
+          "new_start": 3342,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        }
+      ]
+    }
+  ]
+}

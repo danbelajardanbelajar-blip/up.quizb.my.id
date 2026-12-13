@@ -555,6 +555,26 @@ function admin_user_activities(): void {
     $target = DB::one('SELECT id, name, email, role FROM users WHERE id = ?', [$userId]);
     if (!$target) jsonError('User tidak ditemukan', 404);
 
+    if (($target['role'] ?? '') === 'admin') {
+        jsonSuccess([
+            'user'    => $target,
+            'data'    => [],
+            'summary' => [
+                'total_all'        => 0,
+                'page_views'       => 0,
+                'menu_clicks'      => 0,
+                'button_clicks'    => 0,
+                'last_activity_at' => null,
+            ],
+            'meta'    => [
+                'total'       => 0,
+                'page'        => 1,
+                'limit'       => 30,
+                'total_pages' => 1,
+            ],
+        ]);
+    }
+
     [$page, $limit, $offset] = getPaginationParams();
     $limit  = min(100, max(10, (int)($_GET['limit'] ?? 30)));
     $offset = ($page - 1) * $limit;
@@ -642,7 +662,7 @@ function admin_activity_track_list(): void {
     $date      = trim((string)($_GET['date'] ?? ''));
     $userId    = (int)($_GET['user_id'] ?? 0);
 
-    $where  = ['1=1'];
+    $where  = ["COALESCE(u.role, '') <> 'admin'"];
     $params = [];
 
     if ($userId > 0) {
@@ -701,19 +721,22 @@ function admin_activity_track_list(): void {
     $summaryRow = DB::one(
         "SELECT
             COUNT(*) AS total_all,
-            SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) AS page_views,
-            SUM(CASE WHEN event_type = 'menu_click' THEN 1 ELSE 0 END) AS menu_clicks,
-            SUM(CASE WHEN event_type = 'button_click' THEN 1 ELSE 0 END) AS button_clicks,
-            COUNT(DISTINCT user_id) AS unique_users,
-            SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS today_count
-         FROM user_activity_logs"
+            SUM(CASE WHEN l.event_type = 'page_view' THEN 1 ELSE 0 END) AS page_views,
+            SUM(CASE WHEN l.event_type = 'menu_click' THEN 1 ELSE 0 END) AS menu_clicks,
+            SUM(CASE WHEN l.event_type = 'button_click' THEN 1 ELSE 0 END) AS button_clicks,
+            COUNT(DISTINCT l.user_id) AS unique_users,
+            SUM(CASE WHEN DATE(l.created_at) = CURDATE() THEN 1 ELSE 0 END) AS today_count
+         FROM user_activity_logs l
+         LEFT JOIN users u ON u.id = l.user_id
+         WHERE COALESCE(u.role, '') <> 'admin'"
     );
 
     $topPages = DB::all(
-        "SELECT page_route, COUNT(*) AS hits
-         FROM user_activity_logs
-         WHERE event_type = 'page_view' AND page_route <> ''
-         GROUP BY page_route
+        "SELECT l.page_route, COUNT(*) AS hits
+         FROM user_activity_logs l
+         LEFT JOIN users u ON u.id = l.user_id
+         WHERE l.event_type = 'page_view' AND l.page_route <> '' AND COALESCE(u.role, '') <> 'admin'
+         GROUP BY l.page_route
          ORDER BY hits DESC
          LIMIT 5"
     );
@@ -721,10 +744,11 @@ function admin_activity_track_list(): void {
     unset($tp);
 
     $topClicks = DB::all(
-        "SELECT target_label, event_type, COUNT(*) AS hits
-         FROM user_activity_logs
-         WHERE event_type IN ('menu_click', 'button_click') AND target_label <> ''
-         GROUP BY target_label, event_type
+        "SELECT l.target_label, l.event_type, COUNT(*) AS hits
+         FROM user_activity_logs l
+         LEFT JOIN users u ON u.id = l.user_id
+         WHERE l.event_type IN ('menu_click', 'button_click') AND l.target_label <> '' AND COALESCE(u.role, '') <> 'admin'
+         GROUP BY l.target_label, l.event_type
          ORDER BY hits DESC
          LIMIT 5"
     );

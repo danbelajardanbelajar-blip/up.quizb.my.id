@@ -328,8 +328,10 @@ function QuizBApp() {
           this.startChallengePolling();
           this.startTournamentPolling();
           this.pollCounts();
-          this.initActivityTracker();
-          this.trackPageView(this.currentRoute);
+          if (this.user.role !== 'admin') {
+            this.initActivityTracker();
+            this.trackPageView(this.currentRoute);
+          }
         }
 
         // —— Flash message dari PHP session (verify-email.php redirect) ——
@@ -3265,7 +3267,7 @@ function QuizBApp() {
       this._activityTrackerInitialized = true;
 
       document.addEventListener('click', (e) => {
-        if (!this.user || !this.user.id) return;
+        if (!this.user || !this.user.id || this.user.role === 'admin') return;
         const el = e.target?.closest?.('button, a, [role="button"], [data-track]');
         if (!el) return;
 
@@ -3303,7 +3305,7 @@ function QuizBApp() {
     },
 
     trackPageView(route) {
-      if (!this.user || !this.user.id || !route) return;
+      if (!this.user || !this.user.id || this.user.role === 'admin' || !route) return;
       if (this._lastTrackedRoute === route) return;
       this._lastTrackedRoute = route;
       this.trackActivity('page_view', 'Membuka halaman ' + route, 'route', {
@@ -3312,7 +3314,7 @@ function QuizBApp() {
     },
 
     trackActivity(eventType, targetLabel, targetElement = '', meta = null) {
-      if (!this.user || !this.user.id) return;
+      if (!this.user || !this.user.id || this.user.role === 'admin') return;
       this._activityQueue.push({
         event_type: eventType,
         page_route: this.currentRoute || '/',
@@ -3337,7 +3339,7 @@ function QuizBApp() {
         clearTimeout(this._activityFlushTimer);
         this._activityFlushTimer = null;
       }
-      if (!this._activityQueue.length || !this.user) return;
+      if (!this._activityQueue.length || !this.user || this.user.role === 'admin') return;
       const events = this._activityQueue.splice(0, 25);
       try {
         const token = api._csrfToken || await api._getToken();
