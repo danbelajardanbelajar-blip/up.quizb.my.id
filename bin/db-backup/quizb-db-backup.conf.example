@@ -27,7 +27,12 @@ MAX_HOURLY_AGE_H=2
 # Off-site copy (3-2-1 rule). Empty = disabled. Use an rclone "crypt" remote so
 # files are encrypted before they leave the VPS, e.g. OFFSITE_REMOTE=quizb-crypt:
 OFFSITE_REMOTE=
-OFFSITE_KEEP_DAYS=400
+# Off-site retention in days per tier (sized for a 15 GB Google Drive).
+OFFSITE_KEEP_HOURLY_DAYS=2
+OFFSITE_KEEP_DAILY_DAYS=30
+OFFSITE_KEEP_BINLOG_DAYS=30
+OFFSITE_KEEP_WEEKLY_DAYS=60
+OFFSITE_KEEP_MONTHLY_DAYS=400
 RCLONE_CONFIG=/etc/quizb-db-backup/rclone.conf
 
 # Database that receives the in-app "backup failed" notification for admins.

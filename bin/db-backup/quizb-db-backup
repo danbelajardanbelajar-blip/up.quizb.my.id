@@ -33,7 +33,12 @@ MIN_FREE_MB=${MIN_FREE_MB:-5120}
 MAX_DAILY_AGE_H=${MAX_DAILY_AGE_H:-26}
 MAX_HOURLY_AGE_H=${MAX_HOURLY_AGE_H:-2}
 OFFSITE_REMOTE=${OFFSITE_REMOTE:-}                  # rclone target, e.g. quizb-crypt:quizb-db
-OFFSITE_KEEP_DAYS=${OFFSITE_KEEP_DAYS:-400}
+# off-site retention in days per tier (copies are never deleted by a local prune)
+OFFSITE_KEEP_HOURLY_DAYS=${OFFSITE_KEEP_HOURLY_DAYS:-2}
+OFFSITE_KEEP_DAILY_DAYS=${OFFSITE_KEEP_DAILY_DAYS:-30}
+OFFSITE_KEEP_BINLOG_DAYS=${OFFSITE_KEEP_BINLOG_DAYS:-30}
+OFFSITE_KEEP_WEEKLY_DAYS=${OFFSITE_KEEP_WEEKLY_DAYS:-60}
+OFFSITE_KEEP_MONTHLY_DAYS=${OFFSITE_KEEP_MONTHLY_DAYS:-400}
 RCLONE_CONFIG=${RCLONE_CONFIG:-/etc/quizb-db-backup/rclone.conf}
 MYSQL=${MYSQL:-mariadb}
 MYSQLDUMP=${MYSQLDUMP:-mariadb-dump}
@@ -171,14 +176,29 @@ archive_binlogs() {
   find "$dst" -maxdepth 1 -name '*.zst' -mtime +"$BINLOG_KEEP_DAYS" -print -delete | sed 's/^/pruned binlog /' >&2 || true
 }
 
-offsite() {
+offsite() { # tiers...
   [[ -n $OFFSITE_REMOTE ]] || return 0
   command -v rclone >/dev/null || die "OFFSITE_REMOTE is set but rclone is not installed"
-  log "copying to offsite $OFFSITE_REMOTE"
-  # copy (never sync): a deletion or ransomware on this VPS cannot wipe the offsite copy
-  rclone copy "$BACKUP_ROOT" "$OFFSITE_REMOTE" --exclude 'status.json' --exclude '.tmp-*/**' \
-    --exclude '.*' --checksum --transfers 2 --retries 5 --low-level-retries 10
-  rclone delete "$OFFSITE_REMOTE" --min-age "${OFFSITE_KEEP_DAYS}d" --rmdirs || log "offsite prune failed (copy succeeded)"
+  local tier keep var failed=0
+  for tier in "$@"; do
+    [[ -d $BACKUP_ROOT/$tier ]] || continue
+    log "copying $tier to offsite $OFFSITE_REMOTE"
+    # copy, never sync: deleting or encrypting files on this VPS cannot wipe the off-site copy
+    rclone copy "$BACKUP_ROOT/$tier" "$OFFSITE_REMOTE/$tier" --exclude '.*' --exclude '.*/**' \
+      --transfers 2 --retries 5 --low-level-retries 10 --stats 0 || failed=1
+    var="OFFSITE_KEEP_${tier^^}_DAYS"; keep=${!var:-400}
+    rclone delete "$OFFSITE_REMOTE/$tier" --min-age "${keep}d" --rmdirs --stats 0 ||
+      log "offsite prune of $tier failed"
+  done
+  (( failed == 0 )) || die "offsite copy failed"
+}
+
+offsite_check() { # the newest local daily set must also exist off-site
+  [[ -n $OFFSITE_REMOTE ]] || return 0
+  local latest; latest=$(find "$BACKUP_ROOT/daily" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' | sort | tail -1)
+  [[ -n $latest ]] || return 0
+  rclone lsf "$OFFSITE_REMOTE/daily/$latest/" 2>/dev/null | grep -qx manifest.json ||
+    echo "daily/$latest missing off-site"
 }
 
 newest_age_h() { # tier -> hours since newest set, or 99999
@@ -199,6 +219,7 @@ verify() {
   local latest; latest=$(find "$BACKUP_ROOT/daily" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | sort | tail -1)
   [[ -n $latest ]] || die "no daily backup to verify"
   (cd "$latest" && sha256sum --quiet -c SHA256SUMS) || problems+=("checksum mismatch in $latest")
+  local off; off=$(offsite_check); [[ -z $off ]] || problems+=("$off")
   for db in $VERIFY_DATABASES; do
     local f="$latest/$db.sql.zst" scratch
     scratch="backup_verify_$(date +%s)"
@@ -239,7 +260,7 @@ case $MODE in
         check_free_space
         set_dir=$(make_set hourly "$HOURLY_DATABASES" 0)
         prune_tier hourly "$KEEP_HOURLY"
-        offsite
+        offsite hourly
         write_status hourly ok "$(basename "$set_dir")" ;;
       daily)
         check_free_space
@@ -247,7 +268,7 @@ case $MODE in
         promote "$set_dir"
         archive_binlogs
         prune_tier daily "$KEEP_DAILY"; prune_tier weekly "$KEEP_WEEKLY"; prune_tier monthly "$KEEP_MONTHLY"
-        offsite
+        offsite daily weekly monthly binlog
         write_status daily ok "$(basename "$set_dir")" ;;
       verify)
         verify

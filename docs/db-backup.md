@@ -54,12 +54,27 @@ sudo quizb-db-restore restore /var/backups/quizb-db/daily/2026-12-14/quic1934_up
 
 Lalu salin baris yang dibutuhkan dari `backup_restore_x` ke produksi dengan `INSERT ... SELECT` di dalam transaksi, setelah membuat backup manual. Setelah selesai, hapus database pemulihan dengan `DROP DATABASE backup_restore_x`.
 
-## Salinan off-site (aturan 3-2-1)
+## Salinan off-site di Google Drive (aturan 3-2-1)
 
-Saat ini semua backup masih berada di disk VPS yang sama. Kalau VPS rusak atau hilang, backup ikut hilang. Untuk mengaktifkan salinan di luar VPS:
+Aktif sejak 13 Des 2026. Setiap selesai backup, set terbaru disalin ke folder `QuizB-DB-Backup` di Google Drive milik admin, lewat remote rclone `quizb-crypt:`.
 
-1. `sudo apt-get install rclone`
-2. Buat `/etc/quizb-db-backup/rclone.conf` (mode 0600) berisi remote penyimpanan (Google Drive, Cloudflare R2, Backblaze B2, dsb.), ditambah remote `crypt` di atasnya agar file terenkripsi sebelum keluar dari VPS. Simpan password crypt di tempat lain juga; tanpa password itu backup off-site tidak bisa dibuka.
-3. Isi `OFFSITE_REMOTE=nama-remote-crypt:` di `/etc/quizb-db-backup.conf`.
+- **Terenkripsi sebelum keluar dari VPS** (rclone crypt, nama file dan folder juga dienkripsi). Password crypt tersimpan di `/etc/quizb-db-backup/offsite-recovery.txt` (root, 0600). **Salinannya wajib ada di password manager**: tanpa password itu, backup di Drive tidak bisa dibuka.
+- **Akses minimal:** OAuth client Desktop sendiri di project Google Cloud "QuizB" (status *In production*, supaya token tidak kedaluwarsa tiap 7 hari), dengan scope `drive.file`, sehingga rclone hanya bisa melihat file yang ia buat sendiri.
+- **`rclone copy`, bukan `sync`:** penghapusan atau enkripsi oleh ransomware di VPS tidak ikut menghapus salinan di Drive.
+- **Retensi di Drive** (`OFFSITE_KEEP_*_DAYS`): per jam 2 hari, harian dan binlog 30 hari, mingguan 60 hari, bulanan 400 hari. Kapasitas Drive besar (5 TiB), jadi angka ini bisa dinaikkan kapan saja.
+- **Pemantauan:** verifikasi harian gagal (dan admin mendapat notifikasi) bila set harian terbaru belum ada di Drive.
 
-Off-site memakai `rclone copy` (bukan `sync`), jadi penghapusan di VPS tidak ikut menghapus salinan off-site. Salinan off-site dibersihkan setelah `OFFSITE_KEEP_DAYS` (400 hari).
+### Memulihkan dari Drive bila VPS hilang
+
+1. Di mesin baru: pasang `rclone`, `zstd`, dan MariaDB.
+2. `rclone config`: buat remote `gdrive` (type `drive`, scope `drive.file`, client ID/secret dari project QuizB), lalu remote `dr` (type `crypt`, remote `gdrive:QuizB-DB-Backup`, filename/directory encryption standard/true, password dan password2 dari password manager).
+3. `rclone lsf dr:daily/`, lalu `rclone copy dr:daily/<tanggal> ./pulih`.
+4. `cd pulih && sha256sum -c SHA256SUMS`, lalu `zstd -dc quic1934_upgrade.sql.zst | mariadb quic1934_upgrade`.
+5. Untuk pemulihan ke titik waktu, unduh juga `dr:binlog/` lalu putar ulang dengan `mariadb-binlog` mulai dari posisi `CHANGE MASTER TO` di kepala dump.
+
+### Mengganti akun atau token Google
+
+```bash
+sudo rclone config reconnect gdrive: --config /etc/quizb-db-backup/rclone.conf   # jawab n, lalu jalankan rclone authorize di PC
+```
+Untuk mematikan off-site sementara, kosongkan `OFFSITE_REMOTE=` di `/etc/quizb-db-backup.conf`.

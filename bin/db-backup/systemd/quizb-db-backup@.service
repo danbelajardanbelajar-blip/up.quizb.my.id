@@ -15,7 +15,9 @@ PrivateTmp=yes
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/var/backups/quizb-db /run/lock
+# /etc/quizb-db-backup: rclone saves refreshed OAuth tokens to its config
+ReadWritePaths=/var/backups/quizb-db /run/lock /etc/quizb-db-backup
+Environment=RCLONE_CACHE_DIR=/var/backups/quizb-db/.rclone-cache
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes

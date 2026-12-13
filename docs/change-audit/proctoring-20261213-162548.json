@@ -1,0 +1,119 @@
+{
+  "recorded_at_wib": "2026-12-13T16:25:48+07:00",
+  "baseline": "044fc37c3a8a97c1ce443be216e84103e227e475",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "bin/db-backup/quizb-db-backup",
+      "last_write_wib": "2026-12-13T14:39:51+07:00",
+      "sha256": "9f2c8e6c0d1d3ce7eb68a4d99671c763dd9c3802feae21423b607c1af4fd60f4",
+      "hunks": [
+        {
+          "old_start": 36,
+          "old_count": 1,
+          "new_start": 36,
+          "new_count": 6,
+          "section": "OFFSITE_REMOTE=${OFFSITE_REMOTE:-}                  # rclone target, e.g. quizb-"
+        },
+        {
+          "old_start": 174,
+          "old_count": 1,
+          "new_start": 179,
+          "new_count": 1,
+          "section": "archive_binlogs() {"
+        },
+        {
+          "old_start": 177,
+          "old_count": 5,
+          "new_start": 182,
+          "new_count": 20,
+          "section": "offsite() {"
+        },
+        {
+          "old_start": 201,
+          "old_count": 0,
+          "new_start": 222,
+          "new_count": 1,
+          "section": "verify() {"
+        },
+        {
+          "old_start": 242,
+          "old_count": 1,
+          "new_start": 263,
+          "new_count": 1,
+          "section": "case $MODE in"
+        },
+        {
+          "old_start": 250,
+          "old_count": 1,
+          "new_start": 271,
+          "new_count": 1,
+          "section": "case $MODE in"
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/quizb-db-backup.conf.example",
+      "last_write_wib": "2026-12-13T14:39:51+07:00",
+      "sha256": "515e8c78fe246ffd635a185141228fffbd559d7151ac6d65d0388d347d6c0c10",
+      "hunks": [
+        {
+          "old_start": 30,
+          "old_count": 1,
+          "new_start": 30,
+          "new_count": 6,
+          "section": "OFFSITE_REMOTE="
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/quizb-db-backup@.service",
+      "last_write_wib": "2026-12-13T14:39:51+07:00",
+      "sha256": "e38264e586aaa64b29f40ba65e49a1427fa4664670c2ee1d562e305b8dc9fbf7",
+      "hunks": [
+        {
+          "old_start": 18,
+          "old_count": 1,
+          "new_start": 18,
+          "new_count": 3,
+          "section": "ProtectHome=yes"
+        }
+      ]
+    },
+    {
+      "file": "docs/db-backup.md",
+      "last_write_wib": "2026-12-13T16:25:31+07:00",
+      "sha256": "0694f633eb1aabce889fd20f20bf48938c8855d19136474429053ecc0b8e411d",
+      "hunks": [
+        {
+          "old_start": 57,
+          "old_count": 1,
+          "new_start": 57,
+          "new_count": 1,
+          "section": "Lalu salin baris yang dibutuhkan dari `backup_restore_x` ke produksi dengan `INS"
+        },
+        {
+          "old_start": 59,
+          "old_count": 1,
+          "new_start": 59,
+          "new_count": 1,
+          "section": "Lalu salin baris yang dibutuhkan dari `backup_restore_x` ke produksi dengan `INS"
+        },
+        {
+          "old_start": 61,
+          "old_count": 3,
+          "new_start": 61,
+          "new_count": 5,
+          "section": "Saat ini semua backup masih berada di disk VPS yang sama. Kalau VPS rusak atau h"
+        },
+        {
+          "old_start": 65,
+          "old_count": 1,
+          "new_start": 67,
+          "new_count": 14,
+          "section": "Saat ini semua backup masih berada di disk VPS yang sama. Kalau VPS rusak atau h"
+        }
+      ]
+    }
+  ]
+}
