@@ -1,6 +1,6 @@
 <!-- TOURNAMENT DETAIL / LOBBY & LIVE LEADERBOARD -->
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in"
-     x-init="loadTournamentDetail(currentRoute.split('/')[2])">
+     x-init="if (currentRoute.startsWith('/tournament/') && /^\d+$/.test(currentRoute.split('/')[2] || '')) loadTournamentDetail(currentRoute.split('/')[2])">
 
   <!-- Back button -->
   <button @click="navigate('/tournaments')"

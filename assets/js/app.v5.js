@@ -449,7 +449,7 @@ function QuizBApp() {
         'classroom':   rest[0] ? '/classroom/' + rest[0] : '/classroom',
         'challenges':      '/challenges',
         'tournaments':     '/tournaments',
-        'tournament':      '/tournament/' + (rest[0] || ''),
+        'tournament':      /^\d+$/.test(rest[0] || '') ? '/tournament/' + rest[0] : '/tournaments',
         'activity':        '/activity',
         'public-history':  '/public-history',
         'assignment':  rest[0] ? '/assignment/' + rest.join('/') : '/assignment',
@@ -582,7 +582,7 @@ function QuizBApp() {
       if (route === '/tournaments') {
         this.loadTournaments();
       }
-      if (route.startsWith('/tournament/') && params[0]) {
+      if (route.startsWith('/tournament/') && /^\d+$/.test(params[0] || '')) {
         this.loadTournamentDetail(params[0]);
       }
       if (!route.startsWith('/tournament/')) {
@@ -3894,23 +3894,27 @@ function QuizBApp() {
     },
 
     async acceptTournament(tournamentId) {
+      const tid = parseInt(tournamentId, 10);
+      if (!tid || tid <= 0) { this.showToast('ID turnamen tidak valid', 'error', '❌'); return; }
       try {
-        await api.post('tournament.accept', { tournament_id: tournamentId });
+        await api.post('tournament.accept', { tournament_id: tid });
         this.showToast('Berhasil bergabung ke turnamen! 🏆', 'success');
         if (this.currentRoute.startsWith('/tournament/')) {
-          await this.loadTournamentDetail(tournamentId, true);
+          await this.loadTournamentDetail(tid, true);
         } else {
-          this.navigate('/tournament/' + tournamentId);
+          this.navigate('/tournament/' + tid);
         }
       } catch (e) {
-        this.showToast(e.message || 'Gagal menerima undangan turnamen', 'error');
+        this.showToast(e.message || 'Gagal menerima undangan turnamen', 'error', '❌');
       }
     },
 
     async declineTournament(tournamentId) {
+      const tid = parseInt(tournamentId, 10);
+      if (!tid || tid <= 0) { this.showToast('ID turnamen tidak valid', 'error', '❌'); return; }
       if (!confirm('Apakah kamu yakin ingin menolak undangan turnamen ini?')) return;
       try {
-        await api.post('tournament.decline', { tournament_id: tournamentId });
+        await api.post('tournament.decline', { tournament_id: tid });
         this.showToast('Undangan turnamen telah ditolak.', 'info');
         if (this.currentRoute.startsWith('/tournament/')) {
           this.navigate('/tournaments');
@@ -3918,66 +3922,74 @@ function QuizBApp() {
           await this.loadTournaments();
         }
       } catch (e) {
-        this.showToast(e.message || 'Gagal menolak turnamen', 'error');
+        this.showToast(e.message || 'Gagal menolak turnamen', 'error', '❌');
       }
     },
 
     async reinviteTournament(tournamentId, userId = null) {
+      const tid = parseInt(tournamentId, 10);
+      if (!tid || tid <= 0) { this.showToast('ID turnamen tidak valid', 'error', '❌'); return; }
       const status = this.tournament.detail?.status;
       if (status === 'completed' || status === 'cancelled') {
         if (!confirm('Buka ronde battle baru? Skor & klasemen ronde sebelumnya akan direset, dan semua peserta diundang ulang.')) return;
       }
       try {
-        const payload = { tournament_id: tournamentId };
+        const payload = { tournament_id: tid };
         if (userId) payload.user_id = userId;
         const res = await api.post('tournament.reinvite', payload);
         this.showToast(res.message || 'Undangan berhasil dikirim ulang! 🔔', 'success');
-        await this.loadTournamentDetail(tournamentId, true);
+        await this.loadTournamentDetail(tid, true);
       } catch (e) {
-        this.showToast(e.message || 'Gagal mengirim ulang undangan', 'error');
+        this.showToast(e.message || 'Gagal mengirim ulang undangan', 'error', '❌');
       }
     },
 
     async startTournament(tournamentId, questionCount = null) {
+      const tid = parseInt(tournamentId, 10);
+      if (!tid || tid <= 0) { this.showToast('ID turnamen tidak valid', 'error', '❌'); return; }
       try {
-        const payload = { tournament_id: tournamentId };
+        const payload = { tournament_id: tid };
         const qCount = questionCount !== null ? questionCount : this.tournament.startQuestionCount;
         if (qCount !== null && qCount !== undefined) {
           payload.question_count = parseInt(qCount);
         }
         await api.post('tournament.start', payload);
         this.showToast('Turnamen resmi dimulai! 🚀', 'success');
-        await this.loadTournamentDetail(tournamentId, true);
+        await this.loadTournamentDetail(tid, true);
       } catch (e) {
-        this.showToast(e.message || 'Gagal memulai turnamen', 'error');
+        this.showToast(e.message || 'Gagal memulai turnamen', 'error', '❌');
       }
     },
 
     async stopTournament(tournamentId) {
+      const tid = parseInt(tournamentId, 10);
+      if (!tid || tid <= 0) { this.showToast('ID turnamen tidak valid', 'error', '❌'); return; }
       if (!confirm('Apakah Anda yakin ingin menghentikan turnamen ini sekarang? Hasil dan peringkat peserta saat ini akan ditetapkan sebagai hasil akhir.')) return;
       try {
-        await api.post('tournament.stop', { tournament_id: tournamentId });
+        await api.post('tournament.stop', { tournament_id: tid });
         this.showToast('Turnamen telah dihentikan. Hasil akhir telah ditetapkan.', 'info');
         await this.loadTournaments();
         if (this.currentRoute.startsWith('/tournament/')) {
-          await this.loadTournamentDetail(tournamentId, true);
+          await this.loadTournamentDetail(tid, true);
         }
       } catch (e) {
-        this.showToast(e.message || 'Gagal menghentikan turnamen', 'error');
+        this.showToast(e.message || 'Gagal menghentikan turnamen', 'error', '❌');
       }
     },
 
     async deleteTournament(tournamentId) {
+      const tid = parseInt(tournamentId, 10);
+      if (!tid || tid <= 0) { this.showToast('ID turnamen tidak valid', 'error', '❌'); return; }
       if (!confirm('Apakah Anda yakin ingin menghapus turnamen ini secara permanen? Data turnamen dan partisipasi akan dihapus.')) return;
       try {
-        await api.post('tournament.delete', { tournament_id: tournamentId });
+        await api.post('tournament.delete', { tournament_id: tid });
         this.showToast('Turnamen berhasil dihapus.', 'success');
         await this.loadTournaments();
         if (this.currentRoute.startsWith('/tournament/')) {
           this.navigate('/tournaments');
         }
       } catch (e) {
-        this.showToast(e.message || 'Gagal menghapus turnamen', 'error');
+        this.showToast(e.message || 'Gagal menghapus turnamen', 'error', '❌');
       }
     },
 
@@ -3988,15 +4000,16 @@ function QuizBApp() {
     },
 
     async loadTournamentDetail(id, silent = false) {
-      if (!id) return;
+      const tid = parseInt(id, 10);
+      if (!tid || tid <= 0) return;
       if (!silent) this.tournament.detailLoading = true;
       try {
-        const data = await api.get('tournament.detail', { id });
+        const data = await api.get('tournament.detail', { id: tid });
         this.tournament.detail = data.tournament || data;
         this.clearStaleTournamentSubmit(this.tournament.detail);
       } catch (e) {
         console.error('loadTournamentDetail error:', e);
-        this.showToast(e.message || 'Gagal memuat detail turnamen', 'error');
+        this.showToast(e.message || 'Gagal memuat detail turnamen', 'error', '❌');
       } finally {
         if (!silent) this.tournament.detailLoading = false;
       }
@@ -5002,9 +5015,10 @@ function QuizBApp() {
     },
 
     // ---- Toast ----
-    showToast(message, type = 'success', icon = '✅') {
+    showToast(message, type = 'success', icon = null) {
       clearTimeout(this._toastTimer);
-      this.toast = { show: true, message, type, icon };
+      const resolvedIcon = icon || { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' }[type] || '✅';
+      this.toast = { show: true, message, type, icon: resolvedIcon };
       this._toastTimer = setTimeout(() => { this.toast.show = false; }, 3500);
     },
 

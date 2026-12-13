@@ -1,0 +1,238 @@
+{
+  "recorded_at_wib": "2026-12-13T20:12:41+07:00",
+  "baseline": "ba91385aac8894d4acb036240ae19d8e021acacf",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "assets/js/app.v5.js",
+      "last_write_wib": "2026-12-13T20:12:31+07:00",
+      "sha256": "982eff161c1af127f3d1bd91126beed54f2666d59f720d9301e42109ed4bfc0d",
+      "hunks": [
+        {
+          "old_start": 452,
+          "old_count": 1,
+          "new_start": 452,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 585,
+          "old_count": 1,
+          "new_start": 585,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3896,
+          "old_count": 0,
+          "new_start": 3897,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3898,
+          "old_count": 1,
+          "new_start": 3900,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3901,
+          "old_count": 1,
+          "new_start": 3903,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3903,
+          "old_count": 1,
+          "new_start": 3905,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3906,
+          "old_count": 1,
+          "new_start": 3908,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3910,
+          "old_count": 0,
+          "new_start": 3913,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3913,
+          "old_count": 1,
+          "new_start": 3917,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3921,
+          "old_count": 1,
+          "new_start": 3925,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3925,
+          "old_count": 0,
+          "new_start": 3930,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3931,
+          "old_count": 1,
+          "new_start": 3937,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3935,
+          "old_count": 1,
+          "new_start": 3941,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3937,
+          "old_count": 1,
+          "new_start": 3943,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3941,
+          "old_count": 0,
+          "new_start": 3948,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3943,
+          "old_count": 1,
+          "new_start": 3951,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3950,
+          "old_count": 1,
+          "new_start": 3958,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3952,
+          "old_count": 1,
+          "new_start": 3960,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3956,
+          "old_count": 0,
+          "new_start": 3965,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3959,
+          "old_count": 1,
+          "new_start": 3969,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3963,
+          "old_count": 1,
+          "new_start": 3973,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3966,
+          "old_count": 1,
+          "new_start": 3976,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3970,
+          "old_count": 0,
+          "new_start": 3981,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3973,
+          "old_count": 1,
+          "new_start": 3985,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3980,
+          "old_count": 1,
+          "new_start": 3992,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3991,
+          "old_count": 1,
+          "new_start": 4003,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3994,
+          "old_count": 1,
+          "new_start": 4007,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 3999,
+          "old_count": 1,
+          "new_start": 4012,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 5005,
+          "old_count": 1,
+          "new_start": 5018,
+          "new_count": 1,
+          "section": "function QuizBApp() {"
+        },
+        {
+          "old_start": 5007,
+          "old_count": 1,
+          "new_start": 5020,
+          "new_count": 2,
+          "section": "function QuizBApp() {"
+        }
+      ]
+    },
+    {
+      "file": "pages/tournament-detail.html",
+      "last_write_wib": "2026-12-13T20:12:31+07:00",
+      "sha256": "4716d2f147c4192e978382ec79515c1055a3906c76e016a64e3dd955f7afe582",
+      "hunks": [
+        {
+          "old_start": 3,
+          "old_count": 1,
+          "new_start": 3,
+          "new_count": 1,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}
