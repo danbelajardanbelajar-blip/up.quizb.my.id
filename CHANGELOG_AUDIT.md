@@ -566,3 +566,13 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-13 20:12:41 WIB] — Verifikasi kamera server v2
 - Paket: Perbaiki toast 'Tournament ID diperlukan' saat membuka route non-turnamen (guard x-init tournament-detail.html, validasi ID turnamen di app.v5.js, dan ikon default showToast sesuai type). Verifikasi: node --check, 4/4 binding checks, git diff --check.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261213-201241.json](docs/change-audit/proctoring-20261213-201241.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-13 21:32:25 WIB] — Verifikasi kamera server v2
+- Paket: --help
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261213-213225.json](docs/change-audit/proctoring-20261213-213225.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-13 21:32:25 WIB] — Server-side & web activity tracking reliability
+- Paket: Tambahkan `isAndroidApiClient()` & `recordServerActivityAction()` di `includes/user_activity.php` untuk mencatat aksi backend (`attempt_submit`, `assignment_submit`, serta `quiz_get` khusus klien Android) ke `user_activity_logs` tanpa butuh rilis Play Store; perbaiki `flushActivityQueue()` di `assets/js/app.v5.js` dengan retry CSRF `403` dan pengembalian antrean bila gagal; tambahkan opsi filter `⚡ Aksi` di `pages/admin-activity-track.html`. Verifikasi: `php -l` (4/4 berkas lolos), `node --check assets/js/app.v5.js` lolos, unit check `isAndroidApiClient()` & pengecualian admin lolos (`UNIT_CHECKS_OK`), `git diff --check` bersih.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261213-213225.json](docs/change-audit/proctoring-20261213-213225.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

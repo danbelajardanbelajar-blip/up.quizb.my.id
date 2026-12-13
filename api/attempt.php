@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/proctoring.php';
 require_once __DIR__ . '/../includes/assignment-submission.php';
+require_once __DIR__ . '/../includes/user_activity.php';
 // ============================================
 // api/attempt.php — Attempt & History Endpoints
 // ============================================
@@ -271,6 +272,22 @@ function attempt_submit(): void {
     $quizTitle = $quiz['title'] ?? 'Quiz';
     $playerNameNotif = $resolvedPlayerName ?: ($user['name'] ?? 'User');
     notifyAdminActivity("Pengerjaan '{$quizTitle}' oleh {$playerNameNotif} selesai dengan skor {$score}");
+
+    // Rekam aksi submit quiz di server agar klien Android maupun web dengan tracker terblokir tetap tercatat.
+    recordServerActivityAction(
+        $user,
+        '/play/' . $quizId,
+        "Selesai Quiz: {$quizTitle} (Skor: {$score})",
+        [
+            'attempt_id'           => $attemptId,
+            'quiz_id'              => $quizId,
+            'mode'                 => $mode,
+            'score'                => $score,
+            'assignment_submitted' => $atomicAssignment,
+        ],
+        'action',
+        'attempt_submit'
+    );
 
     // [TOURNAMENT] Jika dari turnamen, langsung rekam skor ke tabel peserta tanpa delay
     $tournamentId = (int)($body['tournament_id'] ?? 0);

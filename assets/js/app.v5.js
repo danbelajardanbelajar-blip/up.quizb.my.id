@@ -3355,20 +3355,36 @@ function QuizBApp() {
       }
       if (!this._activityQueue.length || this.user?.role === 'admin') return;
       const events = this._activityQueue.splice(0, 25);
+      const payload = JSON.stringify({ events, visitor_id: this._getActivityVisitorId() });
+      const sendBatch = async (csrfToken) => fetch(`${API_BASE}?action=activity.track`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken || '',
+        },
+        body: payload,
+        credentials: 'same-origin',
+        keepalive: useKeepalive,
+      });
+
       try {
-        const token = api._csrfToken || await api._getToken();
-        await fetch(`${API_BASE}?action=activity.track`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': token || '',
-          },
-          body: JSON.stringify({ events, visitor_id: this._getActivityVisitorId() }),
-          credentials: 'same-origin',
-          keepalive: useKeepalive,
-        });
+        let token = api._csrfToken || await api._getToken();
+        let res = await sendBatch(token);
+        if (res.status === 403 && !useKeepalive) {
+          api._csrfToken = null;
+          token = await api._getToken();
+          if (token) {
+            res = await sendBatch(token);
+          }
+        }
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
       } catch (_) {
-        // Abaikan error jaringan agar tidak mengganggu UX pengguna
+        // Kembalikan event ke antrean (dibatasi agar tidak membengkak) jika pengiriman gagal
+        if (!useKeepalive && this._activityQueue.length < 50) {
+          this._activityQueue = events.concat(this._activityQueue).slice(0, 50);
+        }
       }
     },
 

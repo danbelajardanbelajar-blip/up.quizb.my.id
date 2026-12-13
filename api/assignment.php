@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/proctoring.php';
 require_once __DIR__ . '/../includes/assignment-submission.php';
+require_once __DIR__ . '/../includes/user_activity.php';
 // ============================================
 // api/assignment.php — Assignment (Tugas) Endpoints
 // ============================================
@@ -450,6 +451,18 @@ function assignment_submit(): void {
         $assignment = assignmentSubmissionScope($user, $assignmentId, (int)$attempt['quiz_id']);
         $result = assignmentPersistSubmission($user, $assignment, $attempt);
         $pdo->commit();
+        recordServerActivityAction(
+            $user,
+            '/classroom',
+            "Kumpulkan Tugas #{$assignmentId}",
+            [
+                'assignment_id' => $assignmentId,
+                'attempt_id'    => $attemptId,
+                'quiz_id'       => (int)$attempt['quiz_id'],
+            ],
+            'action',
+            'assignment_submit'
+        );
         jsonSuccess($result, 'Tugas berhasil dikumpulkan');
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();

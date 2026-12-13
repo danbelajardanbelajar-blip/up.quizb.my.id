@@ -87,3 +87,50 @@ function recordUserActivityEvents(int $userId, array $events, string $visitorId 
 
     return $count;
 }
+
+/** Deteksi apakah request berasal dari aplikasi native Android QuizB. */
+function isAndroidApiClient(): bool {
+    return (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'id.my.quizb.android')
+        || (!empty($_SERVER['HTTP_X_APP_PLATFORM']) && strtolower((string)$_SERVER['HTTP_X_APP_PLATFORM']) === 'android')
+        || (isset($_SERVER['HTTP_USER_AGENT']) && stripos((string)$_SERVER['HTTP_USER_AGENT'], 'QuizB-Android') !== false);
+}
+
+/**
+ * Rekam aksi penting dari endpoint backend (mis. submit quiz/tugas dari web maupun Android)
+ * agar tetap tercatat di user_activity_logs meski klien tidak memanggil activity.track.
+ */
+function recordServerActivityAction(
+    array $user,
+    string $pageRoute,
+    string $targetLabel,
+    array $meta = [],
+    string $eventType = 'action',
+    string $targetElement = 'api'
+): int {
+    if (($user['role'] ?? '') === 'admin') {
+        return 0;
+    }
+
+    $userId = max(0, (int)($user['id'] ?? 0));
+    if (!isset($meta['client'])) {
+        $meta['client'] = isAndroidApiClient() ? 'android' : 'web';
+    }
+
+    $visitorId = (string)($_COOKIE['quizb_vid'] ?? '');
+    if ($visitorId === '' && $userId === 0) {
+        $visitorId = session_id() ?: '';
+    }
+
+    try {
+        return recordUserActivityEvents($userId, [[
+            'event_type'     => $eventType,
+            'page_route'     => $pageRoute,
+            'target_label'   => $targetLabel,
+            'target_element' => $targetElement,
+            'meta'           => $meta,
+        ]], $visitorId);
+    } catch (\Throwable $e) {
+        error_log('[user_activity] Failed to record server action: ' . $e->getMessage());
+        return 0;
+    }
+}

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/proctoring.php';
+require_once __DIR__ . '/../includes/user_activity.php';
 // ============================================
 // api/quiz.php — Quiz Endpoints
 // ============================================
@@ -146,6 +147,18 @@ function quiz_get(): void {
         if (!$isAdmin && !$isCreator && !$isAssigned && !$isTeacherStudent) {
             jsonError('Quiz tidak ditemukan', 404);
         }
+    }
+
+    if (isAndroidApiClient()) {
+        $viewer = $user ?? getCurrentUser();
+        recordServerActivityAction(
+            $viewer ?: ['id' => 0, 'role' => 'guest'],
+            '/quiz/' . (int)$quiz['id'],
+            'Membuka quiz ' . ($quiz['title'] ?? '#' . $quiz['id']),
+            ['quiz_id' => (int)$quiz['id'], 'client' => 'android'],
+            'page_view',
+            'android_api'
+        );
     }
 
     jsonSuccess($quiz);
