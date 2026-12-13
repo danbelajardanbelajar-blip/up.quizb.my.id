@@ -1,0 +1,11 @@
+[Unit]
+Description=QuizB database backup schedule (verify)
+
+[Timer]
+OnCalendar=*-*-* 05:10:00
+RandomizedDelaySec=300
+Persistent=true
+Unit=quizb-db-backup@verify.service
+
+[Install]
+WantedBy=timers.target

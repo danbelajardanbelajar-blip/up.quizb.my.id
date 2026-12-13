@@ -1,0 +1,189 @@
+{
+  "recorded_at_wib": "2026-12-13T14:31:18+07:00",
+  "baseline": "caa7b848dd7b104452ff7090f585095a8ed77876",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": ".gitattributes",
+      "last_write_wib": "2026-12-13T14:26:47+07:00",
+      "sha256": "1f8312c612f2ee1bcc53433a63851e9fa3969b47c8e82e8e0554a26e63b84033",
+      "hunks": [
+        {
+          "old_start": 1,
+          "old_count": 0,
+          "new_start": 2,
+          "new_count": 1,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/60-quizb-binlog.cnf",
+      "last_write_wib": "2026-12-13T14:26:31+07:00",
+      "sha256": "f803672554159eacaa41cc6e49f86616e3203b1fee5b76ca44d1febb55cf2ddd",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 9,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/install.sh",
+      "last_write_wib": "2026-12-13T14:26:31+07:00",
+      "sha256": "95b6e834c3ed0c20e63fc316e29ba4b4bd815b25b7e7cc67d4342e2d865f9499",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 30,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/quizb-db-backup",
+      "last_write_wib": "2026-12-13T14:30:13+07:00",
+      "sha256": "75818d45573a421d0f1ece6e7ca52ef4c020689195e0c21b7fb2157a6a9d97c2",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 258,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/quizb-db-backup-alert",
+      "last_write_wib": "2026-12-13T14:26:31+07:00",
+      "sha256": "aa9307da9a4a8cafa97518de0980d8f6693062af8f47cbf28a5e34096bce617d",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 22,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/quizb-db-backup.conf.example",
+      "last_write_wib": "2026-12-13T14:26:31+07:00",
+      "sha256": "e70eee7ce193fdfae8e8cc31bc8dbb00e10d4e9d096f2f9e0d1b819ca8b58506",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 34,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/quizb-db-restore",
+      "last_write_wib": "2026-12-13T14:30:13+07:00",
+      "sha256": "21b765009d2e3c726d14cece93628bc72d10e64e855fb91c2f7184d724aa760a",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 92,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/quizb-db-backup-alert@.service",
+      "last_write_wib": "2026-12-13T14:26:39+07:00",
+      "sha256": "d28a2230a266420c93598d8846cddc1551b40f55f33b51043c31f9178e80e2c5",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 6,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/quizb-db-backup-daily.timer",
+      "last_write_wib": "2026-12-13T14:26:39+07:00",
+      "sha256": "5ff7d0f769e1a2bd12f46f9ff1741d90c674649aa2869ec1a4b6a05d7ac75fe8",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 11,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/quizb-db-backup-hourly.timer",
+      "last_write_wib": "2026-12-13T14:26:39+07:00",
+      "sha256": "39ba1a843ae8216fe96105e6725aa3b4de3d700549c0771a2d34b4c83fcfe461",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 11,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/quizb-db-backup-verify.timer",
+      "last_write_wib": "2026-12-13T14:26:39+07:00",
+      "sha256": "0467602b4cdf4360176528e59ecce4a850acb36e45b1c29e520ab7864e3280a5",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 11,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/systemd/quizb-db-backup@.service",
+      "last_write_wib": "2026-12-13T14:26:39+07:00",
+      "sha256": "b88e69018131551826e4f6d6981a2eb158002c58e2f57857def99524ac8a7704",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 21,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "docs/db-backup.md",
+      "last_write_wib": "2026-12-13T14:27:47+07:00",
+      "sha256": "a3d23069c6c7b5ab1da303bfe8802943472087f78b1e6c953f251508e18bb6f7",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 65,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}

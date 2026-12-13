@@ -1,0 +1,258 @@
+#!/usr/bin/env bash
+# quizb-db-backup — automatic MariaDB backups for the QuizB VPS.
+#
+#   quizb-db-backup hourly   dump HOURLY_DATABASES (default: the QuizB database)
+#   quizb-db-backup daily    dump every application database, archive binlogs,
+#                            promote to weekly/monthly (GFS) and prune
+#   quizb-db-backup verify   freshness check + restore test of the newest daily dump
+#   quizb-db-backup status   print the last recorded status
+#
+# Every dump is written to a temporary folder, checked (zstd integrity, dump
+# trailer, SHA-256) and only then renamed into place, so a half-written backup
+# never looks complete. Configuration: /etc/quizb-db-backup.conf.
+set -Eeuo pipefail
+umask 077
+
+CONF=${QUIZB_BACKUP_CONF:-/etc/quizb-db-backup.conf}
+# shellcheck source=/dev/null
+[[ -r $CONF ]] && . "$CONF"
+
+BACKUP_ROOT=${BACKUP_ROOT:-/var/backups/quizb-db}
+DATABASES=${DATABASES:-auto}                       # "auto" = every non-system database
+EXCLUDE_DATABASES=${EXCLUDE_DATABASES:-"information_schema performance_schema sys mysql"}
+HOURLY_DATABASES=${HOURLY_DATABASES:-quic1934_upgrade}
+VERIFY_DATABASES=${VERIFY_DATABASES:-quic1934_upgrade}
+KEEP_HOURLY=${KEEP_HOURLY:-48}
+KEEP_DAILY=${KEEP_DAILY:-14}
+KEEP_WEEKLY=${KEEP_WEEKLY:-8}
+KEEP_MONTHLY=${KEEP_MONTHLY:-12}
+BINLOG_KEEP_DAYS=${BINLOG_KEEP_DAYS:-15}
+WEEKLY_DAY=${WEEKLY_DAY:-7}                         # ISO weekday, 7 = Sunday
+ZSTD_LEVEL=${ZSTD_LEVEL:-10}
+MIN_FREE_MB=${MIN_FREE_MB:-5120}
+MAX_DAILY_AGE_H=${MAX_DAILY_AGE_H:-26}
+MAX_HOURLY_AGE_H=${MAX_HOURLY_AGE_H:-2}
+OFFSITE_REMOTE=${OFFSITE_REMOTE:-}                  # rclone target, e.g. quizb-crypt:quizb-db
+OFFSITE_KEEP_DAYS=${OFFSITE_KEEP_DAYS:-400}
+RCLONE_CONFIG=${RCLONE_CONFIG:-/etc/quizb-db-backup/rclone.conf}
+MYSQL=${MYSQL:-mariadb}
+MYSQLDUMP=${MYSQLDUMP:-mariadb-dump}
+LOCK_FILE=${LOCK_FILE:-/run/lock/quizb-db-backup.lock}
+export RCLONE_CONFIG
+
+log()  { printf '%s [%s] %s\n' "$(date '+%F %T%z')" "${MODE:-?}" "$*" >&2; }
+die()  { log "ERROR: $*"; exit 1; }
+sql()  { "$MYSQL" --batch --skip-column-names -e "$1"; }
+# for scratch/restore databases: keep them out of the binary log
+sql_nolog() { "$MYSQL" --init-command='SET SESSION sql_log_bin=0' -e "$1"; }
+json_escape() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "${s//$'\n'/ }"; }
+
+write_status() { # mode result message
+  local f="$BACKUP_ROOT/status.json" tmp
+  mkdir -p "$BACKUP_ROOT"
+  tmp=$(mktemp "$BACKUP_ROOT/.status.XXXXXX")
+  {
+    printf '{\n'
+    if [[ -r $f ]]; then
+      grep -E '^  "(hourly|daily|verify|alert)"' "$f" | grep -v "^  \"$1\"" | sed 's/,$//' | sed 's/$/,/' || true
+    fi
+    printf '  "%s": {"result": "%s", "at": "%s", "message": "%s"}\n' \
+      "$1" "$2" "$(date '+%F %T%z')" "$(json_escape "$3")"
+    printf '}\n'
+  } > "$tmp"
+  chmod 600 "$tmp"; mv -f "$tmp" "$f"
+}
+
+list_databases() {
+  local dbs=$1
+  if [[ $dbs == auto ]]; then
+    local all ex
+    all=$(sql "SHOW DATABASES")
+    for db in $all; do
+      ex=0; for e in $EXCLUDE_DATABASES; do [[ $db == "$e" ]] && ex=1; done
+      [[ $db == backup_verify_* || $db == backup_restore_* ]] && ex=1
+      (( ex )) || printf '%s\n' "$db"
+    done
+  else
+    tr ' ' '\n' <<<"$dbs" | sed '/^$/d'
+  fi
+}
+
+check_free_space() {
+  local free
+  free=$(df -Pm "$BACKUP_ROOT" | awk 'NR==2{print $4}')
+  (( free >= MIN_FREE_MB )) || die "free space ${free} MB below MIN_FREE_MB=${MIN_FREE_MB}"
+}
+
+binlog_enabled() { [[ $(sql "SELECT @@log_bin") == 1 ]]; }
+
+dump_one() { # db outdir flush(0|1)
+  local db=$1 dir=$2 flush=$3 file="$2/$1.sql.zst" opts=()
+  opts=(--single-transaction --quick --routines --triggers --events --hex-blob
+        --default-character-set=utf8mb4 --skip-dump-date --add-drop-table)
+  if binlog_enabled; then
+    opts+=(--master-data=2)
+    (( flush )) && opts+=(--flush-logs)
+  fi
+  log "dumping $db"
+  "$MYSQLDUMP" "${opts[@]}" "$db" | zstd -q -T0 "-$ZSTD_LEVEL" -o "$file"
+  zstd -q -t "$file" || die "zstd integrity check failed for $file"
+  zstd -dc "$file" | tail -n 1 | grep -q '^-- Dump completed' || die "dump trailer missing in $file"
+  local tables
+  tables=$(zstd -dc "$file" | grep -c '^CREATE TABLE ' || true)
+  printf '%s\t%s\t%s\n' "$db" "$(stat -c %s "$file")" "$tables" >> "$dir/.tables"
+}
+
+make_set() { # tier dbs flush
+  local tier=$1 dbs=$2 flush=$3 name dir tmp
+  name=$(date '+%Y-%m-%dT%H%M')
+  [[ $tier == daily ]] && name=$(date '+%Y-%m-%d')
+  dir="$BACKUP_ROOT/$tier/$name"
+  tmp="$BACKUP_ROOT/$tier/.tmp-$name-$$"
+  mkdir -p "$tmp"
+  trap 'rm -rf "$tmp"' ERR
+  local started n=0
+  started=$(date '+%F %T%z')
+  local first=1
+  while read -r db; do
+    [[ -n $db ]] || continue
+    # flush the binlog once per set so the set starts on a fresh binlog file
+    dump_one "$db" "$tmp" $(( flush && first ))
+    first=0; n=$((n + 1))
+  done < <(list_databases "$dbs")
+  (( n > 0 )) || die "no databases matched '$dbs'"
+  (cd "$tmp" && sha256sum -- *.sql.zst > SHA256SUMS)
+  {
+    printf '{\n  "tier": "%s",\n  "name": "%s",\n  "started": "%s",\n  "finished": "%s",\n' \
+      "$tier" "$name" "$started" "$(date '+%F %T%z')"
+    printf '  "host": "%s",\n  "server": "%s",\n  "binlog": %s,\n  "databases": [\n' \
+      "$(hostname)" "$(sql 'SELECT VERSION()')" "$(binlog_enabled && echo true || echo false)"
+    awk -F'\t' 'BEGIN{n=0}{if(n++)printf(",\n");printf("    {\"name\": \"%s\", \"bytes\": %s, \"tables\": %s}",$1,$2,$3)}END{printf("\n")}' "$tmp/.tables"
+    printf '  ]\n}\n'
+  } > "$tmp/manifest.json"
+  rm -f "$tmp/.tables"
+  rm -rf "$dir"                      # re-running the same day replaces that day's set
+  mv "$tmp" "$dir"
+  trap - ERR
+  log "$tier set $name complete ($n databases, $(du -sh "$dir" | cut -f1))"
+  printf '%s\n' "$dir"
+}
+
+promote() { # daily_dir
+  local src=$1 day; day=$(basename "$src")
+  if [[ $(date -d "$day" +%u) == "$WEEKLY_DAY" && ! -d $BACKUP_ROOT/weekly/$day ]]; then
+    mkdir -p "$BACKUP_ROOT/weekly"; cp -al "$src" "$BACKUP_ROOT/weekly/$day"; log "promoted $day to weekly"
+  fi
+  local month; month=$(date -d "$day" +%Y-%m)
+  if ! ls -d "$BACKUP_ROOT/monthly/$month"-* >/dev/null 2>&1; then
+    mkdir -p "$BACKUP_ROOT/monthly"; cp -al "$src" "$BACKUP_ROOT/monthly/$day"; log "promoted $day to monthly"
+  fi
+}
+
+prune_tier() { # tier keep
+  local d="$BACKUP_ROOT/$1" keep=$2
+  [[ -d $d ]] || return 0
+  find "$d" -mindepth 1 -maxdepth 1 -type d -name '.tmp-*' -mmin +720 -exec rm -rf {} +
+  find "$d" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' | sort -r | tail -n +"$((keep + 1))" |
+    while read -r old; do rm -rf -- "${d:?}/$old"; log "pruned $1/$old"; done
+}
+
+archive_binlogs() {
+  binlog_enabled || { log "binlog disabled; point-in-time recovery not available"; return 0; }
+  local dst="$BACKUP_ROOT/binlog" datadir current
+  mkdir -p "$dst"
+  datadir=$(sql "SELECT @@datadir")
+  current=$(sql "SHOW MASTER STATUS" | cut -f1)
+  sql "SHOW BINARY LOGS" | cut -f1 | while read -r f; do
+    [[ $f == "$current" || -e $dst/$f.zst ]] && continue
+    zstd -q -T0 -19 "$datadir/$f" -o "$dst/.$f.zst.tmp" && zstd -q -t "$dst/.$f.zst.tmp" &&
+      mv "$dst/.$f.zst.tmp" "$dst/$f.zst" && log "archived binlog $f"
+  done
+  find "$dst" -maxdepth 1 -name '*.zst' -mtime +"$BINLOG_KEEP_DAYS" -print -delete | sed 's/^/pruned binlog /' >&2 || true
+}
+
+offsite() {
+  [[ -n $OFFSITE_REMOTE ]] || return 0
+  command -v rclone >/dev/null || die "OFFSITE_REMOTE is set but rclone is not installed"
+  log "copying to offsite $OFFSITE_REMOTE"
+  # copy (never sync): a deletion or ransomware on this VPS cannot wipe the offsite copy
+  rclone copy "$BACKUP_ROOT" "$OFFSITE_REMOTE" --exclude 'status.json' --exclude '.tmp-*/**' \
+    --exclude '.*' --checksum --transfers 2 --retries 5 --low-level-retries 10
+  rclone delete "$OFFSITE_REMOTE" --min-age "${OFFSITE_KEEP_DAYS}d" --rmdirs || log "offsite prune failed (copy succeeded)"
+}
+
+newest_age_h() { # tier -> hours since newest set, or 99999
+  local d="$BACKUP_ROOT/$1" newest
+  newest=$(find "$d" -mindepth 2 -maxdepth 2 -name manifest.json -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
+  [[ -n $newest ]] || { echo 99999; return; }
+  echo $(( ($(date +%s) - ${newest%.*}) / 3600 ))
+}
+
+verify() {
+  local problems=() age
+  age=$(newest_age_h daily)
+  (( age <= MAX_DAILY_AGE_H )) || problems+=("newest daily backup is ${age}h old")
+  if [[ -n $HOURLY_DATABASES ]]; then
+    age=$(newest_age_h hourly)
+    (( age <= MAX_HOURLY_AGE_H )) || problems+=("newest hourly backup is ${age}h old")
+  fi
+  local latest; latest=$(find "$BACKUP_ROOT/daily" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | sort | tail -1)
+  [[ -n $latest ]] || die "no daily backup to verify"
+  (cd "$latest" && sha256sum --quiet -c SHA256SUMS) || problems+=("checksum mismatch in $latest")
+  for db in $VERIFY_DATABASES; do
+    local f="$latest/$db.sql.zst" scratch
+    scratch="backup_verify_$(date +%s)"
+    [[ -r $f ]] || { problems+=("$db missing from $latest"); continue; }
+    log "restore test of $db into $scratch"
+    sql_nolog "CREATE DATABASE \`$scratch\`"
+    # sql_log_bin=0: the scratch restore must not bloat the binary log
+    if zstd -dc "$f" | "$MYSQL" --init-command='SET SESSION sql_log_bin=0' "$scratch"; then
+      local want got rows
+      want=$(zstd -dc "$f" | grep -c '^CREATE TABLE ' || true)
+      got=$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$scratch' AND table_type='BASE TABLE'")
+      rows=$(sql "SELECT COALESCE(SUM(table_rows),0) FROM information_schema.tables WHERE table_schema='$scratch'")
+      [[ $want == "$got" ]] || problems+=("$db restore test: $got of $want tables")
+      log "$db restore test: $got/$want tables, ~$rows rows"
+    else
+      problems+=("$db restore test failed to load")
+    fi
+    sql_nolog "DROP DATABASE \`$scratch\`"
+  done
+  if (( ${#problems[@]} )); then
+    local msg; msg=$(printf '%s; ' "${problems[@]}")
+    die "${msg%; }"
+  fi
+  log "verify OK: $(basename "$latest")"
+}
+
+MODE=${1:-}
+case $MODE in
+  hourly|daily|verify)
+    exec 9>"$LOCK_FILE"
+    flock -w 3600 9 || die "another backup is still running"
+    # shellcheck disable=SC2154  # rc is assigned inside the trap string
+    trap 'rc=$?; if (( rc )); then write_status "$MODE" failed "exit $rc, see journalctl -u quizb-db-backup@$MODE"; fi' EXIT
+    mkdir -p "$BACKUP_ROOT"; chmod 700 "$BACKUP_ROOT"
+    case $MODE in
+      hourly)
+        [[ -n $HOURLY_DATABASES ]] || { log "HOURLY_DATABASES empty, nothing to do"; exit 0; }
+        check_free_space
+        set_dir=$(make_set hourly "$HOURLY_DATABASES" 0)
+        prune_tier hourly "$KEEP_HOURLY"
+        offsite
+        write_status hourly ok "$(basename "$set_dir")" ;;
+      daily)
+        check_free_space
+        set_dir=$(make_set daily "$DATABASES" 1)
+        promote "$set_dir"
+        archive_binlogs
+        prune_tier daily "$KEEP_DAILY"; prune_tier weekly "$KEEP_WEEKLY"; prune_tier monthly "$KEEP_MONTHLY"
+        offsite
+        write_status daily ok "$(basename "$set_dir")" ;;
+      verify)
+        verify
+        write_status verify ok "restore test passed" ;;
+    esac ;;
+  status) cat "$BACKUP_ROOT/status.json" 2>/dev/null || echo '{}' ;;
+  *) echo "usage: $0 hourly|daily|verify|status" >&2; exit 2 ;;
+esac

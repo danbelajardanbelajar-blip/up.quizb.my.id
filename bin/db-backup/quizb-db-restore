@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# quizb-db-restore — restore a QuizB backup into a NEW database, optionally
+# rolled forward to an exact moment with the archived binary logs.
+#
+#   quizb-db-restore list [db]
+#   quizb-db-restore restore <dump.sql.zst> <new_db> [--until "YYYY-MM-DD HH:MM:SS"]
+#
+# It never writes into an existing database: restore into e.g. backup_restore_x,
+# inspect it, then copy the rows you need into production on purpose.
+# --until is server local time (WIB) and replays every change up to, but not
+# including, that second. Restores are not written to the binary log.
+set -Eeuo pipefail
+umask 077
+
+CONF=${QUIZB_BACKUP_CONF:-/etc/quizb-db-backup.conf}
+# shellcheck source=/dev/null
+[[ -r $CONF ]] && . "$CONF"
+BACKUP_ROOT=${BACKUP_ROOT:-/var/backups/quizb-db}
+MYSQL=${MYSQL:-mariadb}
+MYSQLBINLOG=${MYSQLBINLOG:-mariadb-binlog}
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+sql() { "$MYSQL" --batch --skip-column-names -e "$1"; }
+sql_nolog() { "$MYSQL" --init-command='SET SESSION sql_log_bin=0' -e "$1"; }
+
+cmd_list() {
+  local db=${1:-}
+  for tier in hourly daily weekly monthly; do
+    [[ -d $BACKUP_ROOT/$tier ]] || continue
+    find "$BACKUP_ROOT/$tier" -mindepth 2 -maxdepth 2 -name "${db:-*}.sql.zst" ! -path '*/.tmp-*' -printf "$tier\t%TY-%Tm-%Td %TH:%TM\t%s\t%p\n"
+  done | sort -k2 | awk -F'\t' '{printf "%-8s %s  %8.1f MB  %s\n",$1,$2,$3/1048576,$4}'
+  if [[ -d $BACKUP_ROOT/binlog ]]; then
+    echo; echo "archived binlogs: $(find "$BACKUP_ROOT/binlog" -name '*.zst' | wc -l)" \
+      "(oldest $(find "$BACKUP_ROOT/binlog" -name '*.zst' -printf '%TY-%Tm-%Td\n' | sort | head -1))"
+  fi
+}
+
+cmd_restore() {
+  local dump=$1 target=$2 until=${3:-}
+  [[ -r $dump ]] && [[ $dump == *.sql.zst ]] || die "dump not found: $dump"
+  [[ $target =~ ^[A-Za-z0-9_]+$ ]] || die "invalid database name: $target"
+  [[ -z $(sql "SHOW DATABASES LIKE '$target'") ]] || die "database $target already exists; pick a new name"
+  local dir src_db
+  dir=$(dirname "$dump"); src_db=$(basename "$dump" .sql.zst)
+  if [[ -r $dir/SHA256SUMS ]]; then
+    (cd "$dir" && grep " $(basename "$dump")\$" SHA256SUMS | sha256sum --quiet -c -) || die "checksum mismatch: $dump"
+  fi
+
+  local file='' pos=''
+  if [[ -n $until ]]; then
+    date -d "$until" >/dev/null 2>&1 || die "invalid --until time: $until"
+    read -r file pos < <(zstd -dc "$dump" | head -n 60 |
+      sed -nE "s/^-- CHANGE MASTER TO MASTER_LOG_FILE='([^']+)', MASTER_LOG_POS=([0-9]+).*/\1 \2/p")
+    [[ -n $file ]] || die "dump has no binlog position (made before binlog was enabled); cannot use --until"
+  fi
+
+  echo "restoring $src_db from $dump into $target"
+  sql_nolog "CREATE DATABASE \`$target\` CHARACTER SET utf8mb4"
+  zstd -dc "$dump" | "$MYSQL" --init-command='SET SESSION sql_log_bin=0' "$target"
+
+  if [[ -n $until ]]; then
+    local datadir; WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+    local work=$WORK
+    datadir=$(sql "SELECT @@datadir")
+    # collect binlogs from the dump's position onwards: archived copies, then live ones
+    local names; names=$( { find "$BACKUP_ROOT/binlog" -name '*.zst' -printf '%f\n' 2>/dev/null | sed 's/\.zst$//'
+                            sql "SHOW BINARY LOGS" | cut -f1; } | sort -u | awk -v s="$file" '$0 >= s')
+    [[ $(head -n1 <<<"$names") == "$file" ]] || die "binlog $file is no longer available"
+    local files=() n
+    for n in $names; do
+      if [[ -r $datadir/$n ]]; then cp "$datadir/$n" "$work/$n"
+      else zstd -q -dc "$BACKUP_ROOT/binlog/$n.zst" > "$work/$n"; fi
+      files+=("$work/$n")
+    done
+    echo "replaying ${#files[@]} binlog file(s) from $file:$pos until $until"
+    "$MYSQLBINLOG" --start-position="$pos" --stop-datetime="$until" \
+      --database="$src_db" --rewrite-db="$src_db->$target" "${files[@]}" |
+      "$MYSQL" --init-command='SET SESSION sql_log_bin=0' "$target"
+  fi
+  echo "done: $target ($(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$target'") tables)"
+}
+
+case ${1:-} in
+  list) shift; cmd_list "${1:-}" ;;
+  restore)
+    shift; [[ $# -ge 2 ]] || die "usage: $0 restore <dump.sql.zst> <new_db> [--until 'YYYY-MM-DD HH:MM:SS']"
+    dump=$1 target=$2 until=''
+    shift 2
+    if [[ ${1:-} == --until ]]; then until=${2:?missing time after --until}; fi
+    cmd_restore "$dump" "$target" "$until" ;;
+  *) echo "usage: $0 list [db] | restore <dump.sql.zst> <new_db> [--until 'YYYY-MM-DD HH:MM:SS']" >&2; exit 2 ;;
+esac

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# quizb-db-backup-alert <failed-unit> — run by systemd OnFailure.
+# Records the failure and puts an in-app notification in front of every QuizB
+# admin, so a broken backup is noticed the next time an admin opens the app.
+set -uo pipefail
+CONF=${QUIZB_BACKUP_CONF:-/etc/quizb-db-backup.conf}
+# shellcheck source=/dev/null
+[[ -r $CONF ]] && . "$CONF"
+ALERT_DB=${ALERT_DB:-quic1934_upgrade}
+MYSQL=${MYSQL:-mariadb}
+unit=${1:-quizb-db-backup}
+
+detail=$(journalctl -u "$unit" -n 30 --no-pager -o cat 2>/dev/null | grep -E 'ERROR|failed' | tail -n 1 | cut -c1-300)
+detail=${detail:-"lihat: journalctl -u $unit"}
+logger -t quizb-db-backup -p user.err "backup failure in $unit: $detail"
+
+[[ -n $ALERT_DB ]] || exit 0
+esc() { local s=${1//\\/\\\\}; printf '%s' "${s//\'/\'\'}"; }
+body="Unit $unit gagal pada $(date '+%d-%m-%Y %H:%M') WIB. $detail"
+"$MYSQL" "$ALERT_DB" -e "INSERT INTO notifications (user_id, type, title, body)
+  SELECT id, 'system', '⚠️ Backup database gagal', '$(esc "$body")' FROM users WHERE role = 'admin'" ||
+  logger -t quizb-db-backup -p user.err "could not write in-app alert to $ALERT_DB"

@@ -1,0 +1,21 @@
+[Unit]
+Description=QuizB database backup (%i)
+Wants=mariadb.service
+After=mariadb.service
+OnFailure=quizb-db-backup-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/quizb-db-backup %i
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/quizb-db /run/lock
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes

@@ -1,0 +1,34 @@
+# /etc/quizb-db-backup.conf — read by quizb-db-backup, quizb-db-restore, quizb-db-backup-alert
+
+BACKUP_ROOT=/var/backups/quizb-db
+
+# Daily: every application database ("auto"), or a space-separated list.
+DATABASES=auto
+# Hourly: the database QuizB itself uses.
+HOURLY_DATABASES="quic1934_upgrade"
+# Restored into a scratch database every day to prove the dump really loads.
+VERIFY_DATABASES="quic1934_upgrade"
+
+# Retention (Grandfather-Father-Son): number of sets kept per tier.
+KEEP_HOURLY=48
+KEEP_DAILY=14
+KEEP_WEEKLY=8
+KEEP_MONTHLY=12
+# Archived binary logs, in days (point-in-time recovery window). Keep >= KEEP_DAILY.
+BINLOG_KEEP_DAYS=15
+
+ZSTD_LEVEL=10
+# Refuse to start a backup when less free space remains (MB).
+MIN_FREE_MB=5120
+# verify fails when the newest set is older than this (hours).
+MAX_DAILY_AGE_H=26
+MAX_HOURLY_AGE_H=2
+
+# Off-site copy (3-2-1 rule). Empty = disabled. Use an rclone "crypt" remote so
+# files are encrypted before they leave the VPS, e.g. OFFSITE_REMOTE=quizb-crypt:
+OFFSITE_REMOTE=
+OFFSITE_KEEP_DAYS=400
+RCLONE_CONFIG=/etc/quizb-db-backup/rclone.conf
+
+# Database that receives the in-app "backup failed" notification for admins.
+ALERT_DB=quic1934_upgrade

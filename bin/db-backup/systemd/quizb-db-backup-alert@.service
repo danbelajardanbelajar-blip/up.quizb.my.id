@@ -1,0 +1,6 @@
+[Unit]
+Description=Alert admins that %i failed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/quizb-db-backup-alert %i

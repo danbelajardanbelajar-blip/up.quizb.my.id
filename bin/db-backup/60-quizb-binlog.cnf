@@ -1,0 +1,9 @@
+# Installed by bin/db-backup/install.sh: binary log for point-in-time recovery.
+# Archived copies live in /var/backups/quizb-db/binlog for BINLOG_KEEP_DAYS.
+[mariadb]
+log_bin                    = /var/lib/mysql/mysql-bin
+server_id                  = 1
+binlog_format              = ROW
+sync_binlog                = 1
+max_binlog_size            = 100M
+expire_logs_days           = 7
