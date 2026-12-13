@@ -6,6 +6,8 @@
 #                           if the window ends first (restic reuses uploaded chunks)
 #   maktabah-backup check   verify repository structure and a sample of the data
 #   maktabah-backup status  print the last recorded status
+#   maktabah-backup progress JSON of the live/last restic progress
+#   maktabah-backup drive   JSON of the repository size and snapshots on Drive
 #
 # Consistency: maktabah-sqlite-helper pins a SQLite read snapshot in which the main
 # file is complete; while it is held SQLite cannot checkpoint into the file, so the
@@ -198,6 +200,44 @@ run_check() {
   check_freshness
 }
 
+progress_report() { # JSON: live/last restic progress from the run log
+  python3 - "$STATE_DIR/last-run.jsonl" "$(systemctl is-active maktabah-backup@run.service 2>/dev/null || true)" <<'PY'
+import json, os, sys
+path, state = sys.argv[1], sys.argv[2]
+out = {"running": state == "activating", "status": None, "summary": None}
+try:
+    out["log_mtime"] = int(os.stat(path).st_mtime)
+    for line in open(path, errors="replace"):
+        try: m = json.loads(line)
+        except ValueError: continue
+        if m.get("message_type") == "status": out["status"] = m
+        elif m.get("message_type") == "summary": out["summary"] = m
+except FileNotFoundError:
+    pass
+if out["status"]: out["status"].pop("current_files", None)
+print(json.dumps(out))
+PY
+}
+
+drive_report() { # JSON: repository size on Drive and its snapshots (read-only)
+  local tmp base; tmp=$(mktemp -d); base=${RESTIC_REPOSITORY#rclone:}
+  rclone size --json "$base" > "$tmp/size" 2>/dev/null || true
+  restic_ --no-lock snapshots --json --tag maktabah > "$tmp/snaps" 2>"$tmp/err" || true
+  python3 - "$tmp" "$base" <<'PY'
+import json, os, sys
+d, base = sys.argv[1], sys.argv[2]
+def js(n, default):
+    try: return json.load(open(os.path.join(d, n)))
+    except Exception: return default
+snaps = [{"id": s.get("short_id") or s.get("id", "")[:8], "time": s.get("time")} for s in js("snaps", [])]
+out = {"remote": base, "size": js("size", {}), "snapshots": sorted(snaps, key=lambda s: s["time"] or "", reverse=True)}
+err = open(os.path.join(d, "err")).read().strip()
+if err and not snaps: out["error"] = err[-300:]
+print(json.dumps(out))
+PY
+  rm -rf "$tmp"
+}
+
 MODE=${1:-}
 case $MODE in
   run|check)
@@ -208,5 +248,7 @@ case $MODE in
     trap 'rc=$?; if (( rc )) && [[ $(status_get last_run_result) == running ]]; then status_set last_run_result=failed last_run_message="exit $rc, see journalctl -u maktabah-backup@$MODE"; fi' EXIT
     if [[ $MODE == run ]]; then run_backup; else run_check; fi ;;
   status) cat "$STATUS" 2>/dev/null || echo '{}' ;;
-  *) echo "usage: $0 run|check|status" >&2; exit 2 ;;
+  progress) progress_report ;;
+  drive) drive_report ;;
+  *) echo "usage: $0 run|check|status|progress|drive" >&2; exit 2 ;;
 esac

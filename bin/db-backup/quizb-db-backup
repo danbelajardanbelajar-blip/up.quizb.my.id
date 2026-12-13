@@ -6,6 +6,7 @@
 #                            promote to weekly/monthly (GFS) and prune
 #   quizb-db-backup verify   freshness check + restore test of the newest daily dump
 #   quizb-db-backup status   print the last recorded status
+#   quizb-db-backup drive    JSON report of the off-site copy (read-only)
 #
 # Every dump is written to a temporary folder, checked (zstd integrity, dump
 # trailer, SHA-256) and only then renamed into place, so a half-written backup
@@ -246,6 +247,39 @@ verify() {
   log "verify OK: $(basename "$latest")"
 }
 
+drive_report() { # JSON: what is on the off-site copy, and which local sets are not there yet
+  if [[ -z $OFFSITE_REMOTE ]]; then echo '{"enabled": false}'; return 0; fi
+  local tmp; tmp=$(mktemp -d)
+  rclone size --json "$OFFSITE_REMOTE" > "$tmp/size" 2>"$tmp/err" || true
+  rclone about --json "$OFFSITE_REMOTE" > "$tmp/about" 2>/dev/null || true
+  for tier in hourly daily weekly monthly; do
+    rclone lsf --dirs-only "$OFFSITE_REMOTE/$tier" > "$tmp/$tier" 2>/dev/null || true
+    find "$BACKUP_ROOT/$tier" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' > "$tmp/local-$tier" 2>/dev/null || true
+  done
+  rclone lsf --files-only "$OFFSITE_REMOTE/binlog" > "$tmp/binlog" 2>/dev/null || true
+  find "$BACKUP_ROOT/binlog" -maxdepth 1 -name '*.zst' -printf '%f\n' > "$tmp/local-binlog" 2>/dev/null || true
+  python3 - "$tmp" "$OFFSITE_REMOTE" <<'PY'
+import json, os, sys
+d, remote = sys.argv[1], sys.argv[2]
+def lines(n):
+    try: return sorted(l.strip().rstrip('/') for l in open(os.path.join(d, n)) if l.strip())
+    except FileNotFoundError: return []
+def js(n):
+    try: return json.load(open(os.path.join(d, n)))
+    except Exception: return {}
+out = {"enabled": True, "remote": remote, "size": js("size"), "about": js("about"), "tiers": {}}
+err = open(os.path.join(d, "err")).read().strip()
+if err: out["error"] = err[-300:]
+for t in ["hourly", "daily", "weekly", "monthly", "binlog"]:
+    remote_names, local = lines(t), lines("local-" + t)
+    out["tiers"][t] = {"count": len(remote_names), "newest": remote_names[-1] if remote_names else None,
+                       "oldest": remote_names[0] if remote_names else None,
+                       "pending": sorted(set(local) - set(remote_names))}
+print(json.dumps(out))
+PY
+  rm -rf "$tmp"
+}
+
 MODE=${1:-}
 case $MODE in
   hourly|daily|verify)
@@ -261,7 +295,7 @@ case $MODE in
         set_dir=$(make_set hourly "$HOURLY_DATABASES" 0)
         prune_tier hourly "$KEEP_HOURLY"
         offsite hourly
-        write_status hourly ok "$(basename "$set_dir")" ;;
+        write_status hourly ok "$(basename "$set_dir")${OFFSITE_REMOTE:+ · uploaded to Drive}" ;;
       daily)
         check_free_space
         set_dir=$(make_set daily "$DATABASES" 1)
@@ -269,11 +303,12 @@ case $MODE in
         archive_binlogs
         prune_tier daily "$KEEP_DAILY"; prune_tier weekly "$KEEP_WEEKLY"; prune_tier monthly "$KEEP_MONTHLY"
         offsite daily weekly monthly binlog
-        write_status daily ok "$(basename "$set_dir")" ;;
+        write_status daily ok "$(basename "$set_dir")${OFFSITE_REMOTE:+ · uploaded to Drive}" ;;
       verify)
         verify
         write_status verify ok "restore test passed" ;;
     esac ;;
   status) cat "$BACKUP_ROOT/status.json" 2>/dev/null || echo '{}' ;;
-  *) echo "usage: $0 hourly|daily|verify|status" >&2; exit 2 ;;
+  drive) drive_report ;;
+  *) echo "usage: $0 hourly|daily|verify|status|drive" >&2; exit 2 ;;
 esac

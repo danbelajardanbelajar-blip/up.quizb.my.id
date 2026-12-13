@@ -31,6 +31,14 @@ ssh ubuntu@43.173.50.61 'sudo bash quizb-db-backup-src/install.sh --enable-binlo
 
 ## Pemeriksaan sehari-hari
 
+Paling mudah lewat **VPS Mini cPanel → tab Backup → "Backup Otomatis Database"**:
+
+- status dan jadwal backup per jam, harian, uji pulih, dan Maktabah;
+- progres baca/unggah Maktabah saat berjalan (diperbarui tiap 30 detik);
+- tombol **"Cek isi Google Drive"**: set per lapisan di Drive, set lokal yang belum terunggah, snapshot restic Maktabah, ukuran, dan kuota Drive.
+
+Dari terminal (keluaran JSON, baca-saja): `sudo quizb-db-backup drive`, `sudo maktabah-backup progress`, `sudo maktabah-backup drive`.
+
 ```bash
 sudo quizb-db-backup status                     # hasil terakhir hourly/daily/verify
 systemctl list-timers 'quizb-db-backup-*'       # jadwal berikutnya

@@ -1,0 +1,91 @@
+{
+  "recorded_at_wib": "2026-12-13T18:18:24+07:00",
+  "baseline": "c675d93cc60fd9adeb3a74e48028c96586b27344",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "bin/db-backup/maktabah-backup",
+      "last_write_wib": "2026-12-13T18:16:13+07:00",
+      "sha256": "72f42a006504f559bca4285c09df5ef1dd50fffeac5575502081a1ad93c67cab",
+      "hunks": [
+        {
+          "old_start": 8,
+          "old_count": 0,
+          "new_start": 9,
+          "new_count": 2,
+          "section": ""
+        },
+        {
+          "old_start": 200,
+          "old_count": 0,
+          "new_start": 203,
+          "new_count": 38,
+          "section": "run_check() {"
+        },
+        {
+          "old_start": 211,
+          "old_count": 1,
+          "new_start": 251,
+          "new_count": 3,
+          "section": "case $MODE in"
+        }
+      ]
+    },
+    {
+      "file": "bin/db-backup/quizb-db-backup",
+      "last_write_wib": "2026-12-13T18:16:04+07:00",
+      "sha256": "004f95e14ea8bb7b3c1b3188a24346dea74b2f87b70bfe1450f20b7e07460584",
+      "hunks": [
+        {
+          "old_start": 8,
+          "old_count": 0,
+          "new_start": 9,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 248,
+          "old_count": 0,
+          "new_start": 250,
+          "new_count": 33,
+          "section": "verify() {"
+        },
+        {
+          "old_start": 264,
+          "old_count": 1,
+          "new_start": 298,
+          "new_count": 1,
+          "section": "case $MODE in"
+        },
+        {
+          "old_start": 272,
+          "old_count": 1,
+          "new_start": 306,
+          "new_count": 1,
+          "section": "case $MODE in"
+        },
+        {
+          "old_start": 278,
+          "old_count": 1,
+          "new_start": 312,
+          "new_count": 2,
+          "section": "case $MODE in"
+        }
+      ]
+    },
+    {
+      "file": "docs/db-backup.md",
+      "last_write_wib": "2026-12-13T18:18:23+07:00",
+      "sha256": "cde5b2e097a45f7486719eea454d1ecfeef2d6f559943697752df9c008909c95",
+      "hunks": [
+        {
+          "old_start": 33,
+          "old_count": 0,
+          "new_start": 34,
+          "new_count": 8,
+          "section": "ssh ubuntu@43.173.50.61 'sudo bash quizb-db-backup-src/install.sh --enable-binlo"
+        }
+      ]
+    }
+  ]
+}
