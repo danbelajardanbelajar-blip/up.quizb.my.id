@@ -98,6 +98,66 @@
         </div>
       </div>
 
+      <!-- User Create -->
+      <div x-show="admin.modal.type==='user_create'">
+        <h2 class="font-bold text-lg text-gray-900 dark:text-white mb-5">➕ Tambah Akun Baru</h2>
+        <div class="space-y-4">
+          <div><label class="form-label">Nama Lengkap *</label><input x-model="admin.form.name" class="form-input" placeholder="Contoh: Budi Santoso" /></div>
+          <div><label class="form-label">Email *</label><input type="email" x-model="admin.form.email" class="form-input" placeholder="nama@email.com" /></div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="form-label mb-0">Password *</label>
+              <button type="button" @click="generateAdminPassword()" class="text-xs text-primary-600 dark:text-primary-400 hover:underline">🎲 Generate Acak</button>
+            </div>
+            <div class="relative">
+              <input :type="admin.form._showPassword ? 'text' : 'password'" x-model="admin.form.password" class="form-input pr-16" placeholder="Minimal 6 karakter" />
+              <button type="button" @click="admin.form._showPassword = !admin.form._showPassword"
+                      class="absolute inset-y-0 right-3 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                      x-text="admin.form._showPassword ? 'Sembunyi' : 'Lihat'"></button>
+            </div>
+          </div>
+          <div><label class="form-label">Role</label>
+            <select x-model="admin.form.role" class="form-input">
+              <option value="pelajar">Pelajar</option>
+              <option value="pengajar">Pengajar</option>
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="user-create-active" x-model="admin.form.is_active" class="w-4 h-4 accent-primary-600" />
+            <label for="user-create-active" class="text-sm text-gray-700 dark:text-gray-300">Akun aktif (langsung terverifikasi)</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Reset Password -->
+      <div x-show="admin.modal.type==='user_reset_password'">
+        <h2 class="font-bold text-lg text-gray-900 dark:text-white mb-4">🔑 Reset Password Pengguna</h2>
+        <div class="p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800 mb-4">
+          <p class="text-sm font-semibold text-purple-800 dark:text-purple-200" x-text="admin.form.name"></p>
+          <p class="text-xs text-purple-600 dark:text-purple-400" x-text="admin.form.email"></p>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="form-label mb-0">Password Baru *</label>
+              <button type="button" @click="generateAdminPassword()" class="text-xs text-primary-600 dark:text-primary-400 hover:underline">🎲 Generate Acak</button>
+            </div>
+            <div class="relative">
+              <input :type="admin.form._showPassword ? 'text' : 'password'" x-model="admin.form.password" class="form-input pr-16" placeholder="Minimal 6 karakter" />
+              <button type="button" @click="admin.form._showPassword = !admin.form._showPassword"
+                      class="absolute inset-y-0 right-3 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                      x-text="admin.form._showPassword ? 'Sembunyi' : 'Lihat'"></button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Konfirmasi Password Baru *</label>
+            <input :type="admin.form._showPassword ? 'text' : 'password'" x-model="admin.form.password_confirm" class="form-input" placeholder="Ulangi password baru" />
+          </div>
+        </div>
+      </div>
+
       <!-- User Edit -->
       <div x-show="admin.modal.type==='user_edit'">
         <h2 class="font-bold text-lg text-gray-900 dark:text-white mb-5">✏️ Edit Pengguna</h2>
@@ -657,6 +717,208 @@
     </div>
   </template>
 
+
+  <!-- ===== MODAL: USER ACTIVITY LOG & HISTORY ===== -->
+  <template x-if="admin.userActivity.show">
+    <div @keydown.escape.window="admin.userActivity.show = false" class="modal-overlay">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-bold text-gray-900 dark:text-white truncate" x-text="admin.userActivity.user?.name"></h3>
+              <span class="badge text-xs" :class="admin.userActivity.user?.role==='admin'?'badge-primary':''" x-text="admin.userActivity.user?.role"></span>
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5 truncate" x-text="admin.userActivity.user?.email"></p>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button x-show="admin.userActivity.tab === 'history'"
+                    @click="exportUserHistoryExcel(admin.userActivity.user)"
+                    :disabled="admin.userHistory.exporting || admin.userHistory.loading"
+                    class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 disabled:opacity-50 transition-colors">
+              <span x-show="!admin.userHistory.exporting">📥 Export Excel</span>
+              <span x-show="admin.userHistory.exporting" class="flex items-center gap-1">
+                <span class="w-3 h-3 border border-emerald-500 border-t-transparent rounded-full animate-spin inline-block"></span>
+                Mengunduh...
+              </span>
+            </button>
+            <button @click="admin.userActivity.show = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl leading-none">&times;</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex items-center gap-1 px-6 pt-3 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+          <button @click="switchUserActivityTab('activities')"
+                  class="px-4 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition-colors"
+                  :class="admin.userActivity.tab === 'activities' ? 'border-primary-600 text-primary-600 dark:text-primary-400 bg-primary-50/50 dark:bg-primary-900/10' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'">
+            🖱️ Log Aktivitas (Klik &amp; Halaman)
+          </button>
+          <button @click="switchUserActivityTab('history')"
+                  class="px-4 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition-colors"
+                  :class="admin.userActivity.tab === 'history' ? 'border-primary-600 text-primary-600 dark:text-primary-400 bg-primary-50/50 dark:bg-primary-900/10' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'">
+            📋 Riwayat Quiz
+          </button>
+        </div>
+
+        <!-- TAB 1: LOG AKTIVITAS -->
+        <div x-show="admin.userActivity.tab === 'activities'" class="flex-1 flex flex-col min-h-0">
+          <!-- Summary & Filters -->
+          <div class="px-6 py-3 bg-gray-50/70 dark:bg-gray-800/40 border-b border-gray-100 dark:border-gray-800 space-y-3 flex-shrink-0">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div class="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+                <p class="text-[11px] text-gray-400">Total Aktivitas</p>
+                <p class="text-sm font-bold text-gray-800 dark:text-white tabular-nums" x-text="admin.userActivity.summary.total_all"></p>
+              </div>
+              <div class="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+                <p class="text-[11px] text-gray-400">📄 Halaman</p>
+                <p class="text-sm font-bold text-blue-600 dark:text-blue-400 tabular-nums" x-text="admin.userActivity.summary.page_views"></p>
+              </div>
+              <div class="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+                <p class="text-[11px] text-gray-400">🧭 Menu</p>
+                <p class="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums" x-text="admin.userActivity.summary.menu_clicks"></p>
+              </div>
+              <div class="px-3 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+                <p class="text-[11px] text-gray-400">🖱️ Tombol</p>
+                <p class="text-sm font-bold text-purple-600 dark:text-purple-400 tabular-nums" x-text="admin.userActivity.summary.button_clicks"></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select x-model="admin.userActivity.eventType" @change="loadUserActivities(1)" class="form-input py-1.5 text-xs w-auto min-w-[140px]">
+                <option value="all">Semua Aktivitas</option>
+                <option value="page_view">📄 Halaman</option>
+                <option value="menu_click">🧭 Menu</option>
+                <option value="button_click">🖱️ Tombol</option>
+              </select>
+              <input type="search" x-model="admin.userActivity.search" @input="onUserActivitySearch()"
+                     placeholder="Cari halaman, menu, atau tombol..."
+                     class="form-input py-1.5 text-xs flex-1 min-w-[180px]" />
+              <button @click="loadUserActivities(admin.userActivity.page)"
+                      class="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-800 transition-colors">
+                🔄 Refresh
+              </button>
+            </div>
+          </div>
+
+          <!-- Loading -->
+          <div x-show="admin.userActivity.loading" class="flex items-center justify-center py-16 flex-1">
+            <div class="w-8 h-8 border-3 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div>
+          </div>
+
+          <!-- Activity Table -->
+          <div x-show="!admin.userActivity.loading" class="overflow-y-auto flex-1">
+            <table class="w-full text-sm">
+              <thead class="sticky top-0 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
+                <tr>
+                  <th class="text-left px-5 py-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">Waktu</th>
+                  <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400">Tipe</th>
+                  <th class="text-left px-3 py-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400">Halaman</th>
+                  <th class="text-left px-5 py-2.5 text-xs font-semibold text-gray-500 dark:text-gray-400">Menu / Tombol yang Diklik</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="log in admin.userActivity.logs" :key="log.id">
+                  <tr class="border-b border-gray-50 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                    <td class="px-5 py-2.5 text-xs text-gray-400 whitespace-nowrap" x-text="formatDateTime(log.created_at)"></td>
+                    <td class="px-3 py-2.5 whitespace-nowrap">
+                      <span class="badge text-[11px]"
+                            :class="{
+                              'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300': log.event_type === 'page_view',
+                              'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300': log.event_type === 'menu_click',
+                              'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300': log.event_type === 'button_click',
+                              'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300': log.event_type === 'action'
+                            }"
+                            x-text="{page_view:'📄 Halaman', menu_click:'🧭 Menu', button_click:'🖱️ Tombol', action:'⚡ Aksi'}[log.event_type] || log.event_type"></span>
+                    </td>
+                    <td class="px-3 py-2.5 text-xs font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap" x-text="log.page_route || '/'"></td>
+                    <td class="px-5 py-2.5">
+                      <p class="text-xs font-medium text-gray-800 dark:text-gray-100 break-words" x-text="log.target_label"></p>
+                      <p x-show="log.meta?.href" class="text-[11px] text-gray-400 font-mono truncate max-w-[260px]" x-text="log.meta?.href"></p>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="admin.userActivity.logs.length === 0 && !admin.userActivity.loading">
+                  <td colspan="4" class="px-5 py-12 text-center text-gray-400 text-sm">Belum ada log aktivitas yang tercatat untuk pengguna ini</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Footer / Pagination -->
+          <div class="flex items-center justify-between px-6 py-3.5 border-t border-gray-100 dark:border-gray-800 flex-shrink-0">
+            <span class="text-xs text-gray-400" x-text="admin.userActivity.total + ' aktivitas ditemukan'"></span>
+            <div x-show="admin.userActivity.totalPages > 1" class="flex items-center gap-2">
+              <button @click="loadUserActivities(admin.userActivity.page - 1)"
+                      :disabled="admin.userActivity.page <= 1"
+                      class="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">← Prev</button>
+              <span class="text-xs text-gray-500 dark:text-gray-400"
+                    x-text="'Hal. ' + admin.userActivity.page + ' / ' + admin.userActivity.totalPages"></span>
+              <button @click="loadUserActivities(admin.userActivity.page + 1)"
+                      :disabled="admin.userActivity.page >= admin.userActivity.totalPages"
+                      class="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">Next →</button>
+            </div>
+            <button @click="admin.userActivity.show = false"
+                    class="text-sm px-4 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">Tutup</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: RIWAYAT QUIZ -->
+        <div x-show="admin.userActivity.tab === 'history'" class="flex-1 flex flex-col min-h-0">
+          <div x-show="admin.userHistory.loading" class="flex items-center justify-center py-16 flex-1">
+            <div class="w-8 h-8 border-3 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div>
+          </div>
+          <div x-show="!admin.userHistory.loading" class="overflow-y-auto flex-1">
+            <table class="w-full text-sm">
+              <thead class="sticky top-0 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
+                <tr>
+                  <th @click="sortUserHistory('quiz_title')" class="text-left px-5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 cursor-pointer select-none">Quiz <span x-text="sortIconUH('quiz_title')"></span></th>
+                  <th @click="sortUserHistory('mode')" class="text-center px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 cursor-pointer select-none">Mode <span x-text="sortIconUH('mode')"></span></th>
+                  <th @click="sortUserHistory('score')" class="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 cursor-pointer select-none">Skor <span x-text="sortIconUH('score')"></span></th>
+                  <th @click="sortUserHistory('correct_count')" class="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 cursor-pointer select-none">Benar <span x-text="sortIconUH('correct_count')"></span></th>
+                  <th @click="sortUserHistory('time_taken')" class="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 cursor-pointer select-none">Waktu <span x-text="sortIconUH('time_taken')"></span></th>
+                  <th @click="sortUserHistory('completed_at')" class="text-right px-5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 cursor-pointer select-none">Tanggal <span x-text="sortIconUH('completed_at')"></span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="att in sortedUserHistory()" :key="att.id">
+                  <tr class="border-b border-gray-50 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                    <td class="px-5 py-3 font-medium text-gray-800 dark:text-gray-100 max-w-[220px] truncate" x-text="att.quiz_title"></td>
+                    <td class="px-4 py-3 text-center">
+                      <span class="badge text-xs"
+                            :class="{'badge-primary': att.mode==='exam','badge-success': att.mode==='instant','badge-warning': att.mode==='end','badge-danger': att.mode==='challenge'}"
+                            x-text="{exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan'}[att.mode] || att.mode || '—'"></span>
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                      <span class="font-bold tabular-nums" :class="att.score >= 60 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'" x-text="att.score + '%'"></span>
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums text-gray-600 dark:text-gray-300" x-text="att.correct_count ?? '—'"></td>
+                    <td class="px-4 py-3 text-right tabular-nums text-xs text-gray-500" x-text="att.time_taken ? Math.floor(att.time_taken/60) + 'm ' + (att.time_taken%60) + 's' : '—'"></td>
+                    <td class="px-5 py-3 text-right text-xs text-gray-400" x-text="formatDateTime(att.completed_at)"></td>
+                  </tr>
+                </template>
+                <tr x-show="admin.userHistory.allAttempts.length === 0 && !admin.userHistory.loading">
+                  <td colspan="6" class="px-5 py-12 text-center text-gray-400 text-sm">Pengguna ini belum pernah mengerjakan quiz</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-6 py-3.5 border-t border-gray-100 dark:border-gray-800 flex-shrink-0">
+            <span class="text-xs text-gray-400" x-text="admin.userHistory.allAttempts.length + ' percobaan total'"></span>
+            <div x-show="admin.userHistory.allAttempts.length > admin.userHistory.perPage" class="flex items-center gap-2">
+              <button @click="admin.userHistory.page--" :disabled="admin.userHistory.page <= 1"
+                      class="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">← Prev</button>
+              <span class="text-xs text-gray-500 dark:text-gray-400" x-text="'Hal. ' + admin.userHistory.page + ' / ' + Math.max(1, Math.ceil(admin.userHistory.allAttempts.length / admin.userHistory.perPage))"></span>
+              <button @click="admin.userHistory.page++" :disabled="admin.userHistory.page * admin.userHistory.perPage >= admin.userHistory.allAttempts.length"
+                      class="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">Next →</button>
+            </div>
+            <button @click="admin.userActivity.show = false"
+                    class="text-sm px-4 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">Tutup</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </template>
 
   <!-- ===== MODAL: USER HISTORY ===== -->
   <template x-if="admin.userHistory.show">

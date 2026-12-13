@@ -3,6 +3,8 @@
 // api/activity.php — Public Activity Feed
 // ============================================
 
+require_once __DIR__ . '/../includes/user_activity.php';
+
 /** Classify actual attempt links in bounded batches, without exposing private class/task details. */
 function _activityAttachSources(array &$rows): void {
     $ids=array_values(array_unique(array_filter(array_map('intval',array_column($rows,'id')),fn($id)=>$id>0)));
@@ -281,4 +283,27 @@ function activity_mode_history(): void {
             'total_pages' => (int)ceil($total / max(1, $limit)),
         ],
     ]);
+}
+
+/**
+ * POST ?action=activity.track
+ * Rekam aktivitas klik halaman, menu, dan tombol oleh pengguna yang sedang login.
+ */
+function activity_track(): void {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
+    $user = getCurrentUser();
+    if (!$user || empty($user['id'])) {
+        jsonSuccess(['tracked' => 0]);
+    }
+
+    $body = getJsonBody();
+    $events = [];
+    if (isset($body['events']) && is_array($body['events'])) {
+        $events = $body['events'];
+    } elseif (!empty($body)) {
+        $events = [$body];
+    }
+
+    $tracked = recordUserActivityEvents((int)$user['id'], $events);
+    jsonSuccess(['tracked' => $tracked]);
 }

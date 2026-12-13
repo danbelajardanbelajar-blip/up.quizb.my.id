@@ -3,6 +3,8 @@
 // api/admin.php — Admin CRUD Endpoints
 // ============================================
 
+require_once __DIR__ . '/../includes/user_activity.php';
+
 function admin_fix_correct_answers(): void {
     requireAdmin();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
@@ -484,6 +486,146 @@ function admin_user_login_as(): void {
     loginUser($targetUser, true);
 
     jsonSuccess(['message' => 'Berhasil login sebagai ' . $targetUser['name']]);
+}
+
+function admin_user_create(): void {
+    requireAdmin();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
+
+    $body     = getJsonBody();
+    $name     = sanitizeString($body['name'] ?? '');
+    $email    = sanitizeString($body['email'] ?? '');
+    $password = (string)($body['password'] ?? '');
+    $role     = in_array($body['role'] ?? 'pelajar', ['user', 'admin', 'pengajar', 'pelajar'], true)
+                ? $body['role'] : 'pelajar';
+    $isActive = isset($body['is_active']) ? ((int)$body['is_active'] ? 1 : 0) : 1;
+
+    if (mb_strlen($name) < 2) jsonError('Nama minimal 2 karakter');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) jsonError('Format email tidak valid');
+    if (strlen($password) < 6) jsonError('Password minimal 6 karakter');
+
+    $exists = DB::one('SELECT id FROM users WHERE email = ?', [$email]);
+    if ($exists) jsonError('Email sudah terdaftar', 409);
+
+    $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
+    $verifiedAt = $isActive ? date('Y-m-d H:i:s') : null;
+
+    DB::execute(
+        'INSERT INTO users (name, email, password_hash, role, is_active, email_verified_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [$name, $email, $hash, $role, $isActive, $verifiedAt]
+    );
+    $newId = (int)DB::lastId();
+
+    try {
+        DB::execute('UPDATE users SET has_onboarded = 1 WHERE id = ?', [$newId]);
+    } catch (\Throwable $e) {
+        // Abaikan jika kolom has_onboarded belum tersedia
+    }
+
+    jsonSuccess(['id' => $newId, 'message' => 'Akun berhasil dibuat']);
+}
+
+function admin_user_reset_password(): void {
+    requireAdmin();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
+
+    $body     = getJsonBody();
+    $id       = (int)($body['id'] ?? 0);
+    $password = (string)($body['password'] ?? '');
+
+    if ($id <= 0) jsonError('ID user tidak valid');
+    if (strlen($password) < 6) jsonError('Password baru minimal 6 karakter');
+
+    $target = DB::one('SELECT id, name FROM users WHERE id = ?', [$id]);
+    if (!$target) jsonError('User tidak ditemukan', 404);
+
+    $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
+    DB::execute('UPDATE users SET password_hash = ? WHERE id = ?', [$hash, $id]);
+
+    jsonSuccess(['message' => 'Password untuk ' . $target['name'] . ' berhasil direset']);
+}
+
+function admin_user_activities(): void {
+    requireAdmin();
+    ensureUserActivityLogsTable();
+
+    $userId = (int)($_GET['user_id'] ?? 0);
+    if ($userId <= 0) jsonError('ID user tidak valid');
+
+    $target = DB::one('SELECT id, name, email, role FROM users WHERE id = ?', [$userId]);
+    if (!$target) jsonError('User tidak ditemukan', 404);
+
+    [$page, $limit, $offset] = getPaginationParams();
+    $limit  = min(100, max(10, (int)($_GET['limit'] ?? 30)));
+    $offset = ($page - 1) * $limit;
+
+    $eventType = trim((string)($_GET['event_type'] ?? 'all'));
+    $search    = trim((string)($_GET['search'] ?? ''));
+
+    $where  = ['user_id = ?'];
+    $params = [$userId];
+
+    if (in_array($eventType, ['page_view', 'menu_click', 'button_click', 'action'], true)) {
+        $where[]  = 'event_type = ?';
+        $params[] = $eventType;
+    }
+
+    if ($search !== '') {
+        $where[]  = '(page_route LIKE ? OR target_label LIKE ? OR target_element LIKE ?)';
+        $like     = '%' . $search . '%';
+        $params[] = $like;
+        $params[] = $like;
+        $params[] = $like;
+    }
+
+    $whereSql = implode(' AND ', $where);
+    $total = (int)(DB::one("SELECT COUNT(*) AS cnt FROM user_activity_logs WHERE $whereSql", $params)['cnt'] ?? 0);
+
+    $rows = DB::all(
+        "SELECT id, event_type, page_route, target_label, target_element, meta_json, ip_address, created_at
+         FROM user_activity_logs
+         WHERE $whereSql
+         ORDER BY created_at DESC, id DESC
+         LIMIT ? OFFSET ?",
+        [...$params, $limit, $offset]
+    );
+
+    foreach ($rows as &$r) {
+        $r['id'] = (int)$r['id'];
+        $r['meta'] = !empty($r['meta_json']) ? (json_decode($r['meta_json'], true) ?: null) : null;
+        unset($r['meta_json']);
+    }
+    unset($r);
+
+    $summaryRow = DB::one(
+        "SELECT
+            COUNT(*) AS total_all,
+            SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) AS page_views,
+            SUM(CASE WHEN event_type = 'menu_click' THEN 1 ELSE 0 END) AS menu_clicks,
+            SUM(CASE WHEN event_type = 'button_click' THEN 1 ELSE 0 END) AS button_clicks,
+            MAX(created_at) AS last_activity_at
+         FROM user_activity_logs
+         WHERE user_id = ?",
+        [$userId]
+    );
+
+    jsonSuccess([
+        'user'    => $target,
+        'data'    => $rows,
+        'summary' => [
+            'total_all'        => (int)($summaryRow['total_all'] ?? 0),
+            'page_views'       => (int)($summaryRow['page_views'] ?? 0),
+            'menu_clicks'      => (int)($summaryRow['menu_clicks'] ?? 0),
+            'button_clicks'    => (int)($summaryRow['button_clicks'] ?? 0),
+            'last_activity_at' => $summaryRow['last_activity_at'] ?? null,
+        ],
+        'meta'    => [
+            'total'       => $total,
+            'page'        => $page,
+            'limit'       => $limit,
+            'total_pages' => max(1, (int)ceil($total / max(1, $limit))),
+        ],
+    ]);
 }
 
 // ---- Platform Statistics ----

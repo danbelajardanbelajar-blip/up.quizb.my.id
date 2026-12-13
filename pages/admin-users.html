@@ -8,7 +8,13 @@
                placeholder="Cari nama atau email..."
                class="form-input pl-9 py-2 text-sm w-full" />
       </div>
-      <p class="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap flex-shrink-0" x-text="admin.usersTotal + ' pengguna'"></p>
+      <div class="flex items-center gap-3 flex-shrink-0">
+        <p class="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap" x-text="admin.usersTotal + ' pengguna'"></p>
+        <button @click="openAdminModal('user_create')"
+                class="btn-primary text-sm px-3.5 py-2 whitespace-nowrap flex items-center gap-1.5">
+          <span>+</span><span>Tambah Akun</span>
+        </button>
+      </div>
     </div>
     <div class="card overflow-hidden">
       <div class="overflow-x-auto">
@@ -26,7 +32,8 @@
             <template x-for="u in sortedAdmin('users', admin.users)" :key="u.id">
               <tr>
                 <td>
-                  <button @click="loadUserHistory(u)"
+                  <button @click="openUserActivityModal(u)"
+                          title="Lihat log aktivitas &amp; riwayat quiz"
                           class="font-medium text-left hover:text-primary-600 dark:hover:text-primary-400 hover:underline transition-colors"
                           x-text="u.name"></button>
                 </td>
@@ -36,8 +43,9 @@
                 <td><span class="badge text-xs" :class="u.is_active?'badge-success':'badge-danger'" x-text="u.is_active?'Aktif':'Nonaktif'"></span></td>
                 <td class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap" :title="u.created_at" x-text="formatDateTime(u.created_at)"></td>
                 <td>
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <button @click="loginAsUser(u)" class="text-xs text-emerald-600 dark:text-emerald-400 hover:underline" x-show="u.id !== user?.id" title="Login sebagai user ini">Masuk</button>
+                    <button @click="openAdminModal('user_reset_password', u)" class="text-xs text-purple-600 dark:text-purple-400 hover:underline" title="Reset password pengguna">Reset Password</button>
                     <button @click="resetStudentExamPhoto(u)" class="text-xs text-amber-600 dark:text-amber-400 hover:underline" title="Reset foto acuan wajah ujian">Reset Wajah</button>
                     <button @click="openAdminModal('user_edit', u)" class="text-xs text-blue-500 hover:underline">Edit</button>
                     <button @click="deleteAdminItem('user', u.id)" class="text-xs text-red-500 hover:underline" x-show="u.id !== user?.id">Hapus</button>

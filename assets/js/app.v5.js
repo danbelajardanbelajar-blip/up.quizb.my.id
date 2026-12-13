@@ -171,6 +171,14 @@ function QuizBApp() {
       analysisQuizId: '',
       // User history modal
       userHistory: { show: false, user: null, allAttempts: [], page: 1, perPage: 15, loading: false, sort: { key: '', dir: 'asc' }, exporting: false },
+      // User activity log modal
+      userActivity: {
+        show: false, tab: 'activities', user: null,
+        logs: [],
+        summary: { total_all: 0, page_views: 0, menu_clicks: 0, button_clicks: 0, last_activity_at: null },
+        page: 1, perPage: 30, total: 0, totalPages: 1,
+        eventType: 'all', search: '', loading: false,
+      },
 
       // Sort state per tab (client-side sort current page)
       sort: {
@@ -310,6 +318,8 @@ function QuizBApp() {
           this.startChallengePolling();
           this.startTournamentPolling();
           this.pollCounts();
+          this.initActivityTracker();
+          this.trackPageView(this.currentRoute);
         }
 
         // —— Flash message dari PHP session (verify-email.php redirect) ——
@@ -446,6 +456,7 @@ function QuizBApp() {
       this.currentRoute = route;
       this.routeParams  = rest;
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      this.trackPageView(route);
       this.onRouteChange(route, rest);
     },
 
@@ -2632,7 +2643,13 @@ function QuizBApp() {
 
     openAdminModal(type, data = {}) {
       this.admin.modal = { show: true, type };
-      this.admin.form  = { ...data };
+      if (type === 'user_create') {
+        this.admin.form = { name: '', email: '', password: '', role: 'pelajar', is_active: true, _showPassword: false };
+      } else if (type === 'user_reset_password') {
+        this.admin.form = { id: data.id, name: data.name || '', email: data.email || '', password: '', password_confirm: '', _showPassword: false };
+      } else {
+        this.admin.form = { ...data };
+      }
       // Jika menambah quiz saat kategori sedang aktif, otomatis set category_id
       if (type === 'quiz_create' && !this.admin.form.category_id && this.admin.contentCategoryFilter) {
         this.admin.form.category_id = Number(this.admin.contentCategoryFilter);
@@ -2644,6 +2661,17 @@ function QuizBApp() {
           this.admin.groups = d.groups || [];
         }).catch(() => {});
       }
+    },
+
+    generateAdminPassword() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$';
+      let pwd = '';
+      for (let i = 0; i < 10; i++) {
+        pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      this.admin.form.password = pwd;
+      this.admin.form.password_confirm = pwd;
+      this.admin.form._showPassword = true;
     },
 
     closeAdminModal() {
@@ -2661,6 +2689,30 @@ function QuizBApp() {
         this.admin.formError = 'Judul kuis wajib diisi, minimal 3 karakter.';
         this.$refs.adminQuizTitle?.focus();
         return;
+      }
+      if (type === 'user_create') {
+        if ((f.name || '').trim().length < 2) {
+          this.admin.formError = 'Nama wajib diisi, minimal 2 karakter.';
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((f.email || '').trim())) {
+          this.admin.formError = 'Format email tidak valid.';
+          return;
+        }
+        if ((f.password || '').length < 6) {
+          this.admin.formError = 'Password minimal 6 karakter.';
+          return;
+        }
+      }
+      if (type === 'user_reset_password') {
+        if ((f.password || '').length < 6) {
+          this.admin.formError = 'Password baru minimal 6 karakter.';
+          return;
+        }
+        if (f.password !== f.password_confirm) {
+          this.admin.formError = 'Konfirmasi password tidak cocok.';
+          return;
+        }
       }
       this.admin.loading = true;
       try {
@@ -2727,6 +2779,21 @@ function QuizBApp() {
         } else if (type === 'category_edit') {
           await api.put('admin.category_update', f.id, f);
           this.showToast('Kategori berhasil diperbarui', 'success', '✅');
+        } else if (type === 'user_create') {
+          await api.post('admin.user_create', {
+            name: f.name,
+            email: f.email,
+            password: f.password,
+            role: f.role || 'pelajar',
+            is_active: f.is_active ? 1 : 0,
+          });
+          this.showToast('Akun berhasil dibuat', 'success', '✅');
+        } else if (type === 'user_reset_password') {
+          await api.post('admin.user_reset_password', {
+            id: f.id,
+            password: f.password,
+          });
+          this.showToast('Password berhasil direset', 'success', '🔑');
         } else if (type === 'user_edit') {
           await api.put('admin.user_update', f.id, f);
           this.showToast('User berhasil diperbarui', 'success', '✅');
@@ -3175,17 +3242,169 @@ function QuizBApp() {
       ).length;
     },
 
+    // ---- Activity Tracker (Halaman, Menu, Tombol) ----
+    _activityQueue: [],
+    _activityFlushTimer: null,
+    _activityTrackerInitialized: false,
+    _lastTrackedRoute: '',
+
+    initActivityTracker() {
+      if (this._activityTrackerInitialized) return;
+      this._activityTrackerInitialized = true;
+
+      document.addEventListener('click', (e) => {
+        if (!this.user || !this.user.id) return;
+        const el = e.target?.closest?.('button, a, [role="button"], [data-track]');
+        if (!el) return;
+
+        const isNav = !!el.closest('nav, aside, [data-nav]')
+          || (el.tagName === 'A' && (el.getAttribute('href') || '').startsWith('#/'));
+        const rawLabel = el.getAttribute('data-track-label')
+          || el.getAttribute('aria-label')
+          || el.getAttribute('title')
+          || el.innerText
+          || el.textContent
+          || '';
+        const label = rawLabel.replace(/\s+/g, ' ').trim().slice(0, 120)
+          || el.getAttribute('href')
+          || el.id
+          || el.tagName.toLowerCase();
+
+        const meta = {};
+        if (el.id) meta.id = el.id;
+        const href = el.getAttribute('href');
+        if (href && href !== '#') meta.href = href.slice(0, 160);
+
+        this.trackActivity(
+          isNav ? 'menu_click' : 'button_click',
+          label,
+          el.tagName.toLowerCase(),
+          Object.keys(meta).length ? meta : null
+        );
+      }, true);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          this.flushActivityQueue(true);
+        }
+      });
+    },
+
+    trackPageView(route) {
+      if (!this.user || !this.user.id || !route) return;
+      if (this._lastTrackedRoute === route) return;
+      this._lastTrackedRoute = route;
+      this.trackActivity('page_view', 'Membuka halaman ' + route, 'route', {
+        hash: window.location.hash || '',
+      });
+    },
+
+    trackActivity(eventType, targetLabel, targetElement = '', meta = null) {
+      if (!this.user || !this.user.id) return;
+      this._activityQueue.push({
+        event_type: eventType,
+        page_route: this.currentRoute || '/',
+        target_label: targetLabel,
+        target_element: targetElement,
+        meta,
+      });
+      if (this._activityQueue.length >= 10) {
+        this.flushActivityQueue(false);
+        return;
+      }
+      if (!this._activityFlushTimer) {
+        this._activityFlushTimer = setTimeout(() => {
+          this._activityFlushTimer = null;
+          this.flushActivityQueue(false);
+        }, 1800);
+      }
+    },
+
+    async flushActivityQueue(useKeepalive = false) {
+      if (this._activityFlushTimer) {
+        clearTimeout(this._activityFlushTimer);
+        this._activityFlushTimer = null;
+      }
+      if (!this._activityQueue.length || !this.user) return;
+      const events = this._activityQueue.splice(0, 25);
+      try {
+        const token = api._csrfToken || await api._getToken();
+        await fetch(`${API_BASE}?action=activity.track`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': token || '',
+          },
+          body: JSON.stringify({ events }),
+          credentials: 'same-origin',
+          keepalive: useKeepalive,
+        });
+      } catch (_) {
+        // Abaikan error jaringan agar tidak mengganggu UX pengguna
+      }
+    },
+
+    // ---- User Activity Log Modal ----
+    async openUserActivityModal(u) {
+      const ua = this.admin.userActivity;
+      ua.user = u;
+      ua.tab = 'activities';
+      ua.page = 1;
+      ua.eventType = 'all';
+      ua.search = '';
+      ua.logs = [];
+      ua.summary = { total_all: 0, page_views: 0, menu_clicks: 0, button_clicks: 0, last_activity_at: null };
+      ua.show = true;
+      await this.loadUserActivities(1);
+    },
+
+    async switchUserActivityTab(tab) {
+      const ua = this.admin.userActivity;
+      ua.tab = tab;
+      if (tab === 'history' && ua.user) {
+        await this.loadUserHistory(ua.user, true);
+      }
+    },
+
+    async loadUserActivities(page = 1) {
+      const ua = this.admin.userActivity;
+      if (!ua.user?.id) return;
+      ua.page = page;
+      ua.loading = true;
+      try {
+        const data = await api.get('admin.user_activities', {
+          user_id: ua.user.id,
+          page,
+          limit: ua.perPage,
+          event_type: ua.eventType,
+          search: ua.search || '',
+        });
+        ua.logs = data.data || [];
+        ua.summary = data.summary || { total_all: 0, page_views: 0, menu_clicks: 0, button_clicks: 0, last_activity_at: null };
+        ua.total = data.meta?.total || 0;
+        ua.totalPages = data.meta?.total_pages || 1;
+      } catch (e) {
+        this.showToast(e.message, 'error', '❌');
+      } finally {
+        ua.loading = false;
+      }
+    },
+
+    onUserActivitySearch: debounce(function() {
+      this.loadUserActivities(1);
+    }, 300),
+
     // User history modal
-    async loadUserHistory(u) {
+    async loadUserHistory(u, embedded = false) {
       // Reset — jika user berbeda, ambil ulang semua data
       const uh = this.admin.userHistory;
-      if (!uh.show || uh.user?.id !== u.id) {
+      if ((!uh.show && !embedded) || uh.user?.id !== u.id) {
         uh.user        = u;
         uh.page        = 1;
         uh.allAttempts = [];
         uh.sort        = { key: '', dir: 'asc' };
       }
-      uh.show    = true;
+      if (!embedded) uh.show = true;
       uh.loading = true;
       try {
         // Ambil SEMUA data sekaligus — sort & paginate sepenuhnya di client
