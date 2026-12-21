@@ -588,3 +588,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 - `config/gemini.php` (tidak di-commit, ubuntu:www-data 640) dibuat dari kunci maktab.my.id, model gemini-3.5-flash-lite. `bin/migrate-learn.php`: tabel learn_* dibuat, ENUM attempts.mode & assignments.mode ditambah 'learn', uploads/learn dibuat.
 - Verifikasi live: learn.status menolak tanpa login; quiz.get mengembalikan has_learn; quiz.questions mode instant tetap normal (10 soal); mode learn tanpa materi ditolak dengan pesan jelas; learn-studio.v1.js 200; .user.ini 403; config/gemini.php dieksekusi tanpa keluaran (0 byte, kunci tidak bocor); batas PHP-FPM 40M/48M/180 dtk setelah cache .user.ini. DB uji quizb_learn_test dan berkas /tmp uji dihapus, hak aksesnya dicabut.
 - Catatan: aturan nginx `deny` untuk /config tidak efektif terhadap berkas .php (blok `\.php$` cocok lebih dulu), sudah ada sebelum perubahan ini.
+
+
+### [2026-12-21 13:23:36 WIB] — Verifikasi kamera server v2
+- Paket: Perbaikan UI PiP kamera saat mengerjakan tugas: padding aman layar kecil, drag-and-drop snap-to-corner + minimize tanpa memutus decoding video, dan aspek rasio adaptif (landscape/portrait). Verifikasi: node --check assets/js/quiz-engine.v6.js, 30/30 test-proctoring-suite.cjs lolos, git diff --check lolos.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261221-132336.json](docs/change-audit/proctoring-20261221-132336.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

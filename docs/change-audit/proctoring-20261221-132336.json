@@ -1,0 +1,91 @@
+{
+  "recorded_at_wib": "2026-12-21T13:23:36+07:00",
+  "baseline": "8067522d7fa76d5b5a5a89a753c32aff658f514a",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "assets/js/quiz-engine.v6.js",
+      "last_write_wib": "2026-12-21T13:23:19+07:00",
+      "sha256": "6694f76f1cd75d12f4ab6add506293ae814db92208a2a8ab0bf0789d9280fd85",
+      "hunks": [
+        {
+          "old_start": 65,
+          "old_count": 0,
+          "new_start": 66,
+          "new_count": 7,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 408,
+          "old_count": 0,
+          "new_start": 416,
+          "new_count": 1,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 855,
+          "old_count": 0,
+          "new_start": 864,
+          "new_count": 2,
+          "section": "function QuizEngine() {"
+        },
+        {
+          "old_start": 858,
+          "old_count": 0,
+          "new_start": 869,
+          "new_count": 66,
+          "section": "function QuizEngine() {"
+        }
+      ]
+    },
+    {
+      "file": "pages/quiz-engine.html",
+      "last_write_wib": "2026-12-21T13:23:19+07:00",
+      "sha256": "a7a17d1409a07ebe4d4af8b20d1b2fca93073a4203d779196c234bf565c21eb2",
+      "hunks": [
+        {
+          "old_start": 226,
+          "old_count": 1,
+          "new_start": 226,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 540,
+          "old_count": 3,
+          "new_start": 540,
+          "new_count": 9,
+          "section": ""
+        },
+        {
+          "old_start": 548,
+          "old_count": 2,
+          "new_start": 554,
+          "new_count": 3,
+          "section": ""
+        },
+        {
+          "old_start": 552,
+          "old_count": 0,
+          "new_start": 560,
+          "new_count": 36,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/test-proctoring-suite.cjs",
+      "last_write_wib": "2026-12-21T13:23:27+07:00",
+      "sha256": "13f2561157afdc34c4e0cdf229489b551e3d43375f5f605d7c92362a220a4fef",
+      "hunks": [
+        {
+          "old_start": 257,
+          "old_count": 0,
+          "new_start": 258,
+          "new_count": 28,
+          "section": "test('startFaceVerificationLoop respects configurable face_check_interval clampe"
+        }
+      ]
+    }
+  ]
+}

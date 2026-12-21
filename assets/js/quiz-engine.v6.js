@@ -63,6 +63,13 @@ function QuizEngine() {
     faceAbsenceCounter: 0,
     _fastFaceCheckInterval: null,
 
+    // Floating PiP Camera Controls
+    pipCorner: 'bottom-right', // 'bottom-right' | 'bottom-left' | 'top-left' | 'top-right'
+    pipMinimized: false,
+    pipIsLandscape: true,
+    _pipDragging: false,
+    _pipDragStyle: '',
+
     // ── Audio ──────────────────────────────────
     _ac: null,           // AudioContext
     _bgGain: null,       // master gain node untuk bg music
@@ -406,6 +413,7 @@ function QuizEngine() {
           if (pipVideo && this.cameraStream) {
             pipVideo.srcObject = this.cameraStream;
             pipVideo.play().catch(() => {});
+            this.syncPipAspect(pipVideo);
           }
         });
         this.startFaceVerificationLoop();
@@ -853,7 +861,75 @@ function QuizEngine() {
         this.cameraStream.getTracks().forEach(t => t.stop());
         this.cameraStream = null;
       }
+      this._pipDragging = false;
+      this._pipDragStyle = '';
       this._stoppingCamera=false;
+    },
+
+    get pipPositionClass() {
+      const map = {
+        'top-left': 'top-4 left-4',
+        'top-right': 'top-4 right-4',
+        'bottom-left': 'bottom-4 left-4',
+        'bottom-right': 'bottom-4 right-4',
+      };
+      return map[this.pipCorner] || 'bottom-4 right-4';
+    },
+
+    syncPipAspect(videoEl) {
+      if (videoEl && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+        this.pipIsLandscape = videoEl.videoWidth >= videoEl.videoHeight;
+      }
+    },
+
+    cyclePipCorner() {
+      const order = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];
+      const idx = order.indexOf(this.pipCorner);
+      this.pipCorner = order[(idx + 1) % order.length];
+    },
+
+    startPipDrag(event) {
+      if (typeof window === 'undefined' || typeof document === 'undefined' || !event || event.button > 0) return;
+      const box = event.currentTarget;
+      if (!box || typeof box.getBoundingClientRect !== 'function') return;
+      const rect = box.getBoundingClientRect();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const offsetX = startX - rect.left;
+      const offsetY = startY - rect.top;
+      let moved = false;
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 8) return;
+        moved = true;
+        this._pipDragging = true;
+        const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+        const left = Math.min(Math.max(8, ev.clientX - offsetX), maxLeft);
+        const top = Math.min(Math.max(8, ev.clientY - offsetY), maxTop);
+        this._pipDragStyle = `left:${Math.round(left)}px;top:${Math.round(top)}px;right:auto;bottom:auto;`;
+      };
+
+      const onUp = (ev) => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        if (moved) {
+          const midX = window.innerWidth / 2;
+          const midY = window.innerHeight / 2;
+          const horizontal = ev.clientX < midX ? 'left' : 'right';
+          const vertical = ev.clientY < midY ? 'top' : 'bottom';
+          this.pipCorner = `${vertical}-${horizontal}`;
+        }
+        this._pipDragging = false;
+        this._pipDragStyle = '';
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     },
 
     // ---- Timer ----

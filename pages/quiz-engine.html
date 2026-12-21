@@ -223,7 +223,7 @@
   </div>
 
   <!-- Playing -->
-  <div x-show="phase==='playing'" class="max-w-3xl mx-auto px-4 py-6">
+  <div x-show="phase==='playing'" class="max-w-3xl mx-auto px-4 py-6" :class="quiz?.require_camera == 1 ? 'pb-40 sm:pb-32' : ''">
     <template x-if="mode !== 'learn'">
     <div>
     <!-- Top Bar -->
@@ -537,19 +537,62 @@
   <!-- Floating Mini Webcam PIP Preview during Exam -->
   <div x-show="phase === 'playing' && quiz?.require_camera == 1"
        x-cloak
-       class="fixed bottom-4 right-4 z-40 bg-black/85 backdrop-blur-sm rounded-2xl p-1 shadow-2xl border-2 transition-all duration-300"
-       :class="showFaceWarning ? 'border-red-500 shadow-red-500/50 ring-2 ring-red-400 animate-pulse' : 'border-emerald-500/50'">
-    <div class="relative w-24 h-32 rounded-xl overflow-hidden bg-gray-900 flex items-center justify-center">
+       @pointerdown="startPipDrag($event)"
+       :style="_pipDragStyle"
+       class="fixed z-40 bg-black/85 backdrop-blur-sm rounded-2xl p-1 shadow-2xl border-2 select-none touch-none"
+       :class="[
+         pipPositionClass,
+         _pipDragging ? 'cursor-grabbing transition-none' : 'cursor-grab transition-all duration-300',
+         showFaceWarning ? 'border-red-500 shadow-red-500/50 ring-2 ring-red-400 animate-pulse' : 'border-emerald-500/50'
+       ]">
+    <div :class="pipMinimized ? 'w-px h-px opacity-0 absolute pointer-events-none overflow-hidden' : (pipIsLandscape ? 'relative w-32 h-24 sm:w-40 sm:h-28 rounded-xl overflow-hidden bg-gray-900 flex items-center justify-center' : 'relative w-24 h-32 rounded-xl overflow-hidden bg-gray-900 flex items-center justify-center')">
       <video id="proctorPipVideo"
              x-ref="proctorPipVideo"
              playsinline
              autoplay
              muted
-             class="w-full h-full object-contain transform scale-x-[-1]"></video>
-      <div class="absolute top-1 left-1 flex items-center gap-1 bg-black/70 px-1.5 py-0.5 rounded-full text-[9px] font-bold text-white pointer-events-none">
+             @loadedmetadata="syncPipAspect($event.target)"
+             class="w-full h-full object-cover transform scale-x-[-1]"></video>
+      <div x-show="!pipMinimized" class="absolute top-1 left-1 flex items-center gap-1 bg-black/70 px-1.5 py-0.5 rounded-full text-[9px] font-bold text-white pointer-events-none">
         <span class="w-1.5 h-1.5 rounded-full" :class="showFaceWarning ? 'bg-red-500 animate-ping' : 'bg-emerald-400'"></span>
         <span x-text="showFaceWarning ? 'PERIKSA' : (_lastServerVerified ? 'TERVERIFIKASI' : 'MEMERIKSA')"></span>
       </div>
+      <div x-show="!pipMinimized" @pointerdown.stop class="absolute bottom-1 right-1 flex items-center gap-1">
+        <button type="button"
+                @click="cyclePipCorner()"
+                title="Pindah sudut kamera"
+                aria-label="Pindah sudut kamera"
+                class="w-5 h-5 rounded-full bg-black/70 hover:bg-black text-white text-[10px] flex items-center justify-center transition-colors">
+          ⇄
+        </button>
+        <button type="button"
+                @click="pipMinimized = true"
+                title="Ciutkan tampilan kamera"
+                aria-label="Ciutkan tampilan kamera"
+                class="w-5 h-5 rounded-full bg-black/70 hover:bg-black text-white text-[10px] font-bold flex items-center justify-center transition-colors">
+          —
+        </button>
+      </div>
+    </div>
+    <div x-show="pipMinimized" class="flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold text-white">
+      <span class="w-2 h-2 rounded-full shrink-0" :class="showFaceWarning ? 'bg-red-500 animate-ping' : 'bg-emerald-400'"></span>
+      <span x-text="showFaceWarning ? 'PERIKSA' : (_lastServerVerified ? 'CAM OK' : 'MEMERIKSA')"></span>
+      <button type="button"
+              @pointerdown.stop
+              @click="cyclePipCorner()"
+              title="Pindah sudut kamera"
+              aria-label="Pindah sudut kamera"
+              class="ml-0.5 w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[10px] flex items-center justify-center transition-colors">
+        ⇄
+      </button>
+      <button type="button"
+              @pointerdown.stop
+              @click="pipMinimized = false"
+              title="Tampilkan pratinjau kamera"
+              aria-label="Tampilkan pratinjau kamera"
+              class="w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[10px] flex items-center justify-center transition-colors">
+        ▢
+      </button>
     </div>
   </div>
 

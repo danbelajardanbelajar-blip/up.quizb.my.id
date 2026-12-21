@@ -255,3 +255,31 @@ test('startFaceVerificationLoop respects configurable face_check_interval clampe
  h.q.startFaceVerificationLoop();
  assert.equal(h.timers.get(h.q.faceVerificationInterval).ms, 120000);
 });
+
+test('PiP camera view adapts aspect ratio, cycles corners, and resets drag state on stopCamera', () => {
+ const h = harness();
+ assert.equal(h.q.pipCorner, 'bottom-right');
+ assert.equal(h.q.pipPositionClass, 'bottom-4 right-4');
+ assert.equal(h.q.pipMinimized, false);
+
+ h.q.cyclePipCorner();
+ assert.equal(h.q.pipCorner, 'bottom-left');
+ assert.equal(h.q.pipPositionClass, 'bottom-4 left-4');
+ h.q.cyclePipCorner();
+ assert.equal(h.q.pipCorner, 'top-left');
+ h.q.cyclePipCorner();
+ assert.equal(h.q.pipCorner, 'top-right');
+ h.q.cyclePipCorner();
+ assert.equal(h.q.pipCorner, 'bottom-right');
+
+ h.q.syncPipAspect({ videoWidth: 480, videoHeight: 640 });
+ assert.equal(h.q.pipIsLandscape, false);
+ h.q.syncPipAspect({ videoWidth: 1280, videoHeight: 720 });
+ assert.equal(h.q.pipIsLandscape, true);
+
+ h.q._pipDragging = true;
+ h.q._pipDragStyle = 'left:10px;top:10px;';
+ h.q.stopCamera();
+ assert.equal(h.q._pipDragging, false);
+ assert.equal(h.q._pipDragStyle, '');
+});
