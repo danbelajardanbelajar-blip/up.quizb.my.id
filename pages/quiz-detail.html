@@ -196,6 +196,25 @@
             <p class="text-xs text-purple-600 dark:text-purple-400 font-medium mt-0.5">⏱ 20 detik</p>
           </button>
 
+          <!-- Learn -->
+          <button @click="if (quizDetail.quiz?.has_learn) selectedMode = 'learn'"
+                  x-effect="if (selectedMode === 'learn' && quizDetail.quiz && !quizDetail.quiz.has_learn) selectedMode = 'instant'"
+                  :disabled="!quizDetail.quiz?.has_learn"
+                  :aria-pressed="selectedMode === 'learn'"
+                  class="relative col-span-2 flex flex-col items-start gap-1.5 p-4 rounded-xl border-2 text-left transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  :class="selectedMode === 'learn'
+                    ? 'border-teal-400 bg-teal-50 dark:bg-teal-900/20'
+                    : 'border-gray-200 dark:border-gray-700 hover:border-teal-300 dark:hover:border-teal-700'">
+            <span x-show="selectedMode === 'learn'" class="absolute top-2 right-2 text-teal-500 text-sm">✔</span>
+            <span class="text-2xl">🎓</span>
+            <p class="text-sm font-bold text-gray-900 dark:text-white">Learn</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              <span x-show="quizDetail.quiz?.has_learn">Pelajari slide materi satu per satu, lalu jawab soal HOTS dari tiap slide dengan pembahasan langsung.</span>
+              <span x-show="!quizDetail.quiz?.has_learn">Materi slide belum tersedia untuk kuis ini.</span>
+            </p>
+            <p class="text-xs text-teal-600 dark:text-teal-400 font-medium mt-0.5">⏱ Tanpa batas waktu</p>
+          </button>
+
         </div>
       </div>
 

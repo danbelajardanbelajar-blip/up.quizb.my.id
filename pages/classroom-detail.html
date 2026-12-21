@@ -165,7 +165,7 @@
                           <span class="font-bold text-gray-800 dark:text-gray-100 text-sm sm:text-base leading-snug break-words" x-text="assign.title"></span>
                           <span class="badge text-xs px-2 py-0.5 rounded-full"
                                 :class="assign.mode === 'exam' ? 'badge-danger' : assign.mode === 'instant' ? 'badge-warning' : 'badge-primary'"
-                                x-text="{ bebas: 'Bebas', instant: 'Instan', end: 'Akhir', exam: 'Ujian' }[assign.mode] || assign.mode"></span>
+                                x-text="{ bebas: 'Bebas', instant: 'Instan', end: 'Akhir', exam: 'Ujian', learn: 'Learn' }[assign.mode] || assign.mode"></span>
                           <template x-if="assign.status === 'done'">
                             <span class="inline-flex items-center gap-1 text-xs">
                               <span class="w-4 h-4 flex items-center justify-center rounded-full bg-green-500 text-white flex-shrink-0">
@@ -662,7 +662,9 @@
               <option value="instant">Instan (langsung tahu benar/salah)</option>
               <option value="end">Akhir (lihat semua di akhir)</option>
               <option value="exam">Ujian (tidak bisa lihat jawaban)</option>
+              <option value="learn">Learn (baca slide materi lalu jawab soal)</option>
             </select>
+            <p x-show="classroom.assignForm.mode === 'learn'" class="mt-1 text-xs text-gray-500 dark:text-gray-400">Mode Learn hanya untuk kuis yang dibuat dari Studio Learn (punya materi slide).</p>
           </div>
           <div>
             <label class="form-label">Deadline (opsional)</label>

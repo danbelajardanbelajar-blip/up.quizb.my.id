@@ -63,7 +63,7 @@ function assignment_create(): void {
     if ($classId <= 0) jsonError('Pilih kelas');
     if (empty($quizIds)) jsonError('Pilih minimal satu paket soal');
     if (strlen($title) < 3) jsonError('Judul tugas minimal 3 karakter');
-    if (!in_array($mode, ['instant','end','exam','bebas'])) jsonError('Mode tidak valid');
+    if (!in_array($mode, ['instant','end','exam','bebas','learn'])) jsonError('Mode tidak valid');
 
     // Verifikasi kelas milik pengajar ini
     $class = DB::one("SELECT * FROM classes WHERE id = ?", [$classId]);
@@ -299,6 +299,7 @@ function assignment_update(): void {
     $body         = getJsonBody();
     $title        = sanitizeString($body['title'] ?? $assignment['title']);
     $mode         = sanitizeString($body['mode']  ?? $assignment['mode']);
+    if (!in_array($mode, ['instant','end','exam','bebas','learn'], true)) jsonError('Mode tidak valid');
     $deadline     = $body['deadline']    ?? $assignment['deadline'];
     $isActive     = isset($body['is_active']) ? (int)$body['is_active'] : (int)$assignment['is_active'];
     

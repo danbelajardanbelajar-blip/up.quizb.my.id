@@ -246,7 +246,7 @@ function activity_quiz_history(): void {
  * Semua percobaan publik pada satu mode tertentu.
  */
 function activity_mode_history(): void {
-    $allowed = ['exam', 'instant', 'end', 'challenge'];
+    $allowed = ['exam', 'instant', 'end', 'challenge', 'learn'];
     $mode    = sanitizeString($_GET['mode'] ?? '');
     if (!in_array($mode, $allowed, true)) jsonError('Mode tidak valid');
 

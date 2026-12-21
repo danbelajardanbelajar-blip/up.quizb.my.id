@@ -53,12 +53,14 @@ function QuizBApp() {
             children: (this.user.role === 'admin') ? [
                 { href: '/admin/stats', label: '📊 Statistik' },
               { href: '/admin/content', label: '📁 Konten' },
+              { href: '/admin/learn', label: '🎓 Learn' },
               { href: '/admin/users', label: '👥 Pengguna' },
               { href: '/admin/review', label: '🔍 Review Soal' },
               { href: '/admin/analysis', label: '📈 Analisis Soal' },
               { href: '/admin/activity-track', label: '🖱️ Klik & Page Track' }
             ] : [
-                { href: '/admin/content', label: '📁 Konten' }
+                { href: '/admin/content', label: '📁 Konten' },
+                { href: '/admin/learn', label: '🎓 Learn' }
               ]
           });
         }
@@ -1521,7 +1523,7 @@ function QuizBApp() {
       this.classroom.assignForm  = { 
         title: quiz ? 'Tugas: ' + quiz.title : '',
         quiz_ids: quiz ? [Number(quiz.id)] : [],
-        mode: 'bebas', 
+        mode: quiz?._learn ? 'learn' : 'bebas',
         deadline: '', 
         max_questions: '', 
         shuffle_questions: null, 
@@ -1700,6 +1702,7 @@ function QuizBApp() {
     // ---- Admin ----
     async loadAdminTab(tab) {
       this.admin.tab = tab;
+      if (tab === 'learn') return; // Studio Learn memuat datanya sendiri (LearnStudio)
       if (tab === 'content') {
         await Promise.all([this.loadContentStructure(), this.loadContentQuizzes()]);
         return;
@@ -3554,7 +3557,7 @@ function QuizBApp() {
             return 0;
           });
         }
-        const modeLabel = { exam: 'Ujian', instant: 'Instan', end: 'Akhir', challenge: 'Tantangan' };
+        const modeLabel = { exam: 'Ujian', instant: 'Instan', end: 'Akhir', challenge: 'Tantangan', learn: 'Learn' };
         const headers   = ['Quiz', 'Mode', 'Skor (%)', 'Benar', 'Waktu (dtk)', 'Selesai'];
         const csv = [
           headers.join(','),
@@ -4407,7 +4410,7 @@ function QuizBApp() {
               m.name,
               m.email,
               a.title,
-              { bebas: 'Bebas', instant: 'Instan', end: 'Akhir', exam: 'Ujian' }[a.mode] || a.mode,
+              { bebas: 'Bebas', instant: 'Instan', end: 'Akhir', exam: 'Ujian', learn: 'Learn' }[a.mode] || a.mode,
               a.deadline ? new Date(a.deadline).toLocaleString('id-ID') : '—',
               submitted ? s.score : '—',
               submitted && s.correct_count !== null ? s.correct_count : '—',
@@ -5080,7 +5083,7 @@ function globalTicker() {
     },
 
     formatModeLabel(mode) {
-      return { exam: 'Ujian', instant: 'Instan', end: 'Akhir', challenge: 'Tantangan' }[mode]
+      return { exam: 'Ujian', instant: 'Instan', end: 'Akhir', challenge: 'Tantangan', learn: 'Learn' }[mode]
         || (mode ? mode.charAt(0).toUpperCase() + mode.slice(1) : 'Bebas');
     },
 
@@ -5161,7 +5164,7 @@ function quizHistorySection() {
     },
 
     formatModeLabel(mode) {
-      return { exam: 'Ujian', instant: 'Instan', end: 'Akhir', challenge: 'Tantangan' }[mode]
+      return { exam: 'Ujian', instant: 'Instan', end: 'Akhir', challenge: 'Tantangan', learn: 'Learn' }[mode]
         || (mode ? mode.charAt(0).toUpperCase() + mode.slice(1) : 'Bebas');
     },
   };

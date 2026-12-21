@@ -97,7 +97,7 @@
             </span>
             <span class="text-xs text-gray-300 dark:text-gray-600">•</span>
             <!-- Mode — klik → public history by mode -->
-            <button @click.stop="openPublicHistory('mode', item.mode, {exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan'}[item.mode] || item.mode)"
+            <button @click.stop="openPublicHistory('mode', item.mode, {exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan',learn:'Learn'}[item.mode] || item.mode)"
                     class="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full transition-colors"
                     :class="{
                       'bg-blue-50 dark:bg-blue-900/20 text-blue-500 hover:bg-blue-100':         item.mode === 'exam',
@@ -106,8 +106,8 @@
                       'bg-red-50 dark:bg-red-900/20 text-red-500 hover:bg-red-100':             item.mode === 'challenge',
                       'bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200':           !['exam','instant','end','challenge'].includes(item.mode),
                     }">
-              <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️'}[item.mode] || '🎮'"></span>
-              <span x-text="{exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan'}[item.mode] || item.mode"></span>
+              <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️',learn:'📘'}[item.mode] || '🎮'"></span>
+              <span x-text="{exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan',learn:'Learn'}[item.mode] || item.mode"></span>
             </button>
           </div>
 

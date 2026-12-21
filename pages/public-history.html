@@ -68,7 +68,7 @@
                'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400': publicHistory.filterId === 'end',
                'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400':         publicHistory.filterId === 'challenge',
              }">
-          <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️'}[publicHistory.filterId] || '🎮'"></span>
+          <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️',learn:'📘'}[publicHistory.filterId] || '🎮'"></span>
           <span>Mode</span>
         </div>
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white"
@@ -179,7 +179,7 @@
 
             <!-- Mode -->
             <template x-if="publicHistory.filterType !== 'mode'">
-              <button @click.stop="openPublicHistory('mode', item.mode, {exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan'}[item.mode] || item.mode)"
+              <button @click.stop="openPublicHistory('mode', item.mode, {exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan',learn:'Learn'}[item.mode] || item.mode)"
                       class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full transition-colors"
                       :class="{
                         'bg-blue-50 dark:bg-blue-900/20 text-blue-500 hover:bg-blue-100':         item.mode === 'exam',
@@ -187,8 +187,8 @@
                         'bg-purple-50 dark:bg-purple-900/20 text-purple-500 hover:bg-purple-100': item.mode === 'end',
                         'bg-red-50 dark:bg-red-900/20 text-red-500 hover:bg-red-100':             item.mode === 'challenge',
                       }">
-                <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️'}[item.mode] || '🎮'"></span>
-                <span x-text="{exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan'}[item.mode] || item.mode"></span>
+                <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️',learn:'📘'}[item.mode] || '🎮'"></span>
+                <span x-text="{exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan',learn:'Learn'}[item.mode] || item.mode"></span>
               </button>
             </template>
             <template x-if="publicHistory.filterType === 'mode'">
@@ -199,8 +199,8 @@
                       'bg-purple-50 dark:bg-purple-900/20 text-purple-500':   item.mode === 'end',
                       'bg-red-50 dark:bg-red-900/20 text-red-500':            item.mode === 'challenge',
                     }">
-                <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️'}[item.mode] || '🎮'"></span>
-                <span x-text="{exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan'}[item.mode] || item.mode"></span>
+                <span x-text="{exam:'📝',instant:'⚡',end:'🎓',challenge:'⚔️',learn:'📘'}[item.mode] || '🎮'"></span>
+                <span x-text="{exam:'Ujian',instant:'Instan',end:'Akhir',challenge:'Tantangan',learn:'Learn'}[item.mode] || item.mode"></span>
               </span>
             </template>
 

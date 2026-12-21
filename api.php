@@ -150,6 +150,7 @@ $routes = [
     'message'     => __DIR__ . '/api/message.php',
     'activity'    => __DIR__ . '/api/activity.php',
     'proctoring'  => __DIR__ . '/api/proctoring.php',
+    'learn'       => __DIR__ . '/api/learn.php',
 ];
 
 if (!isset($routes[$ns])) {

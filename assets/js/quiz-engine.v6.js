@@ -1,6 +1,6 @@
 // ============================================
 // assets/js/quiz-engine.js — Alpine Component
-// v3.0: Mode support (exam | instant | end | challenge)
+// v3.0: Mode support (exam | instant | end | challenge | tournament | learn)
 // ============================================
 
 function QuizEngine() {
@@ -21,7 +21,11 @@ function QuizEngine() {
     error: null,
     assignment: null,     // data assignment jika dari tugas
     assignmentId: null,   // jika dimainkan dari tugas
-    mode: 'exam',         // exam | instant | end | challenge | tournament
+    mode: 'exam',         // exam | instant | end | challenge | tournament | learn
+    // Mode Learn: slide materi → soal dari slide itu (langkah berurutan)
+    learnSlides: [],      // [{ id, slide_no, title, body, images[], question_ids[] }]
+    learnStepIndex: 0,
+    learnPeek: false,     // tampilkan ulang slide saat menjawab soal
     challengeId: null,    // untuk mode challenge
     tournamentId: null,   // untuk mode tournament
     heartbeatInterval: null,
@@ -87,10 +91,74 @@ function QuizEngine() {
       return 'timer-danger';
     },
 
+    // ---- Mode Learn ----
+    get isLearn() { return this.mode === 'learn'; },
+    get learnTimed() { return this.isLearn && Number(this.assignment?.duration_minutes) > 0; },
+    get learnSteps() {
+      if (!this.isLearn) return [];
+      const steps = [];
+      const used = new Set();
+      const indexById = new Map(this.questions.map((q, i) => [Number(q.id), i]));
+      this.learnSlides.forEach((s, si) => {
+        steps.push({ type: 'slide', slideIndex: si });
+        (s.question_ids || []).forEach(qid => {
+          const qi = indexById.get(Number(qid));
+          if (qi === undefined || used.has(qi)) return;
+          used.add(qi);
+          steps.push({ type: 'question', qIndex: qi, slideIndex: si });
+        });
+      });
+      // Soal tanpa slide (mis. ditambahkan manual di Konten) tetap dikerjakan di akhir.
+      this.questions.forEach((q, qi) => { if (!used.has(qi)) steps.push({ type: 'question', qIndex: qi, slideIndex: null }); });
+      return steps;
+    },
+    get learnStep() { return this.learnSteps[this.learnStepIndex] || null; },
+    get learnSlide() {
+      const st = this.learnStep;
+      return st && st.slideIndex !== null && st.slideIndex !== undefined ? this.learnSlides[st.slideIndex] : null;
+    },
+    get learnIsLastStep() { return this.learnStepIndex >= this.learnSteps.length - 1; },
+    get learnCanAdvance() {
+      const st = this.learnStep;
+      if (!st) return false;
+      if (st.type === 'slide') return true;
+      const q = this.questions[st.qIndex];
+      return !!q && (q.id in this.answers);
+    },
+    learnGo(index) {
+      if (this.showFaceWarning) return;
+      const steps = this.learnSteps;
+      if (index < 0 || index >= steps.length) return;
+      this.learnStepIndex = index;
+      this.learnPeek = false;
+      if (steps[index].type === 'question') this.currentIndex = steps[index].qIndex;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    learnNext() { if (this.learnCanAdvance) this.learnGo(this.learnStepIndex + 1); },
+    learnPrev() { this.learnGo(this.learnStepIndex - 1); },
+    learnFeedback(q) {
+      if (!q || !(q.id in this.answers)) return null;
+      if (!q.correct_option_id) return { known: false };
+      return { known: true, correct: Number(this.answers[q.id]) === Number(q.correct_option_id) };
+    },
+    learnOptionClass(q, opt) {
+      const chosen = q && this.answers[q.id] === opt.id;
+      if (!q || !(q.id in this.answers)) return '';
+      if (!q.correct_option_id) return chosen ? 'selected' : 'opacity-60';
+      if (Number(opt.id) === Number(q.correct_option_id)) return 'correct';
+      return chosen ? 'incorrect' : 'opacity-60';
+    },
+    learnSlideQuestionCount(slide) {
+      if (!slide) return 0;
+      const ids = new Set(this.questions.map(q => Number(q.id)));
+      return (slide.question_ids || []).filter(id => ids.has(Number(id))).length;
+    },
+    learnImageUrl(p) { return '/' + String(p || '').replace(/^\/+/, ''); },
+
     // Mode helpers
     get isReviewMode() { return this.mode === 'instant' || this.mode === 'end' || this.mode === 'challenge' || this.mode === 'tournament'; },
     get modeLabel() {
-      return { exam: '🎯 Mode Ujian', instant: '⚡ Instant Review', end: '📖 End Review', challenge: '⚔️ Tantangan', tournament: '🏆 Turnamen' }[this.mode] || '';
+      return { exam: '🎯 Mode Ujian', instant: '⚡ Instant Review', end: '📖 End Review', challenge: '⚔️ Tantangan', tournament: '🏆 Turnamen', learn: '🎓 Learn' }[this.mode] || '';
     },
     get modeBadgeClass() {
       return {
@@ -99,6 +167,7 @@ function QuizEngine() {
         end:        'bg-green-100  text-green-700  dark:bg-green-900/40  dark:text-green-300',
         challenge:  'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
         tournament: 'bg-amber-100  text-amber-800  dark:bg-amber-900/40  dark:text-amber-300',
+        learn:      'bg-teal-100   text-teal-700   dark:bg-teal-900/40   dark:text-teal-300',
       }[this.mode] || '';
     },
 
@@ -154,6 +223,9 @@ function QuizEngine() {
         this._cameraQuestionsPending=data.camera_verification_required===true;
         this.quiz      = data.quiz;
         this.questions = data.questions || [];
+        this.learnSlides = Array.isArray(data.learn_slides) ? data.learn_slides : [];
+        this.learnStepIndex = 0;
+        this.learnPeek = false;
         // Initialize participants array (will be populated by challenge.sync or tournament.sync)
         if ((this.mode === 'challenge' && this.challengeId) || (this.mode === 'tournament' && this.tournamentId)) {
           this.participants = [];
@@ -290,6 +362,7 @@ function QuizEngine() {
               if (generation!==this._cameraGeneration) return;
               if (data.camera_verification_required || !Array.isArray(data.questions) || !data.questions.length) throw Error('Soal belum dapat dibuka. Coba sambungkan kamera kembali.');
               this.questions=data.questions;this._cameraQuestionsPending=false;
+              if (Array.isArray(data.learn_slides)) this.learnSlides=data.learn_slides;
             }
             this.showFaceWarning=false;this.faceWarningType='';
             this.startActualQuiz();
@@ -314,7 +387,11 @@ function QuizEngine() {
       const resuming = !!this.startTimeMs;
       if (!resuming) this.startTimeMs = Date.now();
       this.startBgMusic();           // 🔊 musik latar mulai
-      if (this.isReviewMode) {
+      if (this.isLearn) {
+        // Learn: tanpa batas waktu, kecuali tugas menetapkan durasi.
+        if (this.learnTimed) this.startTimer();
+        if (!resuming) this.learnGo(0);
+      } else if (this.isReviewMode) {
         this.startQuestionTimer(resuming);
       } else {
         this.startTimer();
@@ -874,6 +951,12 @@ function QuizEngine() {
     selectOption(questionId, optionId) {
       if (this.phase !== 'playing') return;
       if (this.showFaceWarning) return; // Kunci interaksi saat layar dibekukan (wajah tidak terdeteksi)
+      // Learn: jawaban dikunci setelah dipilih agar pembahasan langsung bermakna.
+      if (this.isLearn) {
+        if (questionId in this.answers) return;
+        this.answers[questionId] = optionId;
+        return;
+      }
       this.answers[questionId] = optionId;
       
       // Hitung skor sementara (khusus challenge)

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/proctoring.php';
 require_once __DIR__ . '/../includes/user_activity.php';
+require_once __DIR__ . '/../includes/learn.php';
 // ============================================
 // api/quiz.php — Quiz Endpoints
 // ============================================
@@ -161,6 +162,7 @@ function quiz_get(): void {
         );
     }
 
+    $quiz['has_learn'] = learnQuizHasMaterial((int)$quiz['id']);
     jsonSuccess($quiz);
 }
 
@@ -317,6 +319,12 @@ function quiz_questions(): void {
         mt_srand();
     }
 
+    // Mode Learn: tampilkan semua soal berurutan per slide materi (tanpa acak urutan soal).
+    if ($mode === 'learn') {
+        $limit = 0;
+        $shuffleQuestions = false;
+    }
+
     // ---- Ambil semua soal ----
     // Jika ada assignment dengan multiple packages, ambil dari semua packages
     $allQuestions = [];
@@ -385,6 +393,18 @@ function quiz_questions(): void {
         usort($allQuestions, fn($a, $b) => (int)$a['order_num'] - (int)$b['order_num']);
     }
 
+    // Mode Learn: sertakan slide materi dan urutkan soal mengikuti slide.
+    $learnSlides = null;
+    if ($mode === 'learn') {
+        $learnQuizIds = isset($quizPackages) && !empty($quizPackages) ? array_column($quizPackages, 'quiz_id') : [$quizId];
+        $learnSlides = learnPlayerSlides($learnQuizIds);
+        if (!$learnSlides) jsonError('Kuis ini belum memiliki materi Learn', 404);
+        $allQuestions = learnOrderQuestions($allQuestions, $learnSlides);
+        $presentIds = array_flip(array_map(fn($q) => (int)$q['id'], $allQuestions));
+        foreach ($learnSlides as &$ls) $ls['question_ids'] = array_values(array_filter($ls['question_ids'], fn($id) => isset($presentIds[$id])));
+        unset($ls);
+    }
+
     // ---- Muat opsi untuk setiap soal ----
     $labels = ['A','B','C','D','E','F'];
     foreach ($allQuestions as &$q) {
@@ -412,7 +432,11 @@ function quiz_questions(): void {
         // correct_option_id HANYA dimuat jika siswa secara eksplisit memilih mode latihan interaktif mandiri (instant / end)
         // atau mode duel real-time (challenge / tournament) di luar konteks tugas kelas resmi (assignment).
         $isSecureExam = ($assignmentId > 0) || ($mode === 'exam');
-        if (!$isSecureExam && in_array($mode, ['instant', 'end', 'challenge', 'tournament'], true)) {
+        if (!$isSecureExam && $mode === 'learn') {
+            $explanation = DB::one('SELECT explanation FROM questions WHERE id = ?', [$q['id']]);
+            $q['explanation'] = $explanation['explanation'] ?? null;
+        }
+        if (!$isSecureExam && in_array($mode, ['instant', 'end', 'challenge', 'tournament', 'learn'], true)) {
             $correctOpt = DB::one(
                 'SELECT id FROM options WHERE question_id = ? AND is_correct = 1 LIMIT 1',
                 [$q['id']]
@@ -422,7 +446,9 @@ function quiz_questions(): void {
     }
     unset($q);
 
-    jsonSuccess(['quiz' => $quiz, 'questions' => $allQuestions]);
+    $payload = ['quiz' => $quiz, 'questions' => $allQuestions];
+    if ($learnSlides !== null) $payload['learn_slides'] = $learnSlides;
+    jsonSuccess($payload);
 }
 
 function quiz_featured(): void {

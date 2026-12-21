@@ -56,7 +56,7 @@ function attempt_submit(): void {
         }
 
         $mode = sanitizeString($body['mode'] ?? 'exam');
-        if (!in_array($mode, ['exam', 'instant', 'end', 'challenge'], true)) {
+        if (!in_array($mode, ['exam', 'instant', 'end', 'challenge', 'learn'], true)) {
             $mode = 'exam';
         }
 

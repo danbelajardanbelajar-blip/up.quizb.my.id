@@ -1,0 +1,446 @@
+<!-- STUDIO MODE LEARN (pengajar & admin) — logika: assets/js/learn-studio.v1.js -->
+<div x-data="LearnStudio()"
+     x-init="$watch('currentRoute', r => { if (r === '/admin/learn') open(); }); if (currentRoute === '/admin/learn') open();">
+
+  <!-- ===================== DAFTAR MATERI ===================== -->
+  <section x-show="view === 'list'" aria-labelledby="learn-list-heading">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+      <div>
+        <h2 id="learn-list-heading" class="text-xl font-semibold text-gray-900 dark:text-white">🎓 Studio Learn</h2>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300 max-w-2xl">Impor PowerPoint atau tulis materi manual, pilih slide yang ditampilkan, lalu biarkan AI menyusun soal HOTS pilihan ganda A–E per slide untuk Anda review sebelum diterbitkan.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" @click="openManual()" class="btn-secondary text-sm min-h-11">✍️ Buat manual</button>
+        <button type="button" @click="openImport()" class="btn-primary text-sm min-h-11">📥 Impor PPTX</button>
+      </div>
+    </div>
+
+    <p x-show="!status.ai_configured && !loading" role="alert" class="mb-4 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-3 text-sm text-amber-800 dark:text-amber-300">
+      Gemini API belum dikonfigurasi di server. Materi tetap bisa disusun dan soal dapat ditulis manual, tetapi pembuatan soal otomatis belum tersedia.
+    </p>
+
+    <p x-show="loading" role="status" class="py-8 text-sm text-gray-600 dark:text-gray-300">Memuat materi…</p>
+    <div x-show="!loading && error" class="py-6">
+      <p role="alert" class="text-sm text-red-700 dark:text-red-300" x-text="error"></p>
+      <button type="button" @click="loadMaterials()" class="btn-secondary text-sm mt-2">Coba lagi</button>
+    </div>
+
+    <div x-show="!loading && !error && !materials.length" class="card p-8 text-center">
+      <div class="text-5xl mb-3">📚</div>
+      <p class="font-semibold text-gray-900 dark:text-white">Belum ada materi Learn</p>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">Mulai dengan mengimpor berkas .pptx atau menulis slide sendiri.</p>
+      <div class="flex flex-wrap justify-center gap-2 mt-4">
+        <button type="button" @click="openImport()" class="btn-primary text-sm">📥 Impor PPTX</button>
+        <button type="button" @click="openManual()" class="btn-secondary text-sm">✍️ Buat manual</button>
+      </div>
+    </div>
+
+    <ul x-show="!loading && materials.length" class="grid sm:grid-cols-2 gap-3">
+      <template x-for="m in materials" :key="m.id">
+        <li class="card p-4 flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <button type="button" @click="openMaterial(m.id)" class="text-left font-semibold text-primary-700 dark:text-primary-300 hover:underline break-words min-h-11" x-text="m.title"></button>
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold"
+                  :class="m.status === 'published' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'"
+                  x-text="m.status === 'published' ? 'Terbit' : 'Draf'"></span>
+          </div>
+          <p class="text-xs text-gray-600 dark:text-gray-300"
+             x-text="[m.category_name, m.selected_count + '/' + m.slide_count + ' slide dipilih', m.approved_count + ' soal disetujui', Number(m.pending_count) ? m.pending_count + ' menunggu review' : null, user?.role === 'admin' ? m.owner_name : null].filter(Boolean).join(' · ')"></p>
+          <p x-show="m.source_name" class="text-xs text-gray-500 dark:text-gray-400 break-all" x-text="'📄 ' + m.source_name"></p>
+          <div class="flex flex-wrap gap-1 text-sm mt-auto">
+            <button type="button" @click="openMaterial(m.id)" class="min-h-10 px-2 hover:underline">Buka</button>
+            <button type="button" x-show="m.quiz_id" @click="navigate('/quiz/' + m.quiz_id)" class="min-h-10 px-2 hover:underline">Lihat kuis</button>
+            <button type="button" @click="deleteMaterial(m)" class="min-h-10 px-2 text-red-700 dark:text-red-300 hover:underline">Hapus</button>
+          </div>
+        </li>
+      </template>
+    </ul>
+  </section>
+
+  <!-- ===================== EDITOR MATERI ===================== -->
+  <template x-if="view === 'editor' && material">
+  <section aria-label="Editor materi Learn">
+    <button type="button" @click="backToList()" class="btn-secondary text-sm mb-3">← Daftar materi</button>
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+      <div class="min-w-0 flex-1">
+        <label for="learn-title" class="text-xs font-medium text-gray-500 dark:text-gray-400">Judul materi</label>
+        <input id="learn-title" type="text" x-model="material.title" @input="markDirty()" maxlength="200"
+               class="form-input w-full text-lg font-semibold" />
+      </div>
+      <div class="w-full sm:w-60">
+        <label for="learn-category" class="text-xs font-medium text-gray-500 dark:text-gray-400">Kategori</label>
+        <select id="learn-category" x-model="material.category_id" @change="markDirty(); publishForm.category_id = material.category_id" class="form-input w-full">
+          <option value="">— Pilih kategori —</option>
+          <template x-for="c in categories" :key="c.id"><option :value="c.id" x-text="c.name" :selected="Number(c.id) === Number(material?.category_id)"></option></template>
+        </select>
+      </div>
+    </div>
+
+    <!-- Langkah -->
+    <nav aria-label="Langkah pembuatan" class="grid grid-cols-3 gap-2 mb-5">
+      <template x-for="(st, i) in [{k:'slides',t:'Pilih slide'},{k:'review',t:'Buat & review soal'},{k:'publish',t:'Terbitkan'}]" :key="st.k">
+        <button type="button" @click="goStep(st.k)" :aria-current="step === st.k ? 'step' : null"
+                class="min-h-11 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold border transition-colors"
+                :class="step === st.k ? 'bg-primary-600 text-white border-primary-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'">
+          <span x-text="(i + 1) + '. ' + st.t"></span>
+        </button>
+      </template>
+    </nav>
+
+    <!-- ========== LANGKAH 1: SLIDE ========== -->
+    <div x-show="step === 'slides'">
+      <div class="flex flex-wrap items-center gap-2 mb-3 text-sm">
+        <span class="font-medium text-gray-700 dark:text-gray-300" x-text="selectedSlides.length + ' dari ' + (material?.slides?.length || 0) + ' slide ditampilkan · rencana ' + totalPlanned + ' soal'"></span>
+        <span class="flex-1"></span>
+        <button type="button" @click="setAllSelected(true)" class="btn-secondary text-xs min-h-10">Pilih semua</button>
+        <button type="button" @click="setAllSelected(false)" class="btn-secondary text-xs min-h-10">Kosongkan</button>
+        <label class="flex items-center gap-1 text-xs">Soal/slide untuk semua:
+          <select @change="setCountAll($event.target.value); $event.target.value = ''" class="form-input py-1 text-xs w-16">
+            <option value="">–</option>
+            <template x-for="n in Number(status.max_per_slide || 10)" :key="n"><option :value="n" x-text="n"></option></template>
+          </select>
+        </label>
+      </div>
+
+      <ol class="space-y-3">
+        <template x-for="(s, i) in material?.slides || []" :key="s.id">
+          <li class="card p-3 sm:p-4 transition-opacity" :class="Number(s.is_selected) === 1 ? '' : 'opacity-60'">
+            <div class="flex flex-wrap items-start gap-3">
+              <label class="flex items-center gap-2 min-h-11 cursor-pointer select-none">
+                <input type="checkbox" :checked="Number(s.is_selected) === 1" @change="toggleSlide(s)" class="w-5 h-5 accent-primary-600" :aria-label="'Tampilkan slide ' + (i + 1)">
+                <span class="w-9 h-9 rounded-lg bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 flex items-center justify-center text-sm font-bold" x-text="i + 1"></span>
+              </label>
+              <div class="flex-1 min-w-0">
+                <template x-if="editingSlideId !== s.id">
+                  <div>
+                    <p class="font-semibold text-gray-900 dark:text-white break-words" x-text="s.title || '(tanpa judul)'"></p>
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line break-words line-clamp-6" x-text="slidePreview(s) || '(tidak ada teks)'"></p>
+                  </div>
+                </template>
+                <template x-if="editingSlideId === s.id">
+                  <div class="space-y-2">
+                    <input type="text" x-model="s.title" @input="markDirty()" placeholder="Judul slide" maxlength="250" class="form-input w-full font-semibold">
+                    <textarea x-model="s.body" @input="markDirty()" rows="7" placeholder="Isi materi slide (poin, penjelasan, data)…" class="form-input w-full text-sm"></textarea>
+                    <button type="button" @click="editingSlideId = null" class="btn-secondary text-xs">Selesai edit</button>
+                  </div>
+                </template>
+                <div x-show="s.images?.length" class="mt-2 flex flex-wrap gap-2">
+                  <template x-for="img in s.images" :key="img">
+                    <img :src="imageUrl(img)" alt="Gambar pada slide" loading="lazy" class="h-20 max-w-[9rem] object-contain rounded border border-gray-200 dark:border-gray-700 bg-white">
+                  </template>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-2">
+                <label class="flex items-center gap-1 text-xs font-medium text-gray-600 dark:text-gray-300" x-show="Number(s.is_selected) === 1">
+                  Jumlah soal
+                  <input type="number" min="1" :max="status.max_per_slide || 10" :value="s.question_count" @change="setCount(s, $event.target.value)" class="form-input w-16 py-1 text-sm text-center">
+                </label>
+                <div class="flex flex-wrap justify-end gap-1 text-xs">
+                  <button type="button" @click="moveSlide(i, -1)" :disabled="i === 0" class="min-h-9 px-2 rounded border border-gray-200 dark:border-gray-700 disabled:opacity-40" aria-label="Naikkan slide">↑</button>
+                  <button type="button" @click="moveSlide(i, 1)" :disabled="i === material.slides.length - 1" class="min-h-9 px-2 rounded border border-gray-200 dark:border-gray-700 disabled:opacity-40" aria-label="Turunkan slide">↓</button>
+                  <button type="button" @click="editingSlideId = (editingSlideId === s.id ? null : s.id)" class="min-h-9 px-2 rounded border border-gray-200 dark:border-gray-700">✏️ Edit</button>
+                  <button type="button" @click="removeSlide(s)" class="min-h-9 px-2 rounded border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300">Hapus</button>
+                </div>
+              </div>
+            </div>
+          </li>
+        </template>
+      </ol>
+
+      <div class="flex flex-wrap items-center gap-2 mt-4">
+        <button type="button" @click="addSlide()" class="btn-secondary text-sm">+ Slide manual</button>
+        <span class="flex-1"></span>
+        <span x-show="dirty" class="text-xs text-amber-600 dark:text-amber-400">Ada perubahan yang belum disimpan</span>
+        <button type="button" @click="saveSlides()" :disabled="saving" class="btn-secondary text-sm" x-text="saving ? 'Menyimpan…' : '💾 Simpan'"></button>
+        <button type="button" @click="goStep('review')" :disabled="saving" class="btn-primary text-sm">Lanjut: buat soal →</button>
+      </div>
+    </div>
+
+    <!-- ========== LANGKAH 2: GENERATE & REVIEW ========== -->
+    <div x-show="step === 'review'">
+      <div class="card p-3 sm:p-4 mb-4 flex flex-wrap items-center gap-3">
+        <div class="flex-1 min-w-[12rem] text-sm">
+          <p class="font-semibold text-gray-900 dark:text-white">Soal HOTS · pilihan ganda A–E</p>
+          <p class="text-gray-600 dark:text-gray-300"
+             x-text="countDrafts('approved') + ' disetujui · ' + countDrafts('pending') + ' menunggu review · ' + countDrafts('rejected') + ' ditolak'"></p>
+          <p x-show="status.model" class="text-xs text-gray-500 dark:text-gray-400" x-text="'Model AI: ' + status.model"></p>
+        </div>
+        <button type="button" @click="generateAll(true)" :disabled="gen.running || !status.ai_configured" class="btn-primary text-sm disabled:opacity-50">✨ Generate slide yang belum punya soal</button>
+        <button type="button" @click="approveAllPending()" :disabled="!countDrafts('pending')" class="btn-secondary text-sm disabled:opacity-50">✓ Setujui semua usulan</button>
+      </div>
+
+      <div x-show="gen.running" role="status" class="mb-4 rounded-lg border border-primary-200 dark:border-primary-800 bg-primary-50 dark:bg-primary-900/20 p-3 text-sm">
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 border-2 border-primary-200 border-t-primary-600 rounded-full animate-spin"></span>
+          <span x-text="'Membuat soal slide ' + gen.current + ' (' + gen.done + '/' + gen.total + ')…'"></span>
+          <span class="flex-1"></span>
+          <button type="button" @click="gen.cancel = true" class="btn-secondary text-xs">Hentikan</button>
+        </div>
+        <div class="h-2 mt-2 bg-white dark:bg-gray-800 rounded-full overflow-hidden"><div class="h-full bg-primary-500 transition-all" :style="'width:' + Math.round(gen.done / Math.max(1, gen.total) * 100) + '%'"></div></div>
+      </div>
+      <div x-show="!gen.running && gen.errors.length" role="alert" class="mb-4 rounded-lg border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300">
+        <p class="font-semibold">Sebagian slide gagal dibuatkan soal:</p>
+        <ul class="list-disc ml-5"><template x-for="er in gen.errors" :key="er"><li x-text="er"></li></template></ul>
+      </div>
+
+      <div class="space-y-4">
+        <template x-for="s in selectedSlides" :key="s.id">
+          <section class="card p-3 sm:p-4" :aria-label="'Slide ' + s.slide_no">
+            <div class="flex flex-wrap items-start gap-3">
+              <span class="w-9 h-9 rounded-lg bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 flex items-center justify-center text-sm font-bold" x-text="s.slide_no"></span>
+              <div class="flex-1 min-w-0">
+                <p class="font-semibold text-gray-900 dark:text-white break-words" x-text="s.title || '(tanpa judul)'"></p>
+                <details class="text-sm text-gray-600 dark:text-gray-300">
+                  <summary class="cursor-pointer text-xs text-primary-700 dark:text-primary-300">Lihat isi slide</summary>
+                  <p class="mt-1 whitespace-pre-line break-words" x-text="s.body || '(tidak ada teks)'"></p>
+                  <div x-show="s.images?.length" class="mt-2 flex flex-wrap gap-2">
+                    <template x-for="img in s.images" :key="img"><img :src="imageUrl(img)" alt="Gambar pada slide" loading="lazy" class="h-24 max-w-[12rem] object-contain rounded border border-gray-200 dark:border-gray-700 bg-white"></template>
+                  </div>
+                </details>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="flex items-center gap-1 text-xs">Jumlah
+                  <input type="number" min="1" :max="status.max_per_slide || 10" :value="s.question_count" @change="setCount(s, $event.target.value)" class="form-input w-14 py-1 text-sm text-center">
+                </label>
+                <button type="button" @click="generateSlide(s)" :disabled="gen.running || generatingSlideId !== null || !status.ai_configured" class="btn-primary text-xs disabled:opacity-50">
+                  <span x-show="generatingSlideId === s.id" class="inline-block w-3 h-3 mr-1 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                  <span x-text="(s.drafts || []).length ? '↻ Buat ulang' : '✨ Generate'"></span>
+                </button>
+                <button type="button" x-show="countDrafts('pending', s)" @click="approveSlide(s)" class="btn-secondary text-xs">✓ Setujui slide ini</button>
+                <button type="button" @click="startDraftEdit(s)" class="btn-secondary text-xs">+ Soal manual</button>
+              </div>
+            </div>
+
+            <p x-show="!(s.drafts || []).length && generatingSlideId !== s.id" class="mt-3 text-sm text-gray-500 dark:text-gray-400">Belum ada soal. Klik Generate untuk membuat <span x-text="s.question_count"></span> soal HOTS.</p>
+
+            <!-- Form tambah soal manual -->
+            <template x-if="draftEdit && draftEdit.slide_id === s.id && !draftEdit.id">
+              <div class="mt-3 rounded-lg border border-primary-200 dark:border-primary-800 p-3" x-init="$nextTick(() => $el.querySelector('textarea')?.focus())">
+                <p class="text-sm font-semibold mb-2">Soal manual baru</p>
+                <textarea x-model="draftEdit.question_text" rows="3" placeholder="Stimulus dan pertanyaan HOTS…" class="form-input w-full text-sm"></textarea>
+                <template x-for="(o, oi) in draftEdit.options" :key="oi">
+                  <label class="flex items-center gap-2 mt-2">
+                    <input type="radio" name="learn-new-correct" :value="oi" :checked="Number(draftEdit.correct_index) === oi" @change="draftEdit.correct_index = oi" class="accent-green-600" :aria-label="'Kunci jawaban ' + letter(oi)">
+                    <span class="w-6 font-bold text-sm" x-text="letter(oi)"></span>
+                    <input type="text" x-model="draftEdit.options[oi]" maxlength="500" class="form-input flex-1 text-sm" :placeholder="'Pilihan ' + letter(oi)">
+                  </label>
+                </template>
+                <textarea x-model="draftEdit.explanation" rows="2" placeholder="Pembahasan (mengapa kunci benar)…" class="form-input w-full text-sm mt-2"></textarea>
+                <p x-show="draftEdit.error" role="alert" class="text-sm text-red-700 dark:text-red-300 mt-1" x-text="draftEdit.error"></p>
+                <div class="flex gap-2 mt-2">
+                  <button type="button" @click="saveDraftEdit(true)" :disabled="draftEdit.saving" class="btn-primary text-xs">Simpan &amp; setujui</button>
+                  <button type="button" @click="draftEdit = null" class="btn-secondary text-xs">Batal</button>
+                </div>
+              </div>
+            </template>
+
+            <ol class="mt-3 space-y-3">
+              <template x-for="(d, di) in s.drafts || []" :key="d.id">
+                <li class="rounded-lg border p-3"
+                    :class="{ 'border-green-300 dark:border-green-800 bg-green-50/40 dark:bg-green-900/10': d.status === 'approved', 'border-gray-200 dark:border-gray-700': d.status === 'pending', 'border-red-200 dark:border-red-900 opacity-60': d.status === 'rejected' }">
+                  <!-- Tampilan baca -->
+                  <template x-if="!(draftEdit && draftEdit.id === d.id)">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
+                        <span class="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 font-medium" x-text="'Soal ' + (di + 1)"></span>
+                        <span x-show="d.bloom_level" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 font-semibold" x-text="'HOTS ' + d.bloom_level"></span>
+                        <span class="px-2 py-0.5 rounded-full font-semibold"
+                              :class="{ 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300': d.status === 'approved', 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300': d.status === 'pending', 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300': d.status === 'rejected' }"
+                              x-text="{ approved: 'Disetujui', pending: 'Menunggu review', rejected: 'Ditolak' }[d.status]"></span>
+                        <span x-show="d.question_id" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">Terbit</span>
+                      </div>
+                      <p class="text-sm font-medium text-gray-900 dark:text-white whitespace-pre-line break-words" x-text="d.question_text"></p>
+                      <ul class="mt-2 space-y-1">
+                        <template x-for="(o, oi) in d.options" :key="oi">
+                          <li class="flex items-start gap-2 text-sm rounded px-2 py-1"
+                              :class="oi === d.correct_index ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 font-medium' : 'text-gray-700 dark:text-gray-300'">
+                            <span class="font-bold w-5" x-text="letter(oi) + '.'"></span><span class="flex-1 break-words" x-text="o"></span>
+                            <span x-show="oi === d.correct_index" aria-label="Kunci jawaban">✓</span>
+                          </li>
+                        </template>
+                      </ul>
+                      <p x-show="d.explanation" class="mt-2 text-xs italic text-gray-600 dark:text-gray-400 whitespace-pre-line" x-text="'💡 ' + d.explanation"></p>
+                      <div class="flex flex-wrap justify-end gap-1 mt-2 text-xs">
+                        <button type="button" x-show="d.status !== 'approved'" @click="setDraftStatus([d.id], 'approved')" class="min-h-9 px-3 rounded-lg bg-green-600 text-white hover:bg-green-700">✓ Setujui</button>
+                        <button type="button" x-show="d.status !== 'rejected'" @click="setDraftStatus([d.id], 'rejected')" class="min-h-9 px-3 rounded-lg border border-gray-200 dark:border-gray-700">✕ Tolak</button>
+                        <button type="button" x-show="d.status === 'rejected'" @click="setDraftStatus([d.id], 'pending')" class="min-h-9 px-3 rounded-lg border border-gray-200 dark:border-gray-700">↺ Pulihkan</button>
+                        <button type="button" @click="startDraftEdit(s, d)" class="min-h-9 px-3 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30">✏️ Edit</button>
+                        <button type="button" @click="deleteDraft(s, d)" class="min-h-9 px-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30">🗑️ Hapus</button>
+                      </div>
+                    </div>
+                  </template>
+                  <!-- Tampilan edit -->
+                  <template x-if="draftEdit && draftEdit.id === d.id">
+                    <div>
+                      <textarea x-model="draftEdit.question_text" rows="4" class="form-input w-full text-sm" aria-label="Teks soal"></textarea>
+                      <template x-for="(o, oi) in draftEdit.options" :key="oi">
+                        <label class="flex items-center gap-2 mt-2">
+                          <input type="radio" :name="'learn-correct-' + d.id" :value="oi" :checked="Number(draftEdit.correct_index) === oi" @change="draftEdit.correct_index = oi" class="accent-green-600" :aria-label="'Kunci jawaban ' + letter(oi)">
+                          <span class="w-6 font-bold text-sm" x-text="letter(oi)"></span>
+                          <input type="text" x-model="draftEdit.options[oi]" maxlength="500" class="form-input flex-1 text-sm">
+                        </label>
+                      </template>
+                      <textarea x-model="draftEdit.explanation" rows="3" placeholder="Pembahasan" class="form-input w-full text-sm mt-2" aria-label="Pembahasan"></textarea>
+                      <p class="text-xs text-gray-500 mt-1">Pilih tombol bulat di kiri untuk menandai kunci jawaban.</p>
+                      <p x-show="draftEdit.error" role="alert" class="text-sm text-red-700 dark:text-red-300 mt-1" x-text="draftEdit.error"></p>
+                      <div class="flex flex-wrap gap-2 mt-2">
+                        <button type="button" @click="saveDraftEdit(true)" :disabled="draftEdit.saving" class="btn-primary text-xs">Simpan &amp; setujui</button>
+                        <button type="button" @click="saveDraftEdit(false)" :disabled="draftEdit.saving" class="btn-secondary text-xs">Simpan</button>
+                        <button type="button" @click="draftEdit = null" class="btn-secondary text-xs">Batal</button>
+                      </div>
+                    </div>
+                  </template>
+                </li>
+              </template>
+            </ol>
+          </section>
+        </template>
+      </div>
+
+      <div class="flex flex-wrap justify-between gap-2 mt-5">
+        <button type="button" @click="goStep('slides')" class="btn-secondary text-sm">← Pilih slide</button>
+        <button type="button" @click="goStep('publish')" :disabled="!countDrafts('approved')" class="btn-primary text-sm disabled:opacity-50">Lanjut: terbitkan →</button>
+      </div>
+    </div>
+
+    <!-- ========== LANGKAH 3: PUBLISH ========== -->
+    <div x-show="step === 'publish'">
+      <div class="card p-4 sm:p-6 max-w-2xl">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">Terbitkan sebagai kuis</h3>
+        <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Soal yang disetujui menjadi kuis biasa yang juga dapat dimainkan dalam mode <strong>🎓 Learn</strong>: siswa membaca tiap slide lalu menjawab soal dari slide tersebut.</p>
+        <div class="grid sm:grid-cols-3 gap-3 mb-4 text-center">
+          <div class="rounded-xl bg-gray-50 dark:bg-gray-800 p-3"><p class="text-2xl font-bold" x-text="selectedSlides.length"></p><p class="text-xs text-gray-500">slide ditampilkan</p></div>
+          <div class="rounded-xl bg-green-50 dark:bg-green-900/20 p-3"><p class="text-2xl font-bold text-green-700 dark:text-green-300" x-text="countDrafts('approved')"></p><p class="text-xs text-gray-500">soal disetujui</p></div>
+          <div class="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3"><p class="text-2xl font-bold text-amber-700 dark:text-amber-300" x-text="countDrafts('pending')"></p><p class="text-xs text-gray-500">belum direview</p></div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label for="learn-pub-title" class="form-label">Judul kuis</label>
+            <input id="learn-pub-title" type="text" x-model="publishForm.title" maxlength="200" class="form-input w-full">
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label for="learn-pub-cat" class="form-label">Kategori</label>
+              <select id="learn-pub-cat" x-model="publishForm.category_id" class="form-input w-full">
+                <option value="">— Pilih kategori —</option>
+                <template x-for="c in categories" :key="c.id"><option :value="c.id" x-text="c.name" :selected="Number(c.id) === Number(publishForm.category_id)"></option></template>
+              </select>
+            </div>
+            <div>
+              <label for="learn-pub-diff" class="form-label">Tingkat kesulitan</label>
+              <select id="learn-pub-diff" x-model="publishForm.difficulty" class="form-input w-full">
+                <option value="easy">Mudah</option>
+                <option value="medium">Sedang</option>
+                <option value="hard">Sulit (HOTS)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <p x-show="material?.quiz_id" class="mt-3 text-xs text-gray-500 dark:text-gray-400">Materi ini sudah pernah diterbitkan. Menerbitkan ulang akan memperbarui soal pada kuis yang sama.</p>
+        <p x-show="publishForm.error" role="alert" class="mt-3 text-sm text-red-700 dark:text-red-300" x-text="publishForm.error"></p>
+        <div class="flex flex-wrap gap-2 mt-5">
+          <button type="button" @click="goStep('review')" class="btn-secondary text-sm">← Review soal</button>
+          <button type="button" @click="publish()" :disabled="publishForm.publishing || !countDrafts('approved')" class="btn-primary text-sm disabled:opacity-50"
+                  x-text="publishForm.publishing ? 'Menerbitkan…' : '🚀 Selesai & terbitkan'"></button>
+        </div>
+
+        <div x-show="published" class="mt-5 rounded-lg border border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-900/20 p-3 text-sm">
+          <p class="font-semibold text-green-800 dark:text-green-300" x-text="'Kuis \u201C' + (published?.title || '') + '\u201D sudah terbit dengan ' + (published?.question_count || 0) + ' soal.'"></p>
+          <div class="flex flex-wrap gap-2 mt-2">
+            <button type="button" @click="openAssignPicker()" class="btn-primary text-xs">📌 Jadikan tugas</button>
+            <button type="button" @click="tryLearn()" class="btn-secondary text-xs">🎓 Coba mode Learn</button>
+            <button type="button" @click="navigate('/quiz/' + published.id)" class="btn-secondary text-xs">Lihat halaman kuis</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  </template>
+
+  <!-- ===================== DIALOG IMPOR PPTX ===================== -->
+  <template x-if="importForm.open">
+    <dialog x-init="$nextTick(() => $el.showModal())" @cancel.prevent="if (!importForm.uploading) { $el.close(); importForm.open = false; }"
+            aria-labelledby="learn-import-heading" class="modal-box class-reference-dialog p-4 sm:p-6 text-gray-900 dark:text-gray-100">
+      <h3 id="learn-import-heading" class="text-lg font-bold mb-1">Impor materi PowerPoint</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Berkas .pptx maksimal 40 MB. Teks, catatan pembicara, dan gambar setiap slide akan dibaca.</p>
+      <div class="space-y-3">
+        <div>
+          <label for="learn-import-file" class="form-label">Berkas .pptx</label>
+          <input id="learn-import-file" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                 @change="importForm.file = $event.target.files[0] || null; if (importForm.file && !importForm.title) importForm.title = importForm.file.name.replace(/\.pptx?$/i, '')" class="form-input w-full">
+        </div>
+        <div>
+          <label for="learn-import-title" class="form-label">Judul materi</label>
+          <input id="learn-import-title" type="text" x-model="importForm.title" maxlength="200" class="form-input w-full">
+        </div>
+        <div>
+          <label for="learn-import-cat" class="form-label">Kategori (opsional)</label>
+          <select id="learn-import-cat" x-model="importForm.category_id" class="form-input w-full">
+            <option value="">— Pilih nanti —</option>
+            <template x-for="c in categories" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+          </select>
+        </div>
+      </div>
+      <p x-show="importForm.error" role="alert" class="mt-3 text-sm text-red-700 dark:text-red-300" x-text="importForm.error"></p>
+      <div class="flex gap-2 mt-5">
+        <button type="button" @click="submitImport()" :disabled="importForm.uploading" class="btn-primary text-sm" x-text="importForm.uploading ? 'Mengimpor…' : 'Impor'"></button>
+        <button type="button" @click="$el.closest('dialog').close(); importForm.open = false" :disabled="importForm.uploading" class="btn-secondary text-sm">Batal</button>
+      </div>
+    </dialog>
+  </template>
+
+  <!-- ===================== DIALOG BUAT MANUAL ===================== -->
+  <template x-if="manualForm.open">
+    <dialog x-init="$nextTick(() => $el.showModal())" @cancel.prevent="$el.close(); manualForm.open = false"
+            aria-labelledby="learn-manual-heading" class="modal-box class-reference-dialog p-4 sm:p-6 text-gray-900 dark:text-gray-100">
+      <h3 id="learn-manual-heading" class="text-lg font-bold mb-1">Buat materi manual</h3>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Setelah dibuat, tambahkan slide dan tulis isi materinya pada langkah Pilih slide.</p>
+      <div class="space-y-3">
+        <div>
+          <label for="learn-manual-title" class="form-label">Judul materi</label>
+          <input id="learn-manual-title" type="text" x-model="manualForm.title" maxlength="200" class="form-input w-full" @keydown.enter.prevent="submitManual()">
+        </div>
+        <div>
+          <label for="learn-manual-cat" class="form-label">Kategori (opsional)</label>
+          <select id="learn-manual-cat" x-model="manualForm.category_id" class="form-input w-full">
+            <option value="">— Pilih nanti —</option>
+            <template x-for="c in categories" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+          </select>
+        </div>
+      </div>
+      <p x-show="manualForm.error" role="alert" class="mt-3 text-sm text-red-700 dark:text-red-300" x-text="manualForm.error"></p>
+      <div class="flex gap-2 mt-5">
+        <button type="button" @click="submitManual()" :disabled="manualForm.saving" class="btn-primary text-sm">Buat</button>
+        <button type="button" @click="$el.closest('dialog').close(); manualForm.open = false" class="btn-secondary text-sm">Batal</button>
+      </div>
+    </dialog>
+  </template>
+
+  <!-- ===================== DIALOG JADIKAN TUGAS ===================== -->
+  <template x-if="assignPicker">
+    <dialog x-init="$nextTick(() => $el.showModal())" @cancel.prevent="closeAssignPicker($el)"
+            aria-labelledby="learn-assign-heading" class="modal-box class-reference-dialog p-4 sm:p-6 text-gray-900 dark:text-gray-100">
+      <h3 id="learn-assign-heading" class="text-lg font-bold">Jadikan tugas?</h3>
+      <p class="mt-1 mb-4 text-sm text-gray-600 dark:text-gray-300">Pilih kelas untuk kuis <strong x-text="published?.title"></strong>. Anda akan diarahkan ke formulir tugas dengan mode Learn terpilih.</p>
+      <p x-show="assignPicker?.loading" role="status" class="text-sm">Memuat daftar kelas…</p>
+      <div x-show="assignPicker?.error" class="space-y-2">
+        <p role="alert" class="text-sm" x-text="assignPicker?.error"></p>
+        <button type="button" @click="openAssignPicker()" class="btn-secondary text-sm">Coba lagi</button>
+      </div>
+      <p x-show="!assignPicker?.loading && !assignPicker?.error && !assignPicker?.classes.length" class="text-sm">Belum ada kelas. Buat kelas terlebih dahulu di menu Kelas.</p>
+      <ul class="space-y-2 max-h-72 overflow-y-auto">
+        <template x-for="cls in assignPicker?.classes || []" :key="cls.id">
+          <li>
+            <button type="button" @click="chooseClassForLearn(cls)" class="btn-secondary w-full min-h-11 text-left text-sm">
+              <span class="w-full min-w-0 break-words">
+                <span x-text="cls.name"></span>
+                <span x-show="user?.role === 'admin'" class="block text-xs" x-text="cls.teacher_name"></span>
+              </span>
+            </button>
+          </li>
+        </template>
+      </ul>
+      <button type="button" autofocus @click="closeAssignPicker($el.closest('dialog'))" class="btn-secondary mt-4 min-h-11 text-sm">Nanti saja</button>
+    </dialog>
+  </template>
+</div>

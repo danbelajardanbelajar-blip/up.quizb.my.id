@@ -558,6 +558,7 @@ unset($_SESSION['flash_type'], $_SESSION['flash_msg'], $_SESSION['is_new_user'])
         <div class="flex overflow-x-auto gap-2 pb-2 mb-6 custom-scrollbar" style="scrollbar-width: none;">
           <a x-show="user?.role === 'admin'" href="#/admin/stats" @click.prevent="navigate('/admin/stats')" :class="currentRoute==='/admin/stats' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">📊 Statistik</a>
           <a href="#/admin/content" @click.prevent="navigate('/admin/content')" :class="currentRoute==='/admin/content' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">📁 Konten</a>
+          <a href="#/admin/learn" @click.prevent="navigate('/admin/learn')" :class="currentRoute==='/admin/learn' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">🎓 Learn</a>
           <a x-show="user?.role === 'admin'" href="#/admin/users" @click.prevent="navigate('/admin/users')" :class="currentRoute==='/admin/users' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">👥 Pengguna</a>
           <a x-show="user?.role === 'admin'" href="#/admin/review" @click.prevent="navigate('/admin/review')" :class="currentRoute==='/admin/review' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">🔍 Review Soal</a>
           <a x-show="user?.role === 'admin'" href="#/admin/analysis" @click.prevent="navigate('/admin/analysis')" :class="currentRoute==='/admin/analysis' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">📈 Analisis</a>
@@ -565,10 +566,11 @@ unset($_SESSION['flash_type'], $_SESSION['flash_msg'], $_SESSION['is_new_user'])
           <a x-show="user?.role === 'admin'" href="#/admin/activity-track" @click.prevent="navigate('/admin/activity-track')" :class="currentRoute==='/admin/activity-track' ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors">🖱️ Klik &amp; Page Track</a>
         </div>
 
-        <div x-show="admin.loading && currentRoute !== '/admin/content'" class="flex justify-center py-12"><div class="w-8 h-8 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div></div>
+        <div x-show="admin.loading && currentRoute !== '/admin/content' && currentRoute !== '/admin/learn'" class="flex justify-center py-12"><div class="w-8 h-8 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div></div>
         
         <div x-show="currentRoute === '/admin/stats'"><?php include 'pages/admin-stats.html'; ?></div>
         <div x-show="currentRoute === '/admin/content'"><?php include 'pages/admin-content.html'; ?></div>
+        <div x-show="currentRoute === '/admin/learn'"><?php include 'pages/admin-learn.html'; ?></div>
         <div x-show="currentRoute === '/admin/users'"><?php include 'pages/admin-users.html'; ?></div>
         <div x-show="currentRoute === '/admin/review'"><?php include 'pages/admin-review.html'; ?></div>
         <div x-show="currentRoute === '/admin/analysis'"><?php include 'pages/admin-analysis.html'; ?></div>
@@ -663,6 +665,7 @@ unset($_SESSION['flash_type'], $_SESSION['flash_msg'], $_SESSION['is_new_user'])
   <script src="assets/js/quiz-face-verifier.js?v=<?= @filemtime(__DIR__ . '/assets/js/quiz-face-verifier.js') ?: 1 ?>"></script>
   <script src="assets/js/quiz-engine.v6.js?v=<?= @filemtime(__DIR__ . '/assets/js/quiz-engine.v6.js') ?: 4 ?>"></script>
   <script src="assets/js/classroom-report-pdf.js?v=<?= filemtime(__DIR__ . '/assets/js/classroom-report-pdf.js') ?>"></script>
+  <script src="assets/js/learn-studio.v1.js?v=<?= @filemtime(__DIR__ . '/assets/js/learn-studio.v1.js') ?: 1 ?>"></script>
   <script src="assets/js/app.v5.js?v=<?= @filemtime(__DIR__ . '/assets/js/app.v5.js') ?: 5 ?>"></script>
 
   <!-- ═══════════════════════════════════════════════

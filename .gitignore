@@ -71,6 +71,7 @@ build/
 *.min.js.map
 *.min.css.map
 config/proctoring.php
+config/gemini.php
 
 # Python runtime artifacts
 __pycache__/
