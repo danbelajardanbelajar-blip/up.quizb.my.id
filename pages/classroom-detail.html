@@ -195,14 +195,14 @@
                                 <span><span x-text="pkg.title"></span><span x-show="idx < assign.quiz_packages.length - 1">, </span></span>
                               </template>
                               •
-                              <span class="font-medium text-primary-600 dark:text-primary-400" x-text="assign.max_questions ? assign.max_questions + ' soal (diatur guru)' : assign.total_questions + ' soal (bank soal)'"></span>
+                              <span class="font-medium text-primary-600 dark:text-primary-400" x-text="assign.max_questions ? assign.max_questions + (assign.mode === 'learn' ? ' soal per slide (diatur guru)' : ' soal (diatur guru)') : assign.total_questions + ' soal (bank soal)'"></span>
                             </span>
                           </template>
                           <template x-if="!assign.quiz_packages || assign.quiz_packages.length === 0">
                             <span>
                               📝 <span x-text="assign.quiz_title"></span>
                               •
-                              <span class="font-medium text-primary-600 dark:text-primary-400" x-text="assign.max_questions ? assign.max_questions + ' soal (diatur guru)' : assign.total_questions + ' soal (bank soal)'"></span>
+                              <span class="font-medium text-primary-600 dark:text-primary-400" x-text="assign.max_questions ? assign.max_questions + (assign.mode === 'learn' ? ' soal per slide (diatur guru)' : ' soal (diatur guru)') : assign.total_questions + ' soal (bank soal)'"></span>
                             </span>
                           </template>
                         </p>
@@ -673,20 +673,26 @@
         </div>
         <!-- Jumlah Soal -->
         <div>
-          <label class="form-label">🔢 Jumlah Soal yang Ditampilkan</label>
+          <label class="form-label" for="assign-max-questions"
+                 x-text="classroom.assignForm.mode === 'learn' ? '🔢 Jumlah Soal per Slide' : '🔢 Jumlah Soal yang Ditampilkan'">🔢 Jumlah Soal yang Ditampilkan</label>
           <div class="flex items-center gap-3">
-            <input type="number" x-model.number="classroom.assignForm.max_questions"
-                   min="1" max="999"
-                   placeholder="Kosongkan = ikuti setting pelajar (default 10)"
+            <input id="assign-max-questions" type="number" x-model.number="classroom.assignForm.max_questions"
+                   min="1" :max="classroom.assignForm.mode === 'learn' ? 10 : 999"
+                   :placeholder="classroom.assignForm.mode === 'learn' ? 'Kosongkan = semua soal di setiap slide' : 'Kosongkan = ikuti setting pelajar (default 10)'"
                    class="form-input flex-1" />
             <button type="button" @click="classroom.assignForm.max_questions = ''"
                     class="text-xs px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 whitespace-nowrap">
               Reset
             </button>
           </div>
-          <p class="text-xs text-gray-400 mt-1.5">
+          <p x-show="classroom.assignForm.mode !== 'learn'" class="text-xs text-gray-400 mt-1.5">
             <span class="text-primary-500 font-medium">Kosongkan</span> → ikuti setting pelajar. &nbsp;
             <span class="text-primary-500 font-medium">Isi angka</span> → paksa semua pelajar mengerjakan soal sebanyak ini.
+          </p>
+          <p x-show="classroom.assignForm.mode === 'learn'" class="text-xs text-gray-400 mt-1.5">
+            <span class="text-primary-500 font-medium">Kosongkan</span> → tampilkan semua soal di setiap slide. &nbsp;
+            <span class="text-primary-500 font-medium">Isi angka</span> → setiap slide menampilkan paling banyak soal sebanyak ini
+            (dipilih acak per siswa; set <em>Acak Urutan Soal</em> ke paksa berurutan agar yang diambil soal teratas). Slide dengan soal lebih sedikit menampilkan semua soalnya.
           </p>
         </div>
 

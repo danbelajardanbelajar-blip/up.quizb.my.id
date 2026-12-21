@@ -39,6 +39,14 @@ check(count($norm) === 1, 'hanya soal sah (5 opsi unik, kunci 0–4) yang diteri
 check($norm[0]['options'] === ['satu', 'dua', 'tiga', 'empat', 'lima'], 'label A–E di awal opsi dibuang');
 check($norm[0]['correct_index'] === 2 && $norm[0]['bloom_level'] === 'C5', 'kunci huruf → indeks; level Bloom');
 
+echo "[2b] Batas soal per slide (tugas Learn)\n";
+$qsFake = array_map(fn($id) => ['id' => $id, 'order_num' => $id], [1, 2, 3, 4, 5, 9]);
+$slFake = [['question_ids' => [1, 2, 3]], ['question_ids' => [4]], ['question_ids' => [5]]];
+$lim = array_map(fn($q) => $q['id'], learnLimitPerSlide($qsFake, $slFake, 1, false));
+check($lim === [1, 4, 5, 9], '1 soal/slide berurutan: soal teratas tiap slide + soal tanpa slide');
+check(count(learnLimitPerSlide($qsFake, $slFake, 2, true)) === 5, '2 soal/slide acak: slide kecil tetap utuh');
+check(count(learnLimitPerSlide($qsFake, $slFake, 10, true)) === 6, 'batas lebih besar dari jumlah soal = semua soal');
+
 echo "[3] Alur DB: materi → generate (stub) → review → publish\n";
 learnEnsureTables();
 DB::execute("INSERT INTO users (name, email, password_hash, role) VALUES ('Guru Uji', CONCAT('guru', UNIX_TIMESTAMP(), RAND(), '@test.local'), 'x', 'pengajar')");

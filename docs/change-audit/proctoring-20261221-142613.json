@@ -1,0 +1,133 @@
+{
+  "recorded_at_wib": "2026-12-21T14:26:13+07:00",
+  "baseline": "0262feab91fa032efb39e47606f8590a6e840ddc",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/quiz.php",
+      "last_write_wib": "2026-12-21T14:26:11+07:00",
+      "sha256": "36f940b9d6110410ebb814155b20fba60e0bd84b68423276c798a6c02687fc72",
+      "hunks": [
+        {
+          "old_start": 242,
+          "old_count": 1,
+          "new_start": 242,
+          "new_count": 1,
+          "section": "function quiz_questions(): void {"
+        },
+        {
+          "old_start": 322,
+          "old_count": 1,
+          "new_start": 322,
+          "new_count": 4,
+          "section": "function quiz_questions(): void {"
+        },
+        {
+          "old_start": 323,
+          "old_count": 0,
+          "new_start": 327,
+          "new_count": 4,
+          "section": "function quiz_questions(): void {"
+        },
+        {
+          "old_start": 401,
+          "old_count": 0,
+          "new_start": 409,
+          "new_count": 1,
+          "section": "function quiz_questions(): void {"
+        }
+      ]
+    },
+    {
+      "file": "includes/learn.php",
+      "last_write_wib": "2026-12-21T14:24:26+07:00",
+      "sha256": "92ca3379bdaf5dbe0c1c8e8bd51965dea9ac2af707583f8920e3c0373deb88bd",
+      "hunks": [
+        {
+          "old_start": 536,
+          "old_count": 0,
+          "new_start": 537,
+          "new_count": 17,
+          "section": "function learnPlayerSlides(array $quizIds): array {"
+        }
+      ]
+    },
+    {
+      "file": "pages/classroom-detail.html",
+      "last_write_wib": "2026-12-21T14:24:45+07:00",
+      "sha256": "6bb1b285cc3d6060f4e1aff1c16bae85378aa733072f386e0105460e97e36643",
+      "hunks": [
+        {
+          "old_start": 198,
+          "old_count": 1,
+          "new_start": 198,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 205,
+          "old_count": 1,
+          "new_start": 205,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 676,
+          "old_count": 1,
+          "new_start": 676,
+          "new_count": 2,
+          "section": ""
+        },
+        {
+          "old_start": 678,
+          "old_count": 3,
+          "new_start": 679,
+          "new_count": 3,
+          "section": ""
+        },
+        {
+          "old_start": 687,
+          "old_count": 1,
+          "new_start": 688,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 690,
+          "old_count": 0,
+          "new_start": 692,
+          "new_count": 5,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-e2e.sh",
+      "last_write_wib": "2026-12-21T14:24:57+07:00",
+      "sha256": "d846421754b22f8f574984de22acf1488a9cb1b2fef22a6ac71b5379d3331222",
+      "hunks": [
+        {
+          "old_start": 75,
+          "old_count": 0,
+          "new_start": 76,
+          "new_count": 6,
+          "section": "ok $(echo \"$R\" | py 'print(1 if d[\"data\"].get(\"learn_slides\") and not any(\"corre"
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-flow.php",
+      "last_write_wib": "2026-12-21T14:24:57+07:00",
+      "sha256": "6aca5caf23498f7d5ddaafb2a1f210e0b6c99e914a369de1a6be0313eadd71cc",
+      "hunks": [
+        {
+          "old_start": 41,
+          "old_count": 0,
+          "new_start": 42,
+          "new_count": 8,
+          "section": "check($norm[0]['correct_index'] === 2 && $norm[0]['bloom_level'] === 'C5', 'kunc"
+        }
+      ]
+    }
+  ]
+}

@@ -534,6 +534,23 @@ function learnPlayerSlides(array $quizIds): array {
     return $slides;
 }
 
+/**
+ * Batasi soal menjadi maksimal $perSlide per slide (tugas mode Learn).
+ * $random = true: pilih acak tiap pengerjaan (variasi antar-siswa); false: ambil urutan teratas.
+ * Soal yang tidak tertaut ke slide mana pun tetap disertakan.
+ */
+function learnLimitPerSlide(array $questions, array $slides, int $perSlide, bool $random = true): array {
+    $keep = [];
+    $linked = [];
+    foreach ($slides as $s) {
+        $ids = array_values(array_map('intval', $s['question_ids']));
+        foreach ($ids as $id) $linked[$id] = true;
+        if ($random) shuffle($ids);
+        foreach (array_slice($ids, 0, $perSlide) as $id) $keep[$id] = true;
+    }
+    return array_values(array_filter($questions, fn($q) => isset($keep[(int)$q['id']]) || !isset($linked[(int)$q['id']])));
+}
+
 /** Urutkan soal mengikuti urutan slide; soal tanpa slide ditaruh di akhir. */
 function learnOrderQuestions(array $questions, array $slides): array {
     $rank = [];

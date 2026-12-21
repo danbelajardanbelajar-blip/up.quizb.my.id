@@ -73,6 +73,12 @@ ok $(echo "$R" | py 'print(1 if d.get("success") else 0)') "assignment.create mo
 ok $([ "$(sudo mysql quizb_learn_test -N -e "SELECT mode FROM assignments WHERE title='Tugas Learn E2E'")" = learn ] && echo 1 || echo 0) "assignments.mode = learn"
 R=$(curl -s -b $J "$B?action=quiz.questions&id=$QID&mode=learn&assignment_id=$ASG")
 ok $(echo "$R" | py 'print(1 if d["data"].get("learn_slides") and not any("correct_option_id" in q for q in d["data"]["questions"]) else 0)') "tugas Learn: slide ada, kunci jawaban tidak bocor"
+R=$(post assignment.create "{\"class_id\":$CLS,\"quiz_ids\":[$QID],\"title\":\"Tugas Learn 1 per slide\",\"mode\":\"learn\",\"max_questions\":1,\"shuffle_questions\":0}")
+ASG1=$(sudo mysql quizb_learn_test -N -e "SELECT id FROM assignments WHERE title='Tugas Learn 1 per slide'")
+R=$(curl -s -b $J "$B?action=quiz.questions&id=$QID&mode=learn&assignment_id=$ASG1")
+ok $(echo "$R" | py 'sl=d["data"]["learn_slides"]; print(1 if all(len(s["question_ids"])<=1 for s in sl) and len(d["data"]["questions"])==sum(len(s["question_ids"]) for s in sl)==2 else 0)') "tugas Learn max 1 soal/slide: tiap slide ≤1 soal (total 2)"
+R=$(curl -s -b $J "$B?action=quiz.questions&id=$QID&mode=exam&assignment_id=$ASG1")
+ok $(echo "$R" | py 'print(1 if len(d["data"]["questions"])==1 else 0)') "mode non-Learn tetap memakai max_questions sebagai total"
 R=$(curl -s -b $J "$B?action=learn.list"); ok $(echo "$R" | py 'print(1 if d["data"][0]["status"]=="published" else 0)') "learn.list menampilkan status terbit"
 
 echo "[F] Otorisasi"

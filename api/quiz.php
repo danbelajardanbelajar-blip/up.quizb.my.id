@@ -239,7 +239,7 @@ function quiz_questions(): void {
         ensureProctoringTables();
         // Cari assignment — bisa punya satu atau multiple quiz packages
         $assignment = DB::one(
-            'SELECT id, quiz_id, max_questions, shuffle_questions, shuffle_options, 
+            'SELECT id, quiz_id, mode, max_questions, shuffle_questions, shuffle_options,
                     timer_per_question, duration_minutes, require_full_score, passing_score, require_camera, face_check_interval
              FROM assignments WHERE id = ? AND is_active = 1',
             [$assignmentId]
@@ -319,8 +319,15 @@ function quiz_questions(): void {
         mt_srand();
     }
 
-    // Mode Learn: tampilkan semua soal berurutan per slide materi (tanpa acak urutan soal).
+    // Mode Learn: soal berurutan per slide materi (tanpa acak urutan soal).
+    // Pada tugas bermode Learn, max_questions berarti JUMLAH SOAL PER SLIDE (kosong = semua soal tiap slide).
+    $learnPerSlide = 0;
+    $learnPickRandom = true;
     if ($mode === 'learn') {
+        if ($assignmentData && ($assignmentData['mode'] ?? '') === 'learn' && (int)($assignmentData['max_questions'] ?? 0) > 0) {
+            $learnPerSlide = (int)$assignmentData['max_questions'];
+            $learnPickRandom = $assignmentData['shuffle_questions'] === null || (int)$assignmentData['shuffle_questions'] === 1;
+        }
         $limit = 0;
         $shuffleQuestions = false;
     }
@@ -399,6 +406,7 @@ function quiz_questions(): void {
         $learnQuizIds = isset($quizPackages) && !empty($quizPackages) ? array_column($quizPackages, 'quiz_id') : [$quizId];
         $learnSlides = learnPlayerSlides($learnQuizIds);
         if (!$learnSlides) jsonError('Kuis ini belum memiliki materi Learn', 404);
+        if ($learnPerSlide > 0) $allQuestions = learnLimitPerSlide($allQuestions, $learnSlides, $learnPerSlide, $learnPickRandom);
         $allQuestions = learnOrderQuestions($allQuestions, $learnSlides);
         $presentIds = array_flip(array_map(fn($q) => (int)$q['id'], $allQuestions));
         foreach ($learnSlides as &$ls) $ls['question_ids'] = array_values(array_filter($ls['question_ids'], fn($id) => isset($presentIds[$id])));
