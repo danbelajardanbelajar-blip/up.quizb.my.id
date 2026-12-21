@@ -473,3 +473,7 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .camera-capture-flash { animation: none; }
 }
+
+/* ---- Mode Learn: penampil slide layar penuh ---- */
+.learn-slide-viewer:fullscreen { width: 100vw; height: 100vh; border-radius: 0; }
+.learn-slide-viewer:-webkit-full-screen { width: 100vw; height: 100vh; border-radius: 0; }

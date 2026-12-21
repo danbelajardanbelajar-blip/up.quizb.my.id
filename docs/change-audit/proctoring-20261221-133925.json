@@ -1,0 +1,427 @@
+{
+  "recorded_at_wib": "2026-12-21T13:39:25+07:00",
+  "baseline": "43113f382a3b82090a36e2883f3ac8e6a185df66",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/learn.php",
+      "last_write_wib": "2026-12-21T13:35:03+07:00",
+      "sha256": "d943efbb86d3df5dc815eadebcd9f1faf681ed6b3d87a3019d2085e040b5071e",
+      "hunks": [
+        {
+          "old_start": 4,
+          "old_count": 1,
+          "new_start": 4,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 20,
+          "old_count": 0,
+          "new_start": 21,
+          "new_count": 31,
+          "section": "function _learnRun(callable $fn): void {"
+        },
+        {
+          "old_start": 31,
+          "old_count": 1,
+          "new_start": 62,
+          "new_count": 1,
+          "section": "function learn_status(): void {"
+        },
+        {
+          "old_start": 88,
+          "old_count": 1,
+          "new_start": 119,
+          "new_count": 1,
+          "section": "function learn_create(): void {"
+        },
+        {
+          "old_start": 94,
+          "old_count": 11,
+          "new_start": 125,
+          "new_count": 2,
+          "section": "function learn_import(): void {"
+        },
+        {
+          "old_start": 106,
+          "old_count": 16,
+          "new_start": 128,
+          "new_count": 7,
+          "section": "function learn_import(): void {"
+        },
+        {
+          "old_start": 125,
+          "old_count": 2,
+          "new_start": 138,
+          "new_count": 3,
+          "section": "function learn_import(): void {"
+        },
+        {
+          "old_start": 131,
+          "old_count": 1,
+          "new_start": 145,
+          "new_count": 28,
+          "section": "function learn_import(): void {"
+        }
+      ]
+    },
+    {
+      "file": "assets/css/app.css",
+      "last_write_wib": "2026-12-21T13:36:32+07:00",
+      "sha256": "8aa1faf654826b68508f73ec896d694c7a4e56c3108e385be24bbf28e40e0b0d",
+      "hunks": [
+        {
+          "old_start": 475,
+          "old_count": 0,
+          "new_start": 476,
+          "new_count": 4,
+          "section": "html { scroll-behavior: smooth; }"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/learn-studio.v1.js",
+      "last_write_wib": "2026-12-21T13:36:32+07:00",
+      "sha256": "7fa1a0cacdc510925626e620a64fb75eecb4870fa61bf157827c5d46462f7628",
+      "hunks": [
+        {
+          "old_start": 14,
+          "old_count": 1,
+          "new_start": 14,
+          "new_count": 2,
+          "section": "function LearnStudio() {"
+        },
+        {
+          "old_start": 79,
+          "old_count": 1,
+          "new_start": 80,
+          "new_count": 2,
+          "section": "function LearnStudio() {"
+        },
+        {
+          "old_start": 130,
+          "old_count": 0,
+          "new_start": 133,
+          "new_count": 20,
+          "section": "function LearnStudio() {"
+        }
+      ]
+    },
+    {
+      "file": "assets/js/slide-zoom.v1.js",
+      "last_write_wib": "2026-12-21T13:35:35+07:00",
+      "sha256": "cc44a0a8adf574ec531e0d0a7d91893b576e0be5b7344891fa855f83248716a3",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 120,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "includes/learn.php",
+      "last_write_wib": "2026-12-21T13:34:38+07:00",
+      "sha256": "0c7cc2add52e9002b7e1907ffca247b24e1c624fd9af625a8fd1daee23f754f0",
+      "hunks": [
+        {
+          "old_start": 11,
+          "old_count": 0,
+          "new_start": 12,
+          "new_count": 1,
+          "section": "require_once __DIR__ . '/gemini.php';"
+        },
+        {
+          "old_start": 43,
+          "old_count": 0,
+          "new_start": 45,
+          "new_count": 2,
+          "section": "function learnEnsureTables(): void {"
+        },
+        {
+          "old_start": 65,
+          "old_count": 0,
+          "new_start": 69,
+          "new_count": 10,
+          "section": "function learnEnsureTables(): void {"
+        },
+        {
+          "old_start": 68,
+          "old_count": 0,
+          "new_start": 82,
+          "new_count": 32,
+          "section": "function learnEnsureTables(): void {"
+        },
+        {
+          "old_start": 139,
+          "old_count": 0,
+          "new_start": 185,
+          "new_count": 2,
+          "section": "function learnMaterialPayload(array $m): array {"
+        },
+        {
+          "old_start": 245,
+          "old_count": 1,
+          "new_start": 292,
+          "new_count": 4,
+          "section": "function learnImageParts(array $slide): array {"
+        },
+        {
+          "old_start": 263,
+          "old_count": 1,
+          "new_start": 313,
+          "new_count": 1,
+          "section": "function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla"
+        },
+        {
+          "old_start": 452,
+          "old_count": 1,
+          "new_start": 502,
+          "new_count": 1,
+          "section": "function learnPlayerSlides(array $quizIds): array {"
+        },
+        {
+          "old_start": 469,
+          "old_count": 0,
+          "new_start": 520,
+          "new_count": 1,
+          "section": "function learnPlayerSlides(array $quizIds): array {"
+        }
+      ]
+    },
+    {
+      "file": "includes/pptx.php",
+      "last_write_wib": "2026-12-21T13:34:18+07:00",
+      "sha256": "10161e86a3f54848ef491939b8cd1a087e6344a77ad9c0762c84015192369031",
+      "hunks": [
+        {
+          "old_start": 94,
+          "old_count": 1,
+          "new_start": 94,
+          "new_count": 2,
+          "section": "function _pptxParagraphs(DOMXPath $xp, DOMNode $ctx): array {"
+        },
+        {
+          "old_start": 120,
+          "old_count": 0,
+          "new_start": 122,
+          "new_count": 2,
+          "section": "function pptxExtractSlides(string $path): array {"
+        },
+        {
+          "old_start": 178,
+          "old_count": 0,
+          "new_start": 182,
+          "new_count": 1,
+          "section": "function pptxExtractSlides(string $path): array {"
+        }
+      ]
+    },
+    {
+      "file": "includes/slide-render.php",
+      "last_write_wib": "2026-12-21T13:35:27+07:00",
+      "sha256": "f360ba3c584218b3a6c663e6aa35c0685715f315a1722a9f231350910a0305d4",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 104,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "index.php",
+      "last_write_wib": "2026-12-21T13:36:06+07:00",
+      "sha256": "99a56bc6df87e91ed605a37caf4658f06ef426ed6b463c7637c1ed804faf473d",
+      "hunks": [
+        {
+          "old_start": 667,
+          "old_count": 0,
+          "new_start": 668,
+          "new_count": 1,
+          "section": "unset($_SESSION['flash_type'], $_SESSION['flash_msg'], $_SESSION['is_new_user'])"
+        }
+      ]
+    },
+    {
+      "file": "pages/admin-learn.html",
+      "last_write_wib": "2026-12-21T13:36:32+07:00",
+      "sha256": "e2b4468279260e348e7ba077f37b7539540bc399c25dd8560e98a748725bb57b",
+      "hunks": [
+        {
+          "old_start": 94,
+          "old_count": 0,
+          "new_start": 95,
+          "new_count": 5,
+          "section": ""
+        },
+        {
+          "old_start": 115,
+          "old_count": 3,
+          "new_start": 120,
+          "new_count": 9,
+          "section": ""
+        },
+        {
+          "old_start": 127,
+          "old_count": 1,
+          "new_start": 138,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 194,
+          "old_count": 0,
+          "new_start": 206,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 365,
+          "old_count": 1,
+          "new_start": 377,
+          "new_count": 1,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "pages/quiz-engine.html",
+      "last_write_wib": "2026-12-21T13:36:06+07:00",
+      "sha256": "0fd324abf334cc743801c81d2a4b941be458ae9fdbc1189b1f1721f176c47dd6",
+      "hunks": [
+        {
+          "old_start": 389,
+          "old_count": 0,
+          "new_start": 390,
+          "new_count": 29,
+          "section": ""
+        },
+        {
+          "old_start": 398,
+          "old_count": 0,
+          "new_start": 428,
+          "new_count": 2,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-browser.cjs",
+      "last_write_wib": "2026-12-21T13:37:43+07:00",
+      "sha256": "ec8ef38d50e46fd82add00f314eb41f320c487db15f4eac42bf0ac5d26fd3f15",
+      "hunks": [
+        {
+          "old_start": 20,
+          "old_count": 0,
+          "new_start": 21,
+          "new_count": 1,
+          "section": "const shell = `<!doctype html>"
+        },
+        {
+          "old_start": 54,
+          "old_count": 0,
+          "new_start": 56,
+          "new_count": 1,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 90,
+          "old_count": 1,
+          "new_start": 92,
+          "new_count": 1,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 149,
+          "old_count": 1,
+          "new_start": 151,
+          "new_count": 23,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 159,
+          "old_count": 1,
+          "new_start": 183,
+          "new_count": 1,
+          "section": "async function run() {"
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-e2e.sh",
+      "last_write_wib": "2026-12-21T13:37:07+07:00",
+      "sha256": "676cb661eaa7f41e616a2518633fe38a74a9a27db6799d9e99334bcb26cd0baf",
+      "hunks": [
+        {
+          "old_start": 33,
+          "old_count": 1,
+          "new_start": 33,
+          "new_count": 4,
+          "section": "MID=$(echo \"$R\" | py 'print(d[\"data\"][\"id\"])' 2>/dev/null || echo 0)"
+        },
+        {
+          "old_start": 36,
+          "old_count": 1,
+          "new_start": 39,
+          "new_count": 3,
+          "section": "R=$(post learn.save_slides \"{\\\"material_id\\\":$MID,\\\"slides\\\":[{\\\"id\\\":$S1,\\\"titl"
+        },
+        {
+          "old_start": 55,
+          "old_count": 0,
+          "new_start": 61,
+          "new_count": 1,
+          "section": "ok $(echo \"$R\" | py 'print(1 if len(d[\"data\"][\"learn_slides\"])==2 and all(\"corre"
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-flow.php",
+      "last_write_wib": "2026-12-21T13:38:39+07:00",
+      "sha256": "b8c95452a668295d63fffcebd62d400c7b683e0ef5b2ce9a7e2da000e14986a4",
+      "hunks": [
+        {
+          "old_start": 21,
+          "old_count": 1,
+          "new_start": 21,
+          "new_count": 2,
+          "section": "$slides = pptxExtractSlides($sample);"
+        },
+        {
+          "old_start": 52,
+          "old_count": 2,
+          "new_start": 53,
+          "new_count": 2,
+          "section": "foreach ($slides as $s) {"
+        },
+        {
+          "old_start": 61,
+          "old_count": 1,
+          "new_start": 62,
+          "new_count": 21,
+          "section": "$payload = learnMaterialPayload($m);"
+        },
+        {
+          "old_start": 74,
+          "old_count": 1,
+          "new_start": 95,
+          "new_count": 4,
+          "section": "check($gen['generated'] === 2 && count($gen['drafts']) === 2 && $gen['drafts'][0"
+        },
+        {
+          "old_start": 89,
+          "old_count": 1,
+          "new_start": 113,
+          "new_count": 2,
+          "section": "$player = learnPlayerSlides([$qid]);"
+        }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@
 // ============================================
 
 require_once __DIR__ . '/gemini.php';
+require_once __DIR__ . '/slide-render.php';
 
 const LEARN_MAX_QUESTIONS_PER_SLIDE = 10;
 const LEARN_OPTION_COUNT = 5;
@@ -41,6 +42,8 @@ function learnEnsureTables(): void {
         body MEDIUMTEXT NULL,
         notes TEXT NULL,
         images TEXT NULL COMMENT 'JSON daftar path gambar relatif',
+        slide_image VARCHAR(255) NULL COMMENT 'Gambar render slide utuh (uploads/learn/...)',
+        source_slide_no SMALLINT UNSIGNED NULL COMMENT 'Nomor slide pada berkas PPTX asal',
         is_selected TINYINT(1) NOT NULL DEFAULT 1,
         question_count TINYINT UNSIGNED NOT NULL DEFAULT 2,
         KEY idx_learn_slide_material (material_id, slide_no)
@@ -63,7 +66,49 @@ function learnEnsureTables(): void {
         KEY idx_learn_draft_material (material_id),
         KEY idx_learn_draft_question (question_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // Kolom tambahan (v2: gambar slide asli) untuk tabel yang dibuat sebelum versi ini.
+    $cols = array_column(DB::all('SHOW COLUMNS FROM learn_slides'), 'Field');
+    if (!in_array('slide_image', $cols, true)) {
+        DB::execute("ALTER TABLE learn_slides ADD COLUMN slide_image VARCHAR(255) NULL COMMENT 'Gambar render slide utuh (uploads/learn/...)' AFTER images");
+    }
+    if (!in_array('source_slide_no', $cols, true)) {
+        DB::execute("ALTER TABLE learn_slides ADD COLUMN source_slide_no SMALLINT UNSIGNED NULL COMMENT 'Nomor slide pada berkas PPTX asal' AFTER slide_image");
+        // Materi impor lama: urutan slide masih sama dengan berkas asal.
+        DB::execute('UPDATE learn_slides s JOIN learn_materials m ON m.id = s.material_id SET s.source_slide_no = s.slide_no WHERE m.source_name IS NOT NULL');
+    }
     $done = true;
+}
+
+function learnValidImagePath(?string $p): ?string {
+    return is_string($p) && preg_match('#^uploads/learn/\d+/[A-Za-z0-9_.-]+$#', $p) ? $p : null;
+}
+
+/**
+ * Render .pptx menjadi gambar slide dan pasang ke slide materi berdasarkan source_slide_no.
+ * Mengembalikan jumlah slide yang mendapat gambar. Melempar SlideRenderException bila gagal.
+ */
+function learnApplySlideRender(int $materialId, string $pptxPath, array $hiddenBySourceNo, int $deckSlideCount): int {
+    $render = slideRenderDeck($pptxPath);
+    try {
+        $map = slideRenderMapPages($render['pages'], $hiddenBySourceNo, $deckSlideCount);
+        $dir = learnUploadDir($materialId);
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) throw new LearnException('Folder gambar materi tidak dapat dibuat', 500);
+        $rows = DB::all('SELECT id, slide_image, source_slide_no FROM learn_slides WHERE material_id = ? AND source_slide_no IS NOT NULL', [$materialId]);
+        $applied = 0;
+        foreach ($rows as $r) {
+            $src = $map[(int)$r['source_slide_no']] ?? null;
+            if (!$src) continue;
+            $name = 'slide_' . (int)$r['id'] . '_' . substr(sha1_file($src), 0, 10) . '.jpg';
+            if (!@copy($src, $dir . '/' . $name)) continue;
+            $old = learnValidImagePath($r['slide_image']);
+            if ($old && $old !== 'uploads/learn/' . $materialId . '/' . $name) @unlink(__DIR__ . '/../' . $old);
+            DB::execute('UPDATE learn_slides SET slide_image = ? WHERE id = ?', ['uploads/learn/' . $materialId . '/' . $name, (int)$r['id']]);
+            $applied++;
+        }
+        return $applied;
+    } finally {
+        slideRenderCleanup($render['workdir']);
+    }
 }
 
 /** Ambil materi dan pastikan pengguna boleh mengelolanya (admin atau pemilik). */
@@ -137,6 +182,8 @@ function learnMaterialPayload(array $m): array {
         $s['is_selected'] = (int)$s['is_selected'];
         $s['question_count'] = (int)$s['question_count'];
         $s['images'] = learnSlideImages($s['images']);
+        $s['slide_image'] = learnValidImagePath($s['slide_image'] ?? null);
+        $s['source_slide_no'] = isset($s['source_slide_no']) ? (int)$s['source_slide_no'] : null;
         $s['drafts'] = $bySlide[$s['id']] ?? [];
     }
     unset($s);
@@ -242,7 +289,10 @@ function learnBuildPrompt(array $material, array $slide, array $allSlides, int $
 function learnImageParts(array $slide): array {
     $parts = [];
     $mime = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp'];
-    foreach (learnSlideImages($slide['images'] ?? null) as $rel) {
+    // Gambar slide utuh (hasil render) paling informatif untuk diagram dan tata letak.
+    $candidates = learnSlideImages($slide['images'] ?? null);
+    if ($full = learnValidImagePath($slide['slide_image'] ?? null)) array_unshift($candidates, $full);
+    foreach ($candidates as $rel) {
         if (count($parts) >= 2) break;
         $file = __DIR__ . '/../' . $rel;
         $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
@@ -260,7 +310,7 @@ function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla
     $slide = DB::one('SELECT * FROM learn_slides WHERE id = ? AND material_id = ?', [$slideId, (int)$material['id']]);
     if (!$slide) throw new LearnException('Slide tidak ditemukan', 404);
     $count = max(1, min(LEARN_MAX_QUESTIONS_PER_SLIDE, $count));
-    if (trim((string)$slide['body']) === '' && trim((string)$slide['title']) === '' && !learnSlideImages($slide['images'])) {
+    if (trim((string)$slide['body']) === '' && trim((string)$slide['title']) === '' && !learnSlideImages($slide['images']) && !learnValidImagePath($slide['slide_image'] ?? null)) {
         throw new LearnException('Slide ' . (int)$slide['slide_no'] . ' tidak memiliki teks atau gambar untuk dibuatkan soal.', 422);
     }
     $all = DB::all('SELECT slide_no, title, is_selected FROM learn_slides WHERE material_id = ? ORDER BY slide_no, id', [(int)$material['id']]);
@@ -449,7 +499,7 @@ function learnPlayerSlides(array $quizIds): array {
             return [];
         }
         if (!$m) continue;
-        $rows = DB::all('SELECT id, slide_no, title, body, images FROM learn_slides WHERE material_id = ? AND is_selected = 1 ORDER BY slide_no, id', [(int)$m['id']]);
+        $rows = DB::all('SELECT id, slide_no, title, body, images, slide_image FROM learn_slides WHERE material_id = ? AND is_selected = 1 ORDER BY slide_no, id', [(int)$m['id']]);
         $links = DB::all(
             "SELECT d.slide_id, d.question_id FROM learn_question_drafts d
              JOIN questions q ON q.id = d.question_id AND q.quiz_id = ?
@@ -467,6 +517,7 @@ function learnPlayerSlides(array $quizIds): array {
                 'title'        => (string)$r['title'],
                 'body'         => (string)$r['body'],
                 'images'       => learnSlideImages($r['images']),
+                'slide_image'  => learnValidImagePath($r['slide_image']),
                 'question_ids' => $map[(int)$r['id']] ?? [],
             ];
         }

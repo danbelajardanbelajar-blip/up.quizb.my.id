@@ -1,7 +1,7 @@
 <?php
 // ============================================
 // api/learn.php — Endpoint Mode Learn (pengajar & admin)
-// learn.status | learn.list | learn.get | learn.create | learn.import | learn.save_slides
+// learn.status | learn.list | learn.get | learn.create | learn.import | learn.render | learn.save_slides
 // learn.generate | learn.draft_save | learn.draft_status | learn.draft_delete | learn.publish | learn.delete
 // ============================================
 
@@ -18,6 +18,37 @@ function _learnRun(callable $fn): void {
         jsonError($e->getMessage(), 422);
     } catch (GeminiException $e) {
         jsonError($e->getMessage(), 502);
+    } catch (SlideRenderException $e) {
+        jsonError($e->getMessage(), 422);
+    }
+}
+
+/** Validasi unggahan .pptx; mengembalikan [tmp_path, nama_asli]. */
+function _learnUploadedPptx(): array {
+    $f = $_FILES['file'] ?? null;
+    if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $err = (int)($f['error'] ?? UPLOAD_ERR_NO_FILE);
+        throw new LearnException(in_array($err, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+            ? 'Ukuran berkas melebihi batas server (maks. 40 MB).' : 'Pilih berkas PowerPoint (.pptx) untuk diunggah.', 422);
+    }
+    $name = (string)$f['name'];
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    if ($ext === 'ppt') throw new LearnException('Format .ppt lama belum didukung. Buka di PowerPoint lalu Simpan Sebagai .pptx.', 422);
+    if ($ext !== 'pptx') throw new LearnException('Hanya berkas .pptx yang didukung', 422);
+    if ((int)$f['size'] > 40 * 1024 * 1024) throw new LearnException('Ukuran berkas maksimal 40 MB', 422);
+    return [(string)$f['tmp_name'], $name];
+}
+
+/** Render gambar slide; kegagalan render tidak menggagalkan impor (slide tetap tampil sebagai teks). */
+function _learnTryRender(int $materialId, string $path, array $parsed): array {
+    if (!slideRenderAvailable()) return ['rendered' => 0, 'render_error' => 'Perender slide belum tersedia di server; slide ditampilkan sebagai teks.'];
+    $hidden = [];
+    foreach ($parsed as $s) $hidden[(int)$s['slide_no']] = !empty($s['hidden']);
+    @set_time_limit(170);
+    try {
+        return ['rendered' => learnApplySlideRender($materialId, $path, $hidden, count($parsed)), 'render_error' => null];
+    } catch (SlideRenderException $e) {
+        return ['rendered' => 0, 'render_error' => $e->getMessage()];
     }
 }
 
@@ -28,7 +59,7 @@ function _learnRequirePost(): void {
 function learn_status(): void {
     requirePengajar();
     $cfg = geminiConfig();
-    jsonSuccess(['ai_configured' => !empty($cfg['keys']), 'model' => $cfg['model'], 'max_per_slide' => LEARN_MAX_QUESTIONS_PER_SLIDE]);
+    jsonSuccess(['ai_configured' => !empty($cfg['keys']), 'model' => $cfg['model'], 'max_per_slide' => LEARN_MAX_QUESTIONS_PER_SLIDE, 'render_available' => slideRenderAvailable()]);
 }
 
 function learn_list(): void {
@@ -85,50 +116,60 @@ function learn_create(): void {
     });
 }
 
-/** Impor PPTX (multipart: file, title?, category_id?, material_id? untuk menambah slide ke materi yang ada). */
+/** Impor PPTX (multipart: file, title?, category_id?) → materi baru + gambar slide asli. */
 function learn_import(): void {
     $user = requirePengajar();
     _learnRequirePost();
     _learnRun(function () use ($user) {
         learnEnsureTables();
-        $f = $_FILES['file'] ?? null;
-        if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            $err = (int)($f['error'] ?? UPLOAD_ERR_NO_FILE);
-            throw new LearnException(in_array($err, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
-                ? 'Ukuran berkas melebihi batas server (maks. 40 MB).' : 'Pilih berkas PowerPoint (.pptx) untuk diunggah.', 422);
-        }
-        $name = (string)$f['name'];
-        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-        if ($ext === 'ppt') throw new LearnException('Format .ppt lama belum didukung. Buka di PowerPoint lalu Simpan Sebagai .pptx.', 422);
-        if ($ext !== 'pptx') throw new LearnException('Hanya berkas .pptx yang didukung', 422);
-        if ((int)$f['size'] > 40 * 1024 * 1024) throw new LearnException('Ukuran berkas maksimal 40 MB', 422);
+        [$tmp, $name] = _learnUploadedPptx();
+        $parsed = pptxExtractSlides($tmp);
 
-        $parsed = pptxExtractSlides((string)$f['tmp_name']);
-
-        $materialId = (int)($_POST['material_id'] ?? 0);
-        if ($materialId > 0) {
-            $m = learnMaterialFor($user, $materialId);
-            $start = (int)(DB::one('SELECT COALESCE(MAX(slide_no), 0) AS m FROM learn_slides WHERE material_id = ?', [$materialId])['m'] ?? 0);
-        } else {
-            $title = mb_substr(sanitizeString((string)($_POST['title'] ?? '')), 0, 200);
-            if (mb_strlen($title) < 3) $title = mb_substr(pathinfo($name, PATHINFO_FILENAME), 0, 200);
-            if (mb_strlen($title) < 3) $title = 'Materi ' . date('Y-m-d H:i');
-            $categoryId = (int)($_POST['category_id'] ?? 0) ?: null;
-            DB::execute('INSERT INTO learn_materials (title, category_id, created_by, source_name) VALUES (?, ?, ?, ?)',
-                [$title, $categoryId, $user['id'], mb_substr(basename($name), 0, 255)]);
-            $materialId = (int)DB::lastId();
-            $start = 0;
-        }
+        $title = mb_substr(sanitizeString((string)($_POST['title'] ?? '')), 0, 200);
+        if (mb_strlen($title) < 3) $title = mb_substr(pathinfo($name, PATHINFO_FILENAME), 0, 200);
+        if (mb_strlen($title) < 3) $title = 'Materi ' . date('Y-m-d H:i');
+        $categoryId = (int)($_POST['category_id'] ?? 0) ?: null;
+        DB::execute('INSERT INTO learn_materials (title, category_id, created_by, source_name) VALUES (?, ?, ?, ?)',
+            [$title, $categoryId, $user['id'], mb_substr(basename($name), 0, 255)]);
+        $materialId = (int)DB::lastId();
 
         foreach ($parsed as $s) {
             $hasContent = $s['title'] !== '' || trim($s['body']) !== '' || $s['images'];
-            DB::execute('INSERT INTO learn_slides (material_id, slide_no, title, body, notes, images, is_selected, question_count) VALUES (?, ?, ?, ?, ?, ?, ?, 2)',
-                [$materialId, $start + $s['slide_no'], $s['title'], $s['body'], $s['notes'], '[]', $hasContent ? 1 : 0]);
+            $selected = $hasContent && empty($s['hidden']) ? 1 : 0;
+            DB::execute('INSERT INTO learn_slides (material_id, slide_no, title, body, notes, images, source_slide_no, is_selected, question_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2)',
+                [$materialId, $s['slide_no'], $s['title'], $s['body'], $s['notes'], '[]', $s['slide_no'], $selected]);
             $slideId = (int)DB::lastId();
             $paths = learnStoreImages($materialId, $slideId, $s['images']);
             if ($paths) DB::execute('UPDATE learn_slides SET images = ? WHERE id = ?', [json_encode($paths), $slideId]);
         }
-        jsonSuccess(learnMaterialPayload(learnMaterialFor($user, $materialId)), count($parsed) . ' slide berhasil diimpor', 201);
+        $render = _learnTryRender($materialId, $tmp, $parsed);
+        $payload = learnMaterialPayload(learnMaterialFor($user, $materialId));
+        $payload['render'] = $render;
+        $msg = count($parsed) . ' slide berhasil diimpor' . ($render['rendered'] ? ' (' . $render['rendered'] . ' gambar slide)' : '');
+        jsonSuccess($payload, $msg, 201);
+    });
+}
+
+/** Render ulang gambar slide dari berkas PPTX asal (multipart: material_id, file). */
+function learn_render(): void {
+    $user = requirePengajar();
+    _learnRequirePost();
+    _learnRun(function () use ($user) {
+        learnEnsureTables();
+        $m = learnMaterialFor($user, (int)($_POST['material_id'] ?? 0));
+        if (!slideRenderAvailable()) throw new LearnException('Perender slide (LibreOffice) belum tersedia di server.', 503);
+        [$tmp] = _learnUploadedPptx();
+        $parsed = pptxExtractSlides($tmp);
+        $linked = (int)(DB::one('SELECT COUNT(*) AS n FROM learn_slides WHERE material_id = ? AND source_slide_no IS NOT NULL', [(int)$m['id']])['n'] ?? 0);
+        if (!$linked) throw new LearnException('Materi ini tidak berasal dari impor PPTX, jadi tidak ada slide yang bisa dirender.', 422);
+        $maxNo = (int)(DB::one('SELECT MAX(source_slide_no) AS n FROM learn_slides WHERE material_id = ?', [(int)$m['id']])['n'] ?? 0);
+        if ($maxNo > count($parsed)) throw new LearnException('Berkas ini hanya memiliki ' . count($parsed) . ' slide, sedangkan materi memerlukan slide sampai nomor ' . $maxNo . '. Unggah berkas PPTX asal yang sama.', 422);
+        $hidden = [];
+        foreach ($parsed as $s) $hidden[(int)$s['slide_no']] = !empty($s['hidden']);
+        @set_time_limit(170);
+        $n = learnApplySlideRender((int)$m['id'], $tmp, $hidden, count($parsed));
+        DB::execute('UPDATE learn_materials SET updated_at = NOW() WHERE id = ?', [(int)$m['id']]);
+        jsonSuccess(learnMaterialPayload(learnMaterialFor($user, (int)$m['id'])), $n . ' gambar slide diperbarui');
     });
 }
 

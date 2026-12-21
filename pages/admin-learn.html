@@ -92,6 +92,11 @@
       <div class="flex flex-wrap items-center gap-2 mb-3 text-sm">
         <span class="font-medium text-gray-700 dark:text-gray-300" x-text="selectedSlides.length + ' dari ' + (material?.slides?.length || 0) + ' slide ditampilkan · rencana ' + totalPlanned + ' soal'"></span>
         <span class="flex-1"></span>
+        <label x-show="status.render_available && hasSourceSlides" class="btn-secondary text-xs min-h-10 cursor-pointer" :class="rendering && 'opacity-60 pointer-events-none'"
+               :title="'Unggah ulang berkas PPTX asal untuk membuat/memperbarui gambar slide' + (missingSlideImages ? ' (' + missingSlideImages + ' slide belum bergambar)' : '')">
+          <input type="file" accept=".pptx" class="sr-only" @change="rerender($event.target.files[0]); $event.target.value = ''">
+          <span x-text="rendering ? 'Merender slide…' : (missingSlideImages ? '🖼️ Buat gambar slide (' + missingSlideImages + ')' : '🖼️ Perbarui gambar slide')"></span>
+        </label>
         <button type="button" @click="setAllSelected(true)" class="btn-secondary text-xs min-h-10">Pilih semua</button>
         <button type="button" @click="setAllSelected(false)" class="btn-secondary text-xs min-h-10">Kosongkan</button>
         <label class="flex items-center gap-1 text-xs">Soal/slide untuk semua:
@@ -112,9 +117,15 @@
               </label>
               <div class="flex-1 min-w-0">
                 <template x-if="editingSlideId !== s.id">
-                  <div>
-                    <p class="font-semibold text-gray-900 dark:text-white break-words" x-text="s.title || '(tanpa judul)'"></p>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line break-words line-clamp-6" x-text="slidePreview(s) || '(tidak ada teks)'"></p>
+                  <div class="flex flex-col sm:flex-row gap-3">
+                    <a x-show="s.slide_image" :href="s.slide_image ? imageUrl(s.slide_image) : '#'" target="_blank" rel="noopener" class="shrink-0" :aria-label="'Buka gambar slide ' + (i + 1)">
+                      <img x-show="s.slide_image" :src="s.slide_image ? imageUrl(s.slide_image) : ''" alt="" loading="lazy" class="w-full sm:w-56 aspect-video object-contain rounded border border-gray-200 dark:border-gray-700 bg-white">
+                    </a>
+                    <div class="min-w-0">
+                      <p class="font-semibold text-gray-900 dark:text-white break-words" x-text="s.title || '(tanpa judul)'"></p>
+                      <p x-show="s.slide_image" class="text-xs text-gray-500 dark:text-gray-400">Siswa melihat gambar slide asli. Teks di bawah dipakai AI untuk menyusun soal.</p>
+                      <p class="mt-1 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line break-words line-clamp-6" x-text="slidePreview(s) || '(tidak ada teks)'"></p>
+                    </div>
                   </div>
                 </template>
                 <template x-if="editingSlideId === s.id">
@@ -124,7 +135,7 @@
                     <button type="button" @click="editingSlideId = null" class="btn-secondary text-xs">Selesai edit</button>
                   </div>
                 </template>
-                <div x-show="s.images?.length" class="mt-2 flex flex-wrap gap-2">
+                <div x-show="!s.slide_image && s.images?.length" class="mt-2 flex flex-wrap gap-2">
                   <template x-for="img in s.images" :key="img">
                     <img :src="imageUrl(img)" alt="Gambar pada slide" loading="lazy" class="h-20 max-w-[9rem] object-contain rounded border border-gray-200 dark:border-gray-700 bg-white">
                   </template>
@@ -192,6 +203,7 @@
                 <p class="font-semibold text-gray-900 dark:text-white break-words" x-text="s.title || '(tanpa judul)'"></p>
                 <details class="text-sm text-gray-600 dark:text-gray-300">
                   <summary class="cursor-pointer text-xs text-primary-700 dark:text-primary-300">Lihat isi slide</summary>
+                  <img x-show="s.slide_image" :src="s.slide_image ? imageUrl(s.slide_image) : ''" alt="Slide asli" loading="lazy" class="mt-2 w-full max-w-xl aspect-video object-contain rounded border border-gray-200 dark:border-gray-700 bg-white">
                   <p class="mt-1 whitespace-pre-line break-words" x-text="s.body || '(tidak ada teks)'"></p>
                   <div x-show="s.images?.length" class="mt-2 flex flex-wrap gap-2">
                     <template x-for="img in s.images" :key="img"><img :src="imageUrl(img)" alt="Gambar pada slide" loading="lazy" class="h-24 max-w-[12rem] object-contain rounded border border-gray-200 dark:border-gray-700 bg-white"></template>
@@ -362,7 +374,7 @@
     <dialog x-init="$nextTick(() => $el.showModal())" @cancel.prevent="if (!importForm.uploading) { $el.close(); importForm.open = false; }"
             aria-labelledby="learn-import-heading" class="modal-box class-reference-dialog p-4 sm:p-6 text-gray-900 dark:text-gray-100">
       <h3 id="learn-import-heading" class="text-lg font-bold mb-1">Impor materi PowerPoint</h3>
-      <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Berkas .pptx maksimal 40 MB. Teks, catatan pembicara, dan gambar setiap slide akan dibaca.</p>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Berkas .pptx maksimal 40 MB. Setiap slide dirender menjadi gambar asli untuk siswa, sedangkan teks dan catatannya dibaca AI untuk menyusun soal. Proses ini bisa memakan waktu hingga satu menit.</p>
       <div class="space-y-3">
         <div>
           <label for="learn-import-file" class="form-label">Berkas .pptx</label>

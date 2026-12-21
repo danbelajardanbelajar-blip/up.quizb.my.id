@@ -11,7 +11,8 @@ function LearnStudio() {
     step: 'slides',          // slides | review | publish
     loading: false,
     error: '',
-    status: { ai_configured: false, model: '', max_per_slide: 10 },
+    status: { ai_configured: false, model: '', max_per_slide: 10, render_available: false },
+    rendering: false,
     materials: [],
     categories: [],
     material: null,          // payload learn.get
@@ -76,7 +77,8 @@ function LearnStudio() {
         if (f.category_id) fd.append('category_id', f.category_id);
         const m = await api.upload('learn.import', fd);
         f.open = false;
-        this.showToast((m.slides?.length || 0) + ' slide berhasil diimpor', 'success', '✅');
+        if (m.render?.render_error) this.showToast('Slide diimpor sebagai teks: ' + m.render.render_error, 'warning', '⚠️');
+        else this.showToast((m.slides?.length || 0) + ' slide diimpor beserta gambar slide asli', 'success', '✅');
         this.enterEditor(m);
       } catch (e) { f.error = e.message || 'Impor gagal.'; }
       finally { f.uploading = false; }
@@ -126,6 +128,26 @@ function LearnStudio() {
         if (this.material?.id === m.id) { this.view = 'list'; this.material = null; }
         await this.loadMaterials();
       } catch (e) { this.showToast(e.message, 'error', '❌'); }
+    },
+
+    get hasSourceSlides() { return (this.material?.slides || []).some(s => s.source_slide_no); },
+    get missingSlideImages() { return (this.material?.slides || []).filter(s => s.source_slide_no && !s.slide_image).length; },
+    async rerender(file) {
+      if (!file) return;
+      if (!/\.pptx$/i.test(file.name)) { this.showToast('Pilih berkas .pptx asal materi ini.', 'warning', '⚠️'); return; }
+      if (this.dirty && !(await this.saveSlides(true))) return;
+      this.rendering = true;
+      try {
+        const fd = new FormData();
+        fd.append('material_id', this.material.id);
+        fd.append('file', file);
+        const m = await api.upload('learn.render', fd);
+        const drafts = new Map(this.material.slides.map(s => [s.id, s.drafts]));
+        m.slides.forEach(s => { if (!s.drafts?.length && drafts.has(s.id)) s.drafts = drafts.get(s.id); });
+        this.material = m;
+        this.showToast('Gambar slide diperbarui', 'success', '🖼️');
+      } catch (e) { this.showToast(e.message, 'error', '❌'); }
+      finally { this.rendering = false; }
     },
 
     // ---------- Langkah 1: slide ----------

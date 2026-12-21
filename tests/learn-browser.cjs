@@ -18,6 +18,7 @@ const shell = `<!doctype html>
   <link rel="stylesheet" href="/assets/css/app.css">
   <script src="/assets/js/utils.v5.js"></script>
   <script src="/assets/js/quiz-engine.v6.js"></script>
+  <script src="/assets/js/slide-zoom.v1.js"></script>
   <script src="/assets/js/learn-studio.v1.js"></script>
   <script src="/assets/js/app.v5.js"></script>
   <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -52,6 +53,7 @@ async function run() {
       const url = new URL(req.url());
       if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: shell });
       if (url.pathname.startsWith('/assets/')) return route.fulfill({ path: path.join(root, url.pathname.slice(1)) });
+      if (url.pathname.startsWith('/uploads/learn/')) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#fff"/><text x="80" y="200" font-size="120">Komponen Ekosistem</text></svg>' });
       if (url.pathname !== '/api.php') return route.fulfill({ status: 404, body: '' });
       const action = url.searchParams.get('action');
       let body = null;
@@ -87,7 +89,7 @@ async function run() {
             ],
             learn_slides: [
               { id: 11, slide_no: 1, title: 'Pengantar Ekosistem', body: 'Isi pengantar', images: [], question_ids: [] },
-              { id: 12, slide_no: 2, title: 'Komponen Ekosistem', body: 'Biotik dan abiotik', images: [], question_ids: [501, 502] },
+              { id: 12, slide_no: 2, title: 'Komponen Ekosistem', body: 'Biotik dan abiotik', images: [], slide_image: 'uploads/learn/3/slide_12_abc.jpg', question_ids: [501, 502] },
             ],
           }; break;
         case 'attempt.submit': data = { attempt_id: 900, score: 50 }; break;
@@ -146,7 +148,29 @@ async function run() {
     await page.getByRole('button', { name: 'Mulai Sekarang ▶' }).click();
     await page.getByRole('heading', { name: 'Pengantar Ekosistem' }).waitFor();
     await page.getByRole('button', { name: 'Slide berikutnya →' }).click();
-    await page.getByRole('heading', { name: 'Komponen Ekosistem' }).waitFor();
+    // Slide asli: gambar + zoom, tanpa transkrip teks
+    const viewer = page.getByRole('region', { name: 'Slide 2, dapat diperbesar' });
+    await viewer.waitFor();
+    await viewer.getByRole('img', { name: 'Slide 2: Komponen Ekosistem' }).waitFor();
+    assert.equal(await page.getByText('Biotik dan abiotik').count(), 0, 'transkrip tidak ditampilkan');
+    await page.waitForFunction(() => document.querySelector('.learn-slide-viewer img')?.complete);
+    assert.equal(await viewer.getByText('100%').count(), 1);
+    assert(await viewer.getByRole('button', { name: 'Perkecil' }).isDisabled());
+    await viewer.getByRole('button', { name: 'Perbesar' }).click();
+    await viewer.getByText('150%').waitFor();
+    await viewer.getByRole('button', { name: 'Perbesar' }).click();
+    await viewer.getByText('200%').waitFor();
+    const transform = await page.evaluate(() => document.querySelector('.learn-slide-viewer img').style.transform);
+    assert.match(transform, /scale\(2\)/);
+    // seret untuk menggeser saat diperbesar
+    const box = await viewer.locator('img').boundingBox();
+    await page.mouse.move(box.x + box.width / 4, box.y + box.height / 4);
+    await page.mouse.down(); await page.mouse.move(box.x + box.width / 4 + 60, box.y + box.height / 4 + 30, { steps: 4 }); await page.mouse.up();
+    assert.notEqual(await page.evaluate(() => document.querySelector('.learn-slide-viewer img').style.transform), transform, 'gambar dapat digeser');
+    await viewer.getByRole('button', { name: 'Pas layar' }).click();
+    await viewer.getByText('100%').waitFor();
+    await viewer.focus(); await page.keyboard.press('+');
+    await viewer.getByText('150%').waitFor();
     await page.getByText('Berikutnya: 2 soal dari slide ini.').waitFor();
     await page.getByRole('button', { name: 'Jawab soal →' }).click();
     await page.getByText('Soal slide 2 nomor 1').waitFor();
@@ -156,7 +180,7 @@ async function run() {
     await page.getByText('💡 Pembahasan satu').waitFor();
     assert(await page.getByRole('button', { name: /Benar/ }).isDisabled(), 'jawaban terkunci');
     await page.getByRole('button', { name: '📖 Lihat materi' }).click();
-    await page.getByText('Biotik dan abiotik').waitFor();
+    await page.getByRole('region', { name: 'Slide 2, dapat diperbesar' }).getByText('100%').waitFor();
     await page.getByRole('button', { name: 'Lanjut →' }).click();
     await page.getByText('Soal slide 2 nomor 2').waitFor();
     await page.getByRole('button', { name: /q$/ }).click();

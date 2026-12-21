@@ -91,7 +91,8 @@ function _pptxParagraphs(DOMXPath $xp, DOMNode $ctx): array {
 
 /**
  * Uraikan berkas .pptx. Mengembalikan daftar slide:
- * [ ['slide_no'=>1,'title'=>..,'body'=>..,'notes'=>..,'images'=>[['ext'=>'png','data'=>bytes], ...]], ... ]
+ * [ ['slide_no'=>1,'hidden'=>false,'title'=>..,'body'=>..,'notes'=>..,'images'=>[['ext'=>'png','data'=>bytes], ...]], ... ]
+ * 'hidden' = slide disembunyikan di PowerPoint (show="0"); LibreOffice tidak merendernya.
  */
 function pptxExtractSlides(string $path): array {
     if (!class_exists('ZipArchive')) throw new PptxException('Ekstensi ZIP PHP tidak tersedia di server.');
@@ -118,6 +119,8 @@ function pptxExtractSlides(string $path): array {
             $xp = _pptxDom(_pptxRead($zip, $slidePath, PPTX_MAX_XML_BYTES));
             if (!$xp) continue;
             $rels = _pptxRels($zip, $slidePath);
+            $rootEl = $xp->document->documentElement;
+            $hidden = $rootEl instanceof DOMElement && $rootEl->getAttribute('show') === '0';
 
             $titleLines = [];
             $bodyLines  = [];
@@ -176,6 +179,7 @@ function pptxExtractSlides(string $path): array {
 
             $slides[] = [
                 'slide_no' => $i + 1,
+                'hidden'   => $hidden,
                 'title'    => mb_substr(_pptxCleanText(implode(' ', $titleLines)), 0, 250),
                 'body'     => mb_substr(implode("\n", $bodyLines), 0, 20000),
                 'notes'    => mb_substr($notes, 0, 8000),

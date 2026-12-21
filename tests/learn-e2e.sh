@@ -30,10 +30,15 @@ R=$(curl -s -b $J "$B?action=learn.status"); ok $(echo "$R" | py 'print(1 if d["
 echo "[B] Impor PPTX → pilih slide"
 R=$(curl -s -b $J -c $J -H "X-CSRF-Token: $(csrf)" -F "file=@$D/tests/sample-learn.pptx" -F "title=Ekosistem E2E" -F "category_id=$CAT" "$B?action=learn.import")
 MID=$(echo "$R" | py 'print(d["data"]["id"])' 2>/dev/null || echo 0)
-ok $(echo "$R" | py 'print(1 if len(d["data"]["slides"])==4 else 0)') "learn.import: 4 slide (material $MID)"
+ok $(echo "$R" | py 'print(1 if len(d["data"]["slides"])==6 else 0)') "learn.import: 6 slide (material $MID)"
+ok $(echo "$R" | py 's=d["data"]["slides"]; print(1 if d["data"]["render"]["rendered"]==5 and s[4]["slide_image"] is None and all(s[i]["slide_image"] for i in (0,1,2,3,5)) else 0)') "learn.import: 5 gambar slide asli, slide tersembunyi dilewati"
+IMG=$(echo "$R" | py 'print(d["data"]["slides"][1]["slide_image"])')
+ok $([ "$(curl -s -o /dev/null -w '%{http_code}:%{content_type}' "http://127.0.0.1:8099/$IMG")" = "200:image/jpeg" ] && echo 1 || echo 0) "gambar slide dapat diakses ($IMG)"
 SL=$(echo "$R" | py 'print(" ".join(str(s["id"]) for s in d["data"]["slides"]))'); set -- $SL; S1=$1; S2=$2; S3=$3; S4=$4
 R=$(post learn.save_slides "{\"material_id\":$MID,\"slides\":[{\"id\":$S1,\"title\":\"Ekosistem dan Rantai Makanan\",\"body\":\"IPA\",\"is_selected\":0,\"question_count\":2},{\"id\":$S2,\"title\":\"Komponen Ekosistem\",\"body\":\"Biotik dan abiotik saling bergantung.\",\"is_selected\":1,\"question_count\":2},{\"id\":$S3,\"title\":\"Piramida Energi\",\"body\":\"Produsen | 10000 kJ\\nKonsumen I | 1000 kJ\",\"is_selected\":1,\"question_count\":1}]}")
-ok $(echo "$R" | py 'print(1 if [s["is_selected"] for s in d["data"]["slides"]]==[0,1,1] else 0)') "learn.save_slides: pilihan tersimpan, slide 4 terhapus"
+ok $(echo "$R" | py 'print(1 if [s["is_selected"] for s in d["data"]["slides"]]==[0,1,1] else 0)') "learn.save_slides: pilihan tersimpan, slide lain terhapus"
+R=$(curl -s -b $J -c $J -H "X-CSRF-Token: $(csrf)" -F "material_id=$MID" -F "file=@$D/tests/sample-learn.pptx" "$B?action=learn.render")
+ok $(echo "$R" | py 'print(1 if d.get("success") and all(s["slide_image"] for s in d["data"]["slides"]) else 0)') "learn.render: gambar slide diperbarui dari PPTX asal"
 
 echo "[C] Generate Gemini → review → manual"
 R=$(post learn.generate "{\"material_id\":$MID,\"slide_id\":$S2,\"count\":2}")
@@ -53,6 +58,7 @@ ok $(echo "$R" | py 'print(1 if int(d["data"]["quiz"]["total_questions"])>=3 els
 R=$(curl -s -b $J "$B?action=quiz.get&id=$QID"); ok $(echo "$R" | py 'print(1 if d["data"]["has_learn"] else 0)') "quiz.get: has_learn=true"
 R=$(curl -s -b $J "$B?action=quiz.questions&id=$QID&mode=learn")
 ok $(echo "$R" | py 'print(1 if len(d["data"]["learn_slides"])==2 and all("correct_option_id" in q and "explanation" in q for q in d["data"]["questions"]) else 0)') "quiz.questions mode=learn: 2 slide, kunci+pembahasan"
+ok $(echo "$R" | py 'print(1 if all(s.get("slide_image") for s in d["data"]["learn_slides"]) else 0)') "quiz.questions: slide pemain berupa gambar slide asli"
 ok $(echo "$R" | py 'qs=[q["id"] for q in d["data"]["questions"]]; order=[i for s in d["data"]["learn_slides"] for i in s["question_ids"]]; print(1 if qs[:len(order)]==order else 0)') "urutan soal mengikuti slide"
 ANS=$(echo "$R" | py 'print(json.dumps({"quiz_id":d["data"]["quiz"]["id"],"mode":"learn","question_ids":[q["id"] for q in d["data"]["questions"]],"answers":[{"question_id":q["id"],"option_id":q["correct_option_id"]} for q in d["data"]["questions"]],"time_taken":42}))')
 R=$(post attempt.submit "$ANS"); AID=$(echo "$R" | py 'print(d["data"]["attempt_id"])')

@@ -387,6 +387,35 @@
         <template x-if="learnStep?.type === 'slide' || (learnStep?.type === 'question' && learnPeek && learnSlide)">
           <article class="card p-5 sm:p-7 mb-5 animate-fade-in border-l-4 border-teal-400" :key="'slide-' + learnStepIndex + '-' + learnPeek">
             <p class="text-xs font-semibold uppercase tracking-wide text-teal-600 dark:text-teal-400 mb-1" x-text="'📘 Materi · Slide ' + ((learnStep?.slideIndex ?? 0) + 1)"></p>
+            <!-- Slide asli (gambar render PPTX) dengan zoom -->
+            <template x-if="learnSlide?.slide_image">
+              <div x-data="slideZoom()" x-effect="learnSlide?.slide_image; reset()"
+                   @fullscreenchange.document="syncFull()" @webkitfullscreenchange.document="syncFull()" @resize.window="reset()"
+                   @keydown="onKey($event)" tabindex="0" role="region" :aria-label="'Slide ' + ((learnStep?.slideIndex ?? 0) + 1) + ', dapat diperbesar'"
+                   class="learn-slide-viewer rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+                   :class="isFull ? 'flex flex-col bg-black' : ''">
+                <div x-ref="viewport" class="relative overflow-hidden flex items-center justify-center select-none touch-none"
+                     :class="isFull ? 'flex-1' : 'aspect-video'"
+                     @wheel="onWheel($event)" @dblclick="onDblClick($event)"
+                     @pointerdown="onPointerDown($event)" @pointermove="onPointerMove($event)" @pointerup="onPointerUp($event)" @pointercancel="onPointerUp($event)">
+                  <img x-ref="img" :src="learnImageUrl(learnSlide.slide_image)" draggable="false" @load="reset()"
+                       :alt="'Slide ' + ((learnStep?.slideIndex ?? 0) + 1) + (learnSlide?.title ? ': ' + learnSlide.title : '')"
+                       class="max-w-full max-h-full object-contain bg-white shadow" :style="imgStyle">
+                </div>
+                <div class="flex items-center justify-center gap-1 sm:gap-2 px-2 py-2 bg-white/90 dark:bg-gray-800/90 border-t border-gray-200 dark:border-gray-700 text-sm">
+                  <button type="button" @click="zoomOut()" :disabled="!canZoomOut" class="w-10 h-10 rounded-lg border border-gray-200 dark:border-gray-600 font-bold disabled:opacity-40" aria-label="Perkecil">−</button>
+                  <span class="w-14 text-center tabular-nums text-gray-700 dark:text-gray-200" x-text="zoomPercent" aria-live="polite"></span>
+                  <button type="button" @click="zoomIn()" :disabled="!canZoomIn" class="w-10 h-10 rounded-lg border border-gray-200 dark:border-gray-600 font-bold disabled:opacity-40" aria-label="Perbesar">+</button>
+                  <button type="button" @click="reset()" :disabled="!canZoomOut" class="h-10 px-3 rounded-lg border border-gray-200 dark:border-gray-600 disabled:opacity-40">Pas layar</button>
+                  <button type="button" @click="toggleFull()" class="h-10 px-3 rounded-lg border border-gray-200 dark:border-gray-600" x-text="isFull ? '✕ Keluar' : '⛶ Layar penuh'"></button>
+                </div>
+              </div>
+            </template>
+            <p x-show="learnSlide?.slide_image" class="mt-2 text-xs text-gray-500 dark:text-gray-400">Cubit dua jari atau Ctrl + gulir untuk memperbesar, seret untuk menggeser, klik ganda untuk 2×.</p>
+
+            <!-- Materi teks (slide manual / render belum tersedia) -->
+            <template x-if="!learnSlide?.slide_image">
+              <div>
             <h2 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 break-words" dir="auto" x-text="learnSlide?.title || 'Materi'"></h2>
             <div class="text-gray-700 dark:text-gray-200 leading-relaxed whitespace-pre-line break-words" dir="auto" x-text="learnSlide?.body || ''"></div>
             <div x-show="learnSlide?.images?.length" class="mt-4 grid gap-3" :class="(learnSlide?.images?.length || 0) > 1 ? 'sm:grid-cols-2' : ''">
@@ -396,6 +425,8 @@
                 </a>
               </template>
             </div>
+              </div>
+            </template>
             <p x-show="learnStep?.type === 'slide' && learnSlideQuestionCount(learnSlide)" class="mt-4 text-sm text-teal-700 dark:text-teal-300 font-medium"
                x-text="'Berikutnya: ' + learnSlideQuestionCount(learnSlide) + ' soal dari slide ini.'"></p>
             <button type="button" x-show="learnStep?.type === 'question'" @click="learnPeek = false" class="mt-4 text-sm text-primary-600 dark:text-primary-400 hover:underline">Tutup materi ↑</button>
