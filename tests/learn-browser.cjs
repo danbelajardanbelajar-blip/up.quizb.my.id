@@ -46,6 +46,7 @@ async function run() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   const calls = [];
   let mat = material();
+  let genFailOnce = true;
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     await context.route(origin + '/**', async route => {
@@ -71,6 +72,7 @@ async function run() {
           body.slides.forEach((s, i) => Object.assign(mat.slides[i], { is_selected: s.is_selected, question_count: s.question_count }));
           data = mat; break;
         case 'learn.generate': {
+          if (genFailOnce) { genFailOnce = false; status = 502; message = 'Server Gemini sedang sibuk (kelebihan permintaan di Google).'; break; }
           const s = mat.slides.find(x => x.id === body.slide_id);
           s.drafts = [draft(101, s.id), draft(102, s.id)];
           data = { drafts: s.drafts, generated: 2, model: 'gemini-uji' }; break;
@@ -122,8 +124,12 @@ async function run() {
     assert.deepEqual(save.body.slides.map(s => s.is_selected), [0, 1], 'pilihan slide terkirim');
     assert.equal(save.body.slides[1].question_count, 3, 'jumlah soal per slide terkirim');
     // Langkah 2: generate, setujui, edit
-    await page.getByRole('button', { name: '✨ Generate', exact: true }).click();
-    await page.getByText('Analisis kasus 101?').waitFor();
+    // Generate semua: panggilan pertama gagal (Gemini sibuk) → dicoba ulang otomatis
+    await page.getByRole('button', { name: '✨ Generate slide yang belum punya soal' }).click();
+    await page.getByText(/Mencoba ulang 1 slide yang gagal/).waitFor();
+    await page.getByText('Analisis kasus 101?').waitFor({ timeout: 20000 });
+    assert.equal(calls.filter(c => c.action === 'learn.generate').length, 2, 'slide gagal dicoba ulang sekali');
+    assert.equal(await page.getByText('Sebagian slide gagal dibuatkan soal').isVisible(), false, 'tidak ada sisa galat setelah coba ulang berhasil');
     assert.equal(calls.find(c => c.action === 'learn.generate').body.count, 3);
     await page.getByRole('button', { name: '✓ Setujui slide ini' }).click();
     await page.getByText('Disetujui', { exact: true }).first().waitFor();

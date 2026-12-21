@@ -317,14 +317,23 @@ function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla
     $prompt = learnBuildPrompt($material, $slide, $all, $count);
     $parts = array_merge([['text' => $prompt]], learnImageParts($slide));
 
-    $generator = $generator ?? fn(array $p) => geminiGenerate($p, [
+    // Seluruh pembuatan soal satu slide dibatasi ~95 detik agar tidak melewati batas nginx (120 dtk).
+    $started = microtime(true);
+    $generator = $generator ?? fn(array $p, float $deadline) => geminiGenerate($p, [
         'system' => LEARN_SYSTEM_PROMPT, 'schema' => learnGenerationSchema(),
-        'temperature' => 0.7, 'max_tokens' => 8192, 'timeout' => 100,
+        'temperature' => 0.7, 'max_tokens' => 8192, 'deadline' => $deadline, 'attempt_timeout' => 40,
     ]);
     $questions = [];
     $model = '';
     for ($try = 0; $try < 2 && count($questions) < $count; $try++) {
-        $reply = $generator($parts);
+        $left = 95 - (microtime(true) - $started);
+        if ($try > 0 && $left < 15) break;
+        try {
+            $reply = $generator($parts, $left);
+        } catch (GeminiException $e) {
+            if ($questions) break; // simpan soal sah dari percobaan pertama
+            throw $e;
+        }
         $model = $reply['model'] ?? '';
         $text = trim(preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim((string)$reply['text'])));
         $fresh = learnNormalizeGenerated(json_decode($text, true), $count - count($questions));

@@ -1,0 +1,189 @@
+{
+  "recorded_at_wib": "2026-12-21T14:11:52+07:00",
+  "baseline": "a82041d8c12f055b91d04de048b5a8ebeaca6213",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "assets/js/learn-studio.v1.js",
+      "last_write_wib": "2026-12-21T14:09:22+07:00",
+      "sha256": "f23e0bf0ef8812b70d325b0716ffaeb4917a4bc044fae1fb26b779f906bf571a",
+      "hunks": [
+        {
+          "old_start": 24,
+          "old_count": 1,
+          "new_start": 24,
+          "new_count": 1,
+          "section": "function LearnStudio() {"
+        },
+        {
+          "old_start": 235,
+          "old_count": 1,
+          "new_start": 235,
+          "new_count": 1,
+          "section": "function LearnStudio() {"
+        },
+        {
+          "old_start": 239,
+          "old_count": 5,
+          "new_start": 239,
+          "new_count": 4,
+          "section": "function LearnStudio() {"
+        },
+        {
+          "old_start": 250,
+          "old_count": 3,
+          "new_start": 249,
+          "new_count": 26,
+          "section": "function LearnStudio() {"
+        }
+      ]
+    },
+    {
+      "file": "includes/gemini.php",
+      "last_write_wib": "2026-12-21T14:08:58+07:00",
+      "sha256": "7021fd192e7c739af620274f40ba554333a7cccc67116b471687adedb5f8124a",
+      "hunks": [
+        {
+          "old_start": 12,
+          "old_count": 0,
+          "new_start": 13,
+          "new_count": 2,
+          "section": "const QUIZB_GEMINI_MODEL_PATTERN = '/^gemini-[a-z0-9._-]{1,70}$/';"
+        },
+        {
+          "old_start": 52,
+          "old_count": 0,
+          "new_start": 55,
+          "new_count": 3,
+          "section": "function geminiConfigured(): bool {"
+        },
+        {
+          "old_start": 58,
+          "old_count": 1,
+          "new_start": 63,
+          "new_count": 4,
+          "section": "function geminiGenerate(array $parts, array $opts = []): array {"
+        },
+        {
+          "old_start": 70,
+          "old_count": 0,
+          "new_start": 79,
+          "new_count": 1,
+          "section": "function geminiGenerate(array $parts, array $opts = []): array {"
+        },
+        {
+          "old_start": 72,
+          "old_count": 15,
+          "new_start": 81,
+          "new_count": 21,
+          "section": "function geminiGenerate(array $parts, array $opts = []): array {"
+        },
+        {
+          "old_start": 88,
+          "old_count": 9,
+          "new_start": 103,
+          "new_count": 29,
+          "section": "function geminiGenerate(array $parts, array $opts = []): array {"
+        },
+        {
+          "old_start": 98,
+          "old_count": 8,
+          "new_start": 132,
+          "new_count": 0,
+          "section": "function geminiGenerate(array $parts, array $opts = []): array {"
+        },
+        {
+          "old_start": 106,
+          "old_count": 0,
+          "new_start": 134,
+          "new_count": 3,
+          "section": "function geminiGenerate(array $parts, array $opts = []): array {"
+        }
+      ]
+    },
+    {
+      "file": "includes/learn.php",
+      "last_write_wib": "2026-12-21T14:09:03+07:00",
+      "sha256": "06f4bec336f78d1a3ed73db52758780b75777426eb81ad32dbbf0be6a7b8de6d",
+      "hunks": [
+        {
+          "old_start": 320,
+          "old_count": 1,
+          "new_start": 320,
+          "new_count": 3,
+          "section": "function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla"
+        },
+        {
+          "old_start": 322,
+          "old_count": 1,
+          "new_start": 324,
+          "new_count": 1,
+          "section": "function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla"
+        },
+        {
+          "old_start": 327,
+          "old_count": 1,
+          "new_start": 329,
+          "new_count": 8,
+          "section": "function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla"
+        }
+      ]
+    },
+    {
+      "file": "pages/admin-learn.html",
+      "last_write_wib": "2026-12-21T14:09:22+07:00",
+      "sha256": "579ef7ceabefc16a7a425c7057fa98a83c8edaa8f6d9d3aa23f4a8f3488cba0c",
+      "hunks": [
+        {
+          "old_start": 186,
+          "old_count": 1,
+          "new_start": 186,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 193,
+          "old_count": 1,
+          "new_start": 193,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 194,
+          "old_count": 0,
+          "new_start": 195,
+          "new_count": 2,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-browser.cjs",
+      "last_write_wib": "2026-12-21T14:09:51+07:00",
+      "sha256": "47cf09915be4c43f49fc8b3599017a9a0ff7800bc16bac1b3aaf3688f1fd670d",
+      "hunks": [
+        {
+          "old_start": 48,
+          "old_count": 0,
+          "new_start": 49,
+          "new_count": 1,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 73,
+          "old_count": 0,
+          "new_start": 75,
+          "new_count": 1,
+          "section": "async function run() {"
+        },
+        {
+          "old_start": 125,
+          "old_count": 2,
+          "new_start": 127,
+          "new_count": 6,
+          "section": "async function run() {"
+        }
+      ]
+    }
+  ]
+}

@@ -21,7 +21,7 @@ function LearnStudio() {
     editingSlideId: null,
     importForm: { open: false, title: '', category_id: '', file: null, uploading: false, error: '' },
     manualForm: { open: false, title: '', category_id: '', error: '', saving: false },
-    gen: { running: false, cancel: false, current: null, done: 0, total: 0, errors: [] },
+    gen: { running: false, cancel: false, current: null, done: 0, total: 0, errors: [], failedIds: [], phase: '' },
     generatingSlideId: null,
     draftEdit: null,         // { slide_id, id?, question_text, options[5], correct_index, explanation }
     publishForm: { title: '', category_id: '', difficulty: 'hard', publishing: false, error: '' },
@@ -232,24 +232,46 @@ function LearnStudio() {
         return true;
       } catch (e) {
         if (!quiet) this.showToast(e.message, 'error', '❌');
-        else this.gen.errors.push('Slide ' + s.slide_no + ': ' + e.message);
+        else { this.gen.errors.push('Slide ' + s.slide_no + ': ' + e.message); this.gen.failedIds.push(s.id); }
         return false;
       } finally { this.generatingSlideId = null; }
     },
-    async generateAll(onlyMissing = true) {
-      if (!this.status.ai_configured) { this.showToast('Gemini API belum dikonfigurasi di server.', 'error', '❌'); return; }
-      const targets = this.selectedSlides.filter(s => !onlyMissing || !(s.drafts || []).some(d => d.status !== 'rejected'));
-      if (!targets.length) { this.showToast('Semua slide terpilih sudah memiliki usulan soal.', 'info', 'ℹ️'); return; }
-      this.gen = { running: true, cancel: false, current: null, done: 0, total: targets.length, errors: [] };
+    sleep(ms) { return new Promise(r => setTimeout(r, ms)); },
+    // Jalankan generate berurutan; slide yang gagal (Gemini sibuk/timeout) dicoba ulang otomatis sekali.
+    async runGeneration(targets) {
+      this.gen = { running: true, cancel: false, current: null, done: 0, total: targets.length, errors: [], failedIds: [], phase: '' };
       for (const s of targets) {
         if (this.gen.cancel) break;
         this.gen.current = s.slide_no;
         await this.generateSlide(s, { quiet: true });
         this.gen.done++;
       }
-      const ok = this.gen.done - this.gen.errors.length;
-      this.gen.running = false;
-      this.showToast(this.gen.cancel ? 'Pembuatan soal dihentikan.' : ok + ' dari ' + targets.length + ' slide selesai dibuatkan soal.', this.gen.errors.length ? 'warning' : 'success', this.gen.errors.length ? '⚠️' : '✨');
+      if (!this.gen.cancel && this.gen.failedIds.length) {
+        const retry = this.material.slides.filter(s => this.gen.failedIds.includes(s.id));
+        this.gen.phase = 'Mencoba ulang ' + retry.length + ' slide yang gagal…';
+        await this.sleep(5000);
+        this.gen.errors = []; this.gen.failedIds = [];
+        this.gen.done = 0; this.gen.total = retry.length;
+        for (const s of retry) {
+          if (this.gen.cancel) break;
+          this.gen.current = s.slide_no;
+          await this.generateSlide(s, { quiet: true });
+          this.gen.done++;
+        }
+      }
+      this.gen.running = false; this.gen.phase = '';
+      const failed = this.gen.failedIds.length;
+      this.showToast(this.gen.cancel ? 'Pembuatan soal dihentikan.' : (failed ? failed + ' slide masih gagal. Gemini sedang sibuk; coba ulang beberapa saat lagi.' : 'Semua slide selesai dibuatkan soal.'), failed ? 'warning' : 'success', failed ? '⚠️' : '✨');
+    },
+    retryFailed() {
+      const targets = this.material.slides.filter(s => this.gen.failedIds.includes(s.id));
+      if (targets.length) return this.runGeneration(targets);
+    },
+    async generateAll(onlyMissing = true) {
+      if (!this.status.ai_configured) { this.showToast('Gemini API belum dikonfigurasi di server.', 'error', '❌'); return; }
+      const targets = this.selectedSlides.filter(s => !onlyMissing || !(s.drafts || []).some(d => d.status !== 'rejected'));
+      if (!targets.length) { this.showToast('Semua slide terpilih sudah memiliki usulan soal.', 'info', 'ℹ️'); return; }
+      return this.runGeneration(targets);
     },
     async setDraftStatus(ids, status) {
       ids = ids.filter(Boolean);
