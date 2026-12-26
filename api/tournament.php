@@ -739,25 +739,34 @@ function tournament_submit(): void {
     $scoreFinal = (int)$attempt['score'];
     $timeTaken  = (int)$attempt['time_taken'];
 
-    DB::execute(
-        "UPDATE tournament_participants SET attempt_id = ?, score_final = ?, time_taken = ?, status = 'accepted'
-         WHERE tournament_id = ? AND user_id = ?",
-        [$attemptId, $scoreFinal, $timeTaken, $tournamentId, $user['id']]
-    );
-
-    // Cek apakah seluruh peserta yang accepted sudah submit (tanpa menghitung creator)
-    $totalAccepted = (int)(DB::one("SELECT COUNT(*) as c FROM tournament_participants WHERE tournament_id = ? AND status = 'accepted' AND user_id != ?", [$tournamentId, $room['creator_id']])['c'] ?? 0);
-    $totalSubmitted = (int)(DB::one("SELECT COUNT(*) as c FROM tournament_participants WHERE tournament_id = ? AND status = 'accepted' AND score_final IS NOT NULL AND user_id != ?", [$tournamentId, $room['creator_id']])['c'] ?? 0);
-
-    if ($totalAccepted > 0 && $totalSubmitted >= $totalAccepted) {
-        $winner = DB::one(
-            "SELECT user_id FROM tournament_participants
-             WHERE tournament_id = ? AND score_final IS NOT NULL AND status = 'accepted' AND user_id != ?
-             ORDER BY score_final DESC, time_taken ASC LIMIT 1",
-            [$tournamentId, $room['creator_id']]
+    $pdo = DB::conn();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare("SELECT id FROM tournaments WHERE id = ? FOR UPDATE")->execute([$tournamentId]);
+        DB::execute(
+            "UPDATE tournament_participants SET attempt_id = ?, score_final = ?, time_taken = ?, status = 'accepted'
+             WHERE tournament_id = ? AND user_id = ?",
+            [$attemptId, $scoreFinal, $timeTaken, $tournamentId, $user['id']]
         );
-        $winnerId = $winner['user_id'] ?? null;
-        DB::execute("UPDATE tournaments SET status = 'completed', winner_id = ?, end_time = NOW() WHERE id = ?", [$winnerId, $tournamentId]);
+
+        // Cek apakah seluruh peserta yang accepted sudah submit (tanpa menghitung creator)
+        $totalAccepted = (int)(DB::one("SELECT COUNT(*) as c FROM tournament_participants WHERE tournament_id = ? AND status = 'accepted' AND user_id != ?", [$tournamentId, $room['creator_id']])['c'] ?? 0);
+        $totalSubmitted = (int)(DB::one("SELECT COUNT(*) as c FROM tournament_participants WHERE tournament_id = ? AND status = 'accepted' AND score_final IS NOT NULL AND user_id != ?", [$tournamentId, $room['creator_id']])['c'] ?? 0);
+
+        if ($totalAccepted > 0 && $totalSubmitted >= $totalAccepted) {
+            $winner = DB::one(
+                "SELECT user_id FROM tournament_participants
+                 WHERE tournament_id = ? AND score_final IS NOT NULL AND status = 'accepted' AND user_id != ?
+                 ORDER BY score_final DESC, time_taken ASC LIMIT 1",
+                [$tournamentId, $room['creator_id']]
+            );
+            $winnerId = $winner['user_id'] ?? null;
+            DB::execute("UPDATE tournaments SET status = 'completed', winner_id = ?, end_time = NOW() WHERE id = ?", [$winnerId, $tournamentId]);
+        }
+        $pdo->commit();
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
     }
 
     jsonSuccess([

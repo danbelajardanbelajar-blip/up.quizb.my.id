@@ -592,6 +592,17 @@ function assignment_progress_update(): void {
     $totalQ       = (int)($body['total_questions']  ?? 0);
     if (!$assignmentId) jsonError('assignment_id diperlukan');
 
+    $assignment = DB::one(
+        "SELECT a.id, a.teacher_id
+         FROM assignments a
+         LEFT JOIN class_members cm ON cm.class_id = a.class_id AND cm.user_id = ?
+         WHERE a.id = ? AND a.is_active = 1
+           AND (cm.id IS NOT NULL OR a.teacher_id = ? OR ? = 1)
+         LIMIT 1",
+        [$user['id'], $assignmentId, $user['id'], ($user['role'] ?? '') === 'admin' ? 1 : 0]
+    );
+    if (!$assignment) jsonError('Tugas tidak ditemukan atau bukan peserta', 403);
+
     $existing = DB::one(
         'SELECT is_forced_stop FROM assignment_progress WHERE assignment_id = ? AND user_id = ?',
         [$assignmentId, $user['id']]

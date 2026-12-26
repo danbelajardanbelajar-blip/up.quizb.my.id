@@ -365,14 +365,23 @@ function challenge_submit(): void {
     );
     if (!$attempt) jsonError('Attempt invalid', 404);
 
-    DB::execute("UPDATE challenge_participants SET attempt_id = ?, score_final = ?, time_taken = ? WHERE challenge_id = ? AND user_id = ?", [$attemptId, $attempt['score'], $attempt['time_taken'], $challengeId, $user['id']]);
+    $pdo = DB::conn();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare("SELECT id FROM challenges WHERE id = ? FOR UPDATE")->execute([$challengeId]);
+        DB::execute("UPDATE challenge_participants SET attempt_id = ?, score_final = ?, time_taken = ? WHERE challenge_id = ? AND user_id = ?", [$attemptId, $attempt['score'], $attempt['time_taken'], $challengeId, $user['id']]);
 
-    $totalAccepted = DB::one("SELECT COUNT(*) as c FROM challenge_participants WHERE challenge_id = ? AND status = 'accepted'", [$challengeId])['c'];
-    $totalSubmitted = DB::one("SELECT COUNT(*) as c FROM challenge_participants WHERE challenge_id = ? AND attempt_id IS NOT NULL", [$challengeId])['c'];
+        $totalAccepted = DB::one("SELECT COUNT(*) as c FROM challenge_participants WHERE challenge_id = ? AND status = 'accepted'", [$challengeId])['c'];
+        $totalSubmitted = DB::one("SELECT COUNT(*) as c FROM challenge_participants WHERE challenge_id = ? AND attempt_id IS NOT NULL", [$challengeId])['c'];
 
-    if ($totalSubmitted >= $totalAccepted) {
-        $winner = DB::one("SELECT user_id FROM challenge_participants WHERE challenge_id = ? AND attempt_id IS NOT NULL ORDER BY score_final DESC, time_taken ASC LIMIT 1", [$challengeId]);
-        DB::execute("UPDATE challenges SET status = 'completed', winner_id = ? WHERE id = ?", [$winner['user_id'] ?? null, $challengeId]);
+        if ($totalSubmitted >= $totalAccepted) {
+            $winner = DB::one("SELECT user_id FROM challenge_participants WHERE challenge_id = ? AND attempt_id IS NOT NULL ORDER BY score_final DESC, time_taken ASC LIMIT 1", [$challengeId]);
+            DB::execute("UPDATE challenges SET status = 'completed', winner_id = ? WHERE id = ?", [$winner['user_id'] ?? null, $challengeId]);
+        }
+        $pdo->commit();
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
     }
     jsonSuccess([], 'Tersubmit');
 }

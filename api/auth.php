@@ -16,11 +16,17 @@ function auth_login(): void {
 
     if (!$email || !$pass) jsonError('Email dan password wajib diisi');
 
-    // Rate limiting (simple session-based)
+    // Rate limiting (session-based with 15-minute TTL window)
     $key = 'login_attempts_' . md5($email);
+    $tsKey = 'login_attempts_ts_' . md5($email);
+    $now = time();
+    if (empty($_SESSION[$tsKey]) || ($now - (int)$_SESSION[$tsKey]) > 900) {
+        $_SESSION[$key] = 0;
+        $_SESSION[$tsKey] = $now;
+    }
     $_SESSION[$key] = ($_SESSION[$key] ?? 0) + 1;
     if ($_SESSION[$key] > 10) {
-        jsonError('Terlalu banyak percobaan login. Coba lagi nanti.', 429);
+        jsonError('Terlalu banyak percobaan login. Coba lagi dalam 15 menit.', 429);
     }
 
     $user = DB::one(
@@ -319,8 +325,9 @@ function ensureHasOnboardedColumnExists(): void {
 }
 
 function auth_google(): void {
-    $mode = $_GET['mode'] ?? $_GET['state'] ?? 'login';
-    if (!in_array($mode, ['login', 'register'])) {
+    startSecureSession();
+    $mode = $_GET['mode'] ?? 'login';
+    if (!isset($_GET['code']) && !in_array($mode, ['login', 'register'], true)) {
         jsonError('Mode tidak valid', 400);
     }
 
@@ -336,6 +343,13 @@ function auth_google(): void {
     ensureGoogleIdColumnExists();
 
     if (isset($_GET['code'])) {
+        // Validasi OAuth state CSRF nonce
+        $returnedState = (string)($_GET['state'] ?? '');
+        $expectedState = (string)($_SESSION['google_oauth_state'] ?? '');
+        unset($_SESSION['google_oauth_state']);
+        if ($expectedState === '' || $returnedState === '' || !hash_equals($expectedState, $returnedState)) {
+            jsonError('Sesi login Google tidak valid atau kedaluwarsa. Silakan coba lagi.', 403);
+        }
         // Callback dari Google
         $code = $_GET['code'];
         $tokenUrl = 'https://oauth2.googleapis.com/token';
@@ -405,12 +419,14 @@ function auth_google(): void {
     }
 
     // Redirect to Google for authentication
+    $oauthState = $mode . ':' . bin2hex(random_bytes(16));
+    $_SESSION['google_oauth_state'] = $oauthState;
     $authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
         'client_id' => $clientId,
         'redirect_uri' => $redirectUri,
         'scope' => 'openid email profile',
         'response_type' => 'code',
-        'state' => $mode
+        'state' => $oauthState
     ]);
     header('Location: ' . $authUrl);
     exit;

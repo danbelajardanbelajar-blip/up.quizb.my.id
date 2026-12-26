@@ -1124,47 +1124,34 @@ function _extractTextFromDoc(string $path): string {
 
 
 
-        $outDir   = sys_get_temp_dir();
-
-
-
-
+        $outDir   = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'quizb_doc_' . bin2hex(random_bytes(6));
+        @mkdir($outDir, 0700, true);
+        $profileUri = 'file://' . str_replace('\\', '/', $outDir) . '/profile';
         $basename = pathinfo($path, PATHINFO_FILENAME);
-
-
-
-
         $txtPath  = $outDir . DIRECTORY_SEPARATOR . $basename . '.txt';
-
-
-
-
-        if (file_exists($txtPath)) @unlink($txtPath);
-
-
-
-
-        _runShell(escapeshellarg($soffice) . ' --headless --convert-to txt:Text --outdir ' . escapeshellarg($outDir) . ' ' . escapeshellarg($path));
-
-
-
-
+        _runShell(
+            escapeshellarg($soffice)
+            . ' -env:UserInstallation=' . escapeshellarg($profileUri)
+            . ' --headless --convert-to txt:Text --outdir ' . escapeshellarg($outDir)
+            . ' ' . escapeshellarg($path)
+        );
+        $text = '';
         if (file_exists($txtPath)) {
-
-
-
-
-            $text = file_get_contents($txtPath);
-
-
-
-
-            @unlink($txtPath);
-
-
-
-
-            return $text ?: '';
+            $text = file_get_contents($txtPath) ?: '';
+        }
+        // Bersihkan direktori temp
+        if (is_dir($outDir)) {
+            $it = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($outDir, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::CHILD_FIRST
+            );
+            foreach ($it as $f) {
+                $f->isDir() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+            }
+            @rmdir($outDir);
+        }
+        if ($text !== '') {
+            return $text;
 
 
 
@@ -1794,7 +1781,7 @@ function _parseDocx(string $path): array {
 
 
 
-    $doc = simplexml_load_string($xml);
+    $doc = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
 
 
 
@@ -1971,7 +1958,7 @@ function _parseXlsx(string $path): array {
 
     $ss = [];
     if ($ssXml) {
-        $ssObj = simplexml_load_string($ssXml);
+        $ssObj = simplexml_load_string($ssXml, 'SimpleXMLElement', LIBXML_NONET);
         if ($ssObj && isset($ssObj->si)) {
             foreach ($ssObj->si as $si) {
                 $text = '';
@@ -2016,7 +2003,7 @@ function _parseXlsx(string $path): array {
         $wsXml = $zip->getFromName($sheetPath);
         if (!$wsXml) continue;
 
-        $ws = simplexml_load_string($wsXml);
+        $ws = simplexml_load_string($wsXml, 'SimpleXMLElement', LIBXML_NONET);
         if (!$ws || !isset($ws->sheetData->row)) continue;
 
         $rows = [];

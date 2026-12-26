@@ -1,0 +1,224 @@
+{
+  "recorded_at_wib": "2026-12-26T10:10:32+07:00",
+  "baseline": "d4e33f7883098f95f8487590c63877fa63c24f9e",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/admin.php",
+      "last_write_wib": "2026-12-26T10:10:14+07:00",
+      "sha256": "4eec24258695fdc2f05172c65bd52e4d91ea10adf60812f733839b4b41a0fa0a",
+      "hunks": [
+        {
+          "old_start": 188,
+          "old_count": 0,
+          "new_start": 189,
+          "new_count": 1,
+          "section": "function admin_quiz_create(): void {"
+        },
+        {
+          "old_start": 235,
+          "old_count": 0,
+          "new_start": 237,
+          "new_count": 1,
+          "section": "function admin_quiz_update(): void {"
+        },
+        {
+          "old_start": 319,
+          "old_count": 1,
+          "new_start": 321,
+          "new_count": 2,
+          "section": "function admin_category_create(): void {"
+        },
+        {
+          "old_start": 364,
+          "old_count": 0,
+          "new_start": 368,
+          "new_count": 1,
+          "section": "function admin_category_update(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/assignment.php",
+      "last_write_wib": "2026-12-26T10:10:14+07:00",
+      "sha256": "3dff99442803211a7c5a15dae7681a5487848b880e9189913432fb1864356d38",
+      "hunks": [
+        {
+          "old_start": 594,
+          "old_count": 0,
+          "new_start": 595,
+          "new_count": 11,
+          "section": "function assignment_progress_update(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/auth.php",
+      "last_write_wib": "2026-12-26T10:10:14+07:00",
+      "sha256": "045af1d0903cfbac2e91b71fda5aee69df44a30e60380b163d83c1905e426962",
+      "hunks": [
+        {
+          "old_start": 19,
+          "old_count": 1,
+          "new_start": 19,
+          "new_count": 1,
+          "section": "function auth_login(): void {"
+        },
+        {
+          "old_start": 20,
+          "old_count": 0,
+          "new_start": 21,
+          "new_count": 6,
+          "section": "function auth_login(): void {"
+        },
+        {
+          "old_start": 23,
+          "old_count": 1,
+          "new_start": 29,
+          "new_count": 1,
+          "section": "function auth_login(): void {"
+        },
+        {
+          "old_start": 322,
+          "old_count": 2,
+          "new_start": 328,
+          "new_count": 3,
+          "section": "function auth_google(): void {"
+        },
+        {
+          "old_start": 338,
+          "old_count": 0,
+          "new_start": 346,
+          "new_count": 7,
+          "section": "function auth_google(): void {"
+        },
+        {
+          "old_start": 407,
+          "old_count": 0,
+          "new_start": 422,
+          "new_count": 2,
+          "section": "function auth_google(): void {"
+        },
+        {
+          "old_start": 413,
+          "old_count": 1,
+          "new_start": 429,
+          "new_count": 1,
+          "section": "function auth_google(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/challenge.php",
+      "last_write_wib": "2026-12-26T10:10:14+07:00",
+      "sha256": "e8ca587ea2349d96fd8e51886c1cb25cdba5e8be6dca033dad07de046bb89afa",
+      "hunks": [
+        {
+          "old_start": 368,
+          "old_count": 1,
+          "new_start": 368,
+          "new_count": 5,
+          "section": "function challenge_submit(): void {"
+        },
+        {
+          "old_start": 370,
+          "old_count": 2,
+          "new_start": 374,
+          "new_count": 2,
+          "section": "function challenge_submit(): void {"
+        },
+        {
+          "old_start": 373,
+          "old_count": 3,
+          "new_start": 377,
+          "new_count": 8,
+          "section": "function challenge_submit(): void {"
+        }
+      ]
+    },
+    {
+      "file": "api/question.php",
+      "last_write_wib": "2026-12-26T10:10:14+07:00",
+      "sha256": "633761ff65d398e85216821808d43685227acad7695f31b31877e0fc6b5f7a0a",
+      "hunks": [
+        {
+          "old_start": 1127,
+          "old_count": 5,
+          "new_start": 1127,
+          "new_count": 3,
+          "section": "function _extractTextFromDoc(string $path): string {"
+        },
+        {
+          "old_start": 1133,
+          "old_count": 4,
+          "new_start": 1130,
+          "new_count": 0,
+          "section": "function _extractTextFromDoc(string $path): string {"
+        },
+        {
+          "old_start": 1138,
+          "old_count": 14,
+          "new_start": 1132,
+          "new_count": 7,
+          "section": "function _extractTextFromDoc(string $path): string {"
+        },
+        {
+          "old_start": 1153,
+          "old_count": 15,
+          "new_start": 1140,
+          "new_count": 15,
+          "section": "function _extractTextFromDoc(string $path): string {"
+        },
+        {
+          "old_start": 1797,
+          "old_count": 1,
+          "new_start": 1784,
+          "new_count": 1,
+          "section": "function _parseDocx(string $path): array {"
+        },
+        {
+          "old_start": 1974,
+          "old_count": 1,
+          "new_start": 1961,
+          "new_count": 1,
+          "section": "function _parseXlsx(string $path): array {"
+        },
+        {
+          "old_start": 2019,
+          "old_count": 1,
+          "new_start": 2006,
+          "new_count": 1,
+          "section": "function _parseXlsx(string $path): array {"
+        }
+      ]
+    },
+    {
+      "file": "api/tournament.php",
+      "last_write_wib": "2026-12-26T10:10:15+07:00",
+      "sha256": "e446e9ec21cc3476b46222948ade4d153311a380a8828637cb70f8dc10be76eb",
+      "hunks": [
+        {
+          "old_start": 742,
+          "old_count": 5,
+          "new_start": 742,
+          "new_count": 9,
+          "section": "function tournament_submit(): void {"
+        },
+        {
+          "old_start": 748,
+          "old_count": 3,
+          "new_start": 752,
+          "new_count": 3,
+          "section": "function tournament_submit(): void {"
+        },
+        {
+          "old_start": 752,
+          "old_count": 9,
+          "new_start": 756,
+          "new_count": 14,
+          "section": "function tournament_submit(): void {"
+        }
+      ]
+    }
+  ]
+}

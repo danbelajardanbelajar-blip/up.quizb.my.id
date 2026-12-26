@@ -620,3 +620,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-26 10:00:15 WIB] — Verifikasi kamera server v2
 - Paket: Perbaikan bug keamanan (otorisasi/IDOR/proctoring/OAuth/XSS) dan stabilitas frontend-backend dengan menjaga kompatibilitas APK Android. Verifikasi: php -l (13 file), node --check (2 file), 7 unit test PHP lulus.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261226-100015.json](docs/change-audit/proctoring-20261226-100015.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-26 10:10:32 WIB] — Verifikasi kamera server v2
+- Paket: Perbaikan lanjutan: OAuth CSRF state, TTL rate limit login, validasi keanggotaan assignment_progress_update, isolasi temp soffice + LIBXML_NONET, fallback slug non-ASCII, dan transaksi FOR UPDATE untuk penentuan pemenang challenge/tournament. Verifikasi: php -l (6 file) & 7 unit test PHP lulus.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261226-101032.json](docs/change-audit/proctoring-20261226-101032.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

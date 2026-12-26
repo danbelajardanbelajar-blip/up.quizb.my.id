@@ -186,6 +186,7 @@ function admin_quiz_create(): void {
 
     $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower($title));
     $slug = trim($slug, '-');
+    if ($slug === '') $slug = 'quiz';
     // Pastikan slug unik
     $slugBase  = $slug;
     $slugCount = 1;
@@ -233,6 +234,7 @@ function admin_quiz_update(): void {
     // Perbarui slug berdasarkan title (atau dari payload jika dikirim)
     $rawSlug = sanitizeString($body['slug'] ?? $title);
     $slug    = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($rawSlug)), '-');
+    if ($slug === '') $slug = 'quiz';
     $slugBase  = $slug;
     $slugCount = 1;
     while (DB::one("SELECT id FROM quizzes WHERE slug = ? AND id != ?", [$slug, $id])) {
@@ -316,7 +318,8 @@ function admin_category_create(): void {
     $body = getJsonBody();
 
     $name    = sanitizeString($body['name'] ?? '');
-    $slug    = sanitizeString($body['slug'] ?? preg_replace('/[^a-z0-9]+/', '-', strtolower($name)));
+    $slug    = trim(sanitizeString($body['slug'] ?? preg_replace('/[^a-z0-9]+/', '-', strtolower($name))), '-');
+    if ($slug === '') $slug = 'kategori';
     $desc    = sanitizeString($body['description'] ?? '');
     $icon    = sanitizeString($body['icon'] ?? '📚');
     $color   = sanitizeString($body['color'] ?? '#6366f1');
@@ -362,6 +365,7 @@ function admin_category_update(): void {
     // Validasi & pastikan slug unik
     $rawSlug = sanitizeString($body['slug'] ?? $name);
     $slug    = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($rawSlug)), '-');
+    if ($slug === '') $slug = 'kategori';
     $slugBase  = $slug;
     $slugCount = 1;
     while (DB::one("SELECT id FROM categories WHERE slug = ? AND id != ?", [$slug, $id])) {
