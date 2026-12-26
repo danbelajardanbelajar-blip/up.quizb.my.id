@@ -365,14 +365,20 @@ function auth_google(): void {
         $email = $userResponse['email'] ?? '';
         $name = $userResponse['name'] ?? '';
 
+        if (isset($userResponse['verified_email']) && !$userResponse['verified_email']) {
+            jsonError('Alamat email Google belum diverifikasi', 401);
+        }
         if (!$email) {
             jsonError('Google tidak menyediakan alamat email', 500);
         }
 
         // Check if user exists
-        $user = DB::one('SELECT id, name, email, role, google_id, has_onboarded FROM users WHERE google_id = ? OR email = ?', [$googleId, $email]);
+        $user = DB::one('SELECT id, name, email, role, is_active, google_id, has_onboarded FROM users WHERE google_id = ? OR email = ?', [$googleId, $email]);
 
         if ($user) {
+            if ((int)($user['is_active'] ?? 1) === 0) {
+                jsonError('Akun Anda telah dinonaktifkan oleh administrator.', 403);
+            }
             // User exists, login
             if (!empty($user['google_id']) && $user['google_id'] != $googleId) {
                 jsonError('Email sudah terdaftar dengan akun lain', 409);
@@ -454,8 +460,12 @@ function auth_google_native(): void {
         getenv('GOOGLE_ANDROID_CLIENT_ID') ?: null,
     ], fn($id) => !empty($id) && !str_starts_with($id, 'YOUR_')));
 
+    if (empty($allowedAudiences)) {
+        error_log('[Auth] Google native login rejected: no GOOGLE_CLIENT_ID / GOOGLE_ANDROID_CLIENT_ID configured');
+        jsonError('Konfigurasi Google OAuth belum lengkap', 500);
+    }
     $tokenAud = $tokenInfo['aud'] ?? '';
-    if (!empty($allowedAudiences) && !in_array($tokenAud, $allowedAudiences, true)) {
+    if (!in_array($tokenAud, $allowedAudiences, true)) {
         error_log("[Auth] Google token audience mismatch. Expected: " . implode(',', $allowedAudiences) . " Got: $tokenAud");
         jsonError('Token Google tidak ditujukan untuk aplikasi ini (Audience mismatch)', 401);
     }
@@ -479,8 +489,7 @@ function auth_google_native(): void {
             $user['google_id'] = $googleId;
         }
         if (!$user['is_active']) {
-            DB::execute('UPDATE users SET is_active = 1 WHERE id = ?', [$user['id']]);
-            $user['is_active'] = 1;
+            jsonError('Akun Anda telah dinonaktifkan oleh administrator.', 403);
         }
 
         loginUser($user);

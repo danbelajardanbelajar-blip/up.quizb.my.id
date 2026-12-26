@@ -143,8 +143,8 @@
                 getRank(uid) {
                   return this.sortedParticipants.findIndex(p => p.user_id == uid) + 1;
                 },
-                get myRank() { return this.getRank(user.id); },
-                get myData() { return this.sortedParticipants.find(p => p.user_id == user.id); }
+                get myRank() { return this.getRank(user?.id || 0); },
+                get myData() { return this.sortedParticipants.find(p => p.user_id == (user?.id || 0)); }
               }">
                 <div class="text-center mb-6">
                   <template x-if="myRank === 1">

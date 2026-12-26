@@ -20,7 +20,7 @@ function startSecureSession(): void {
         session_set_cookie_params([
             'lifetime' => $cookieLifetime,
             'path'     => '/',
-            'secure'   => isset($_SERVER['HTTPS']),
+            'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -64,8 +64,16 @@ function requireAuth(): array {
                 'role' => $dbUser['role'],
             ];
         }
+        // User tidak lagi ada di database (terhapus)
+        logoutUser();
+        if (function_exists('jsonError')) {
+            jsonError('Akun tidak ditemukan', 401);
+        }
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        die(json_encode(['success' => false, 'error' => 'Unauthorized', 'message' => 'Akun tidak ditemukan', 'code' => 401]));
     } catch (\Throwable $e) {
-        // Fallback jika query DB gagal
+        // Fallback hanya jika query DB gagal sementara
     }
 
     return [
@@ -125,6 +133,7 @@ function getCurrentUser(): ?array {
                 'role' => $dbUser['role'],
             ];
         }
+        return null;
     } catch (\Throwable $e) {}
 
     return [
@@ -178,6 +187,9 @@ function getOrCreateAnonUser(): array {
        ?? $_SERVER['REMOTE_ADDR']
        ?? '0.0.0.0';
     $ip = trim(explode(',', $ip)[0]);
+    if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+        $ip = filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+    }
 
     $anonEmail = 'anon_' . md5($ip) . '@quizb.guest';
 

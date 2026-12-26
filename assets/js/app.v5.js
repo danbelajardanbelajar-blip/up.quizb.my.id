@@ -671,6 +671,7 @@ function QuizBApp() {
         const data = await api.post('auth.login', { email: f.email, password: f.password });
         this.resetPrivateSession();
         this.user = { id: data.id, name: data.name, email: data.email, role: data.role, has_onboarded: data.has_onboarded };
+        window._quizbUser = this.user;
         api._csrfToken = data.csrf_token || null;
         this.startChallengePolling();
         this.startTournamentPolling();
@@ -736,6 +737,7 @@ function QuizBApp() {
       try { await api.post('auth.logout'); } catch (e) { this.showToast('Logout gagal. Silakan coba lagi.', 'error'); return; }
       this.resetPrivateSession();
       this.user = null;
+      window._quizbUser = null;
       clearInterval(this.challenge.pollInterval);
       this.challenge.pollInterval = null;
       this.challenge.invite = null;
@@ -2531,30 +2533,36 @@ function QuizBApp() {
     // Generate HTML content for PDF
     generatePDFContent(exportData) {
       const { quiz, questions } = exportData;
+      const esc = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
       let html = `
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
           <!-- Header -->
           <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 15px;">
-            <h1 style="margin: 0; color: #1f2937;">${quiz.title}</h1>
-            <p style="margin: 5px 0; color: #6b7280; font-size: 14px;">${quiz.category_name || 'Kategori tidak ditentukan'}</p>
+            <h1 style="margin: 0; color: #1f2937;">${esc(quiz.title)}</h1>
+            <p style="margin: 5px 0; color: #6b7280; font-size: 14px;">${esc(quiz.category_name || 'Kategori tidak ditentukan')}</p>
           </div>
 
           <!-- Quiz Info -->
           <div style="margin-bottom: 20px; padding: 10px; background-color: #f3f4f6; border-radius: 5px;">
             <table style="width: 100%; font-size: 12px;">
               <tr>
-                <td style="width: 50%;"><strong>Total Soal:</strong> ${quiz.total_questions}</td>
+                <td style="width: 50%;"><strong>Total Soal:</strong> ${esc(quiz.total_questions)}</td>
                 <td style="width: 50%;"><strong>Tingkat Kesulitan:</strong> ${quiz.difficulty === 'easy' ? 'Mudah' : quiz.difficulty === 'medium' ? 'Sedang' : 'Sulit'}</td>
               </tr>
               <tr>
-                <td><strong>Waktu Limit:</strong> ${Math.ceil(quiz.time_limit / 60)} menit</td>
-                <td><strong>Nilai Kelulusan:</strong> ${quiz.passing_score}%</td>
+                <td><strong>Waktu Limit:</strong> ${Math.ceil((quiz.time_limit || 0) / 60)} menit</td>
+                <td><strong>Nilai Kelulusan:</strong> ${esc(quiz.passing_score)}%</td>
               </tr>
             </table>
           </div>
 
-          ${quiz.description ? `<div style="margin-bottom: 20px; padding: 10px; background-color: #f0f9ff; border-left: 4px solid #3b82f6;"><strong>Deskripsi:</strong><br/>${quiz.description}</div>` : ''}
+          ${quiz.description ? `<div style="margin-bottom: 20px; padding: 10px; background-color: #f0f9ff; border-left: 4px solid #3b82f6;"><strong>Deskripsi:</strong><br/>${esc(quiz.description)}</div>` : ''}
 
           <!-- Questions -->
           <div style="page-break-after: always;"></div>
@@ -2565,10 +2573,10 @@ function QuizBApp() {
           <div style="margin-bottom: 25px; page-break-inside: avoid;">
             <div style="margin-bottom: 8px;">
               <h3 style="margin: 0; color: #1f2937; font-size: 14px;">
-                <strong>Soal ${idx + 1}${q.points ? ` (${q.points} poin)` : ''}</strong>
+                <strong>Soal ${idx + 1}${q.points ? ` (${esc(q.points)} poin)` : ''}</strong>
               </h3>
               <div style="margin-top: 8px; padding: 8px; background-color: #f9fafb; border-left: 3px solid #3b82f6;">
-                ${q.question_text}
+                ${esc(q.question_text)}
               </div>
             </div>
 
@@ -2576,7 +2584,7 @@ function QuizBApp() {
             <div style="margin-left: 15px;">
               ${q.options.map((opt, oIdx) => `
                 <div style="margin-bottom: 5px; font-size: 12px;">
-                  <strong>${opt.label}.</strong> ${opt.option_text}
+                  <strong>${esc(opt.label)}.</strong> ${esc(opt.option_text)}
                   ${opt.is_correct ? '<span style="color: #10b981; margin-left: 10px;"><strong>✓ Jawaban Benar</strong></span>' : ''}
                 </div>
               `).join('')}
@@ -2586,7 +2594,7 @@ function QuizBApp() {
             ${q.explanation ? `
               <div style="margin-top: 10px; padding: 8px; background-color: #fef3c7; border-left: 3px solid #f59e0b; font-size: 12px;">
                 <strong>Penjelasan:</strong><br/>
-                ${q.explanation}
+                ${esc(q.explanation)}
               </div>
             ` : ''}
           </div>
@@ -4511,13 +4519,16 @@ function QuizBApp() {
       clearInterval(this.notif.pollInterval);
       clearInterval(this.challenge.pollInterval);
       clearInterval(this.challenge.fastPollInterval);
+      clearInterval(this.tournament.pollInterval);
+      clearInterval(this.tournament.detailInterval);
+      clearInterval(this.result.pollInterval);
       this.clearMsgPoll();
       this._notifListRequest++;
       this._notifCountsRequest++;
       clearInterval(this.assignmentView.monitorInterval);
       clearInterval(this.admin.liveChallenges.interval);
       const fresh = QuizBApp();
-      for (const key of ['notif', 'msgs', 'challenge', 'dashboard', 'history', 'classroom', 'result', 'assignmentView', 'admin', 'dashboardAttemptModal', 'loginForm', 'registerForm', 'googleSetupForm', 'settings']) {
+      for (const key of ['notif', 'msgs', 'challenge', 'tournament', 'dashboard', 'history', 'classroom', 'result', 'assignmentView', 'admin', 'dashboardAttemptModal', 'loginForm', 'registerForm', 'googleSetupForm', 'settings']) {
         Object.assign(this[key], fresh[key]);
       }
     },
@@ -4845,13 +4856,15 @@ function QuizBApp() {
       this.clearMsgPoll();
       this.msgs.pollInterval = setInterval(async () => {
         if (this.msgs.activeThread?.id === threadId) {
-          const prevLen = this.msgs.chat.length;
-          await this.loadChat(threadId, 1);
-          // Jika ada pesan baru masuk, refresh unread count
-          if (this.msgs.chat.length !== prevLen) {
-            try {
-              await this.fetchNotificationCounts();
-            } catch (_) {}
+          if (this.msgs.chatPage === 1) {
+            const prevLen = this.msgs.chat.length;
+            await this.loadChat(threadId, 1);
+            // Jika ada pesan baru masuk, refresh unread count
+            if (this.msgs.chat.length !== prevLen) {
+              try {
+                await this.fetchNotificationCounts();
+              } catch (_) {}
+            }
           }
         } else {
           this.clearMsgPoll();
@@ -4940,9 +4953,9 @@ function QuizBApp() {
       }
       this.search.loading = true;
       try {
-        const data = await api.get('quiz.list', { search: q.trim(), limit: 20, page: 1 });
-        this.search.results = Array.isArray(data) ? data : (data?.data || []);
-        this.search.total   = data?.total || this.search.results.length;
+        const resp = await api.getFull('quiz.list', { search: q.trim(), limit: 20, page: 1 });
+        this.search.results = Array.isArray(resp?.data) ? resp.data : (Array.isArray(resp) ? resp : []);
+        this.search.total   = resp?.meta?.total ?? resp?.total ?? this.search.results.length;
       } catch (e) {
         this.search.results = [];
       } finally {

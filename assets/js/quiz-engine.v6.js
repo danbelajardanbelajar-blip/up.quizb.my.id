@@ -302,7 +302,8 @@ function QuizEngine() {
       this.phase = 'syncing';
       this.syncCountdown = 3;
       
-      const poll = setInterval(async () => {
+      if (this.challengeWaitInterval) clearInterval(this.challengeWaitInterval);
+      const poll = this.challengeWaitInterval = setInterval(async () => {
         try {
           const res = await api.get('challenge.status', { id: this.challengeId });
           
@@ -706,6 +707,7 @@ function QuizEngine() {
     // ---- Challenge Sync ----
     startChallengeSync() {
       if (this.syncInterval) clearInterval(this.syncInterval);
+      if (this.challengeWaitInterval) clearInterval(this.challengeWaitInterval);
       this.syncInterval = setInterval(async () => {
         if (this.phase !== 'playing') return;
         try {
@@ -743,6 +745,7 @@ function QuizEngine() {
     // ---- Tournament Sync ----
     startTournamentSync() {
       if (this.syncInterval) clearInterval(this.syncInterval);
+      if (this.challengeWaitInterval) clearInterval(this.challengeWaitInterval);
 
       const doSync = async () => {
         if (this.phase !== 'playing') return;
@@ -1560,6 +1563,7 @@ function QuizEngine() {
     destroy() {
       this.stopCamera();
       if (this.syncInterval) clearInterval(this.syncInterval);
+      if (this.challengeWaitInterval) clearInterval(this.challengeWaitInterval);
       this.stopTimer();
       this.stopQuestionTimer();
       this._stopHeartbeat();

@@ -27,7 +27,7 @@ function geminiConfig(): array {
     foreach ((array)($saved['api_keys'] ?? $saved['api_key'] ?? []) as $k) $keys[] = trim((string)$k);
     foreach (explode(',', (string)getenv('GEMINI_API_KEY')) as $k) $keys[] = trim($k);
 
-    $model = (string)($saved['model'] ?? getenv('GEMINI_MODEL') ?: '');
+    $model = (string)(($saved['model'] ?? '') !== '' ? $saved['model'] : (getenv('GEMINI_MODEL') ?: ''));
 
     // Fallback: konfigurasi AI milik maktab.my.id (JSON {apiKey, model}).
     $maktabPath = (string)($saved['maktab_config'] ?? getenv('QUIZB_GEMINI_MAKTAB_CONFIG') ?: '/home/ubuntu/maktabah-baru/dev-data/ai-config.local.json');

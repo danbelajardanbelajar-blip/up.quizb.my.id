@@ -1050,6 +1050,28 @@ function assignment_delete_attempt(): void {
     if (!$attempt) jsonError('Percobaan tidak ditemukan', 404);
     $studentId = (int)$attempt['user_id'];
 
+    $belongsToAssignment = (bool)DB::one(
+        "SELECT 1 FROM assignment_attempts WHERE assignment_id = ? AND attempt_id = ? LIMIT 1",
+        [$assignmentId, $attemptId]
+    ) || (bool)DB::one(
+        "SELECT 1 FROM assignment_submissions WHERE assignment_id = ? AND attempt_id = ? LIMIT 1",
+        [$assignmentId, $attemptId]
+    );
+    if (!$belongsToAssignment) {
+        $isMember = (bool)DB::one(
+            "SELECT 1 FROM class_members WHERE class_id = ? AND user_id = ? LIMIT 1",
+            [$assignment['class_id'], $studentId]
+        );
+        $isQuizMatch = ((int)$attempt['quiz_id'] === (int)$assignment['quiz_id']) || (bool)DB::one(
+            "SELECT 1 FROM assignment_quiz_packages WHERE assignment_id = ? AND quiz_id = ? LIMIT 1",
+            [$assignmentId, (int)$attempt['quiz_id']]
+        );
+        $belongsToAssignment = $isMember && $isQuizMatch;
+    }
+    if (!$belongsToAssignment) {
+        jsonError('Percobaan bukan milik tugas ini', 403);
+    }
+
     DB::execute("DELETE FROM attempt_answers WHERE attempt_id = ?", [$attemptId]);
     DB::execute("DELETE FROM attempts WHERE id = ?", [$attemptId]);
 

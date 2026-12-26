@@ -196,11 +196,11 @@ function question_list_all(): void {
 
 
     $conds  = [];
-
-
-
-
     $params = [];
+    if ($user['role'] !== 'admin') {
+        $conds[]  = 'qz.created_by = ?';
+        $params[] = (int)$user['id'];
+    }
 
 
 
@@ -3554,7 +3554,11 @@ function question_copy_bulk(): void {
         $maxOrder = (int)(DB::one("SELECT MAX(order_num) as m FROM questions WHERE quiz_id = ?", [$targetQuizId])['m'] ?? 0);
 
         foreach ($questionIds as $qId) {
-            $q = DB::one("SELECT * FROM questions WHERE id = ?", [(int)$qId]);
+            $q = DB::one(
+                "SELECT q.* FROM questions q JOIN quizzes qz ON qz.id = q.quiz_id WHERE q.id = ?"
+                . ($user['role'] !== 'admin' ? " AND qz.created_by = ?" : ""),
+                $user['role'] !== 'admin' ? [(int)$qId, (int)$user['id']] : [(int)$qId]
+            );
             if ($q) {
                 $maxOrder++;
                 DB::execute(
@@ -3573,6 +3577,10 @@ function question_copy_bulk(): void {
                 }
             }
         }
+        DB::execute(
+            "UPDATE quizzes SET total_questions = (SELECT COUNT(*) FROM questions WHERE quiz_id = ?) WHERE id = ?",
+            [$targetQuizId, $targetQuizId]
+        );
         $pdo->commit();
         jsonResponse(['success' => true, 'message' => 'Soal berhasil disalin']);
     } catch (Exception $e) {

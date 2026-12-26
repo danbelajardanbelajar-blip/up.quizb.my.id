@@ -4,6 +4,7 @@
 // ============================================
 
 require_once __DIR__ . '/../includes/user_activity.php';
+require_once __DIR__ . '/../includes/proctoring.php';
 
 function admin_fix_correct_answers(): void {
     requireAdmin();
@@ -460,6 +461,11 @@ function admin_user_delete(): void {
     $id = (int)($_GET['id'] ?? 0);
 
     if ($id === (int)$_SESSION['user_id']) jsonError('Tidak bisa menghapus akun sendiri');
+
+    // Foto acuan wajah dihapus lebih dulu: setelah baris user hilang, lokasi filenya tidak diketahui lagi.
+    if (DB::one("SELECT id FROM users WHERE id = ?", [$id]) && !resetExamReferencePhoto($id)) {
+        jsonError('Foto acuan wajah gagal dihapus, akun belum dihapus. Coba lagi.', 500);
+    }
 
     $pdo = DB::conn();
     $pdo->prepare("DELETE aa FROM attempt_answers aa JOIN attempts a ON aa.attempt_id = a.id WHERE a.user_id = ?")->execute([$id]);
@@ -935,7 +941,9 @@ function admin_group_assign(): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
     $body        = getJsonBody();
     $groupId     = (int)($body['group_id']    ?? 0);
-    $categoryIds = array_map('intval', $body['category_ids'] ?? []);
+    $rawCatIds   = $body['category_ids'] ?? [];
+    if (!is_array($rawCatIds)) jsonError('category_ids harus berupa array');
+    $categoryIds = array_values(array_filter(array_map('intval', $rawCatIds), fn($cid) => $cid > 0));
     if ($groupId <= 0) jsonError('group_id tidak valid');
     if (!DB::one("SELECT id FROM category_groups WHERE id = ?", [$groupId])) {
         jsonError('Rumpun tidak ditemukan', 404);
@@ -1063,9 +1071,15 @@ function admin_user_history(): void {
 }
 
 function admin_quiz_attempts(): void {
-    requirePengajar();
+    $user = requirePengajar();
     $quizId = (int)($_GET['quiz_id'] ?? 0);
     if (!$quizId) jsonError('Quiz ID diperlukan');
+
+    $quiz = DB::one("SELECT id, created_by FROM quizzes WHERE id = ?", [$quizId]);
+    if (!$quiz) jsonError('Quiz tidak ditemukan', 404);
+    if ($user['role'] !== 'admin' && (int)$quiz['created_by'] !== (int)$user['id']) {
+        jsonError('Akses ditolak', 403);
+    }
 
     [$page, $limit, $offset] = getPaginationParams();
     $limit = min(10, max(1, $limit));
@@ -1244,7 +1258,7 @@ function admin_question_stats(): void {
 // ============================================
 
 function admin_quiz_duplicate(): void {
-    requirePengajar();
+    $user = requirePengajar();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonError('Method not allowed', 405);
     $body = getJsonBody();
     $quizId = (int)($body['id'] ?? 0);
@@ -1252,6 +1266,9 @@ function admin_quiz_duplicate(): void {
 
     $orig = DB::one("SELECT * FROM quizzes WHERE id = ?", [$quizId]);
     if (!$orig) jsonError('Quiz not found', 404);
+    if ($user['role'] !== 'admin' && (int)$orig['created_by'] !== (int)$user['id']) {
+        jsonError('Akses ditolak', 403);
+    }
 
     $newTitle = $orig['title'] . " (Copy)";
     $baseSlug = preg_replace('/[^a-z0-9]+/', '-', strtolower($newTitle));
@@ -1294,6 +1311,14 @@ function admin_quiz_duplicate(): void {
                 [$newQuestionId, $opt['option_text'], $opt['is_correct'], $opt['order_num']]
             );
         }
+    }
+
+    DB::execute(
+        "UPDATE quizzes SET total_questions = ? WHERE id = ?",
+        [count($questions), $newQuizId]
+    );
+    if (!empty($orig['category_id'])) {
+        DB::execute("UPDATE categories SET quiz_count = quiz_count + 1 WHERE id = ?", [$orig['category_id']]);
     }
 
     jsonResponse(['success' => true, 'message' => 'Quiz berhasil diduplikasi', 'new_quiz_id' => $newQuizId]);

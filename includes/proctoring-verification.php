@@ -59,8 +59,14 @@ function proctoringImage(string $photo): string {
 }
 
 function proctoringScope(array $user, int $quizId, int $assignmentId): array {
-    $quiz=DB::one('SELECT id, require_camera FROM quizzes WHERE id = ?',[$quizId]);
+    $quiz=DB::one('SELECT id, require_camera, is_published, created_by FROM quizzes WHERE id = ?',[$quizId]);
     if (!$quiz) jsonError('Kuis tidak ditemukan.',404);
+    if ($assignmentId === 0 && array_key_exists('is_published', $quiz) && empty($quiz['is_published'])) {
+        $isOwner = (int)($quiz['created_by'] ?? 0) === (int)($user['id'] ?? 0);
+        if (!$isOwner && ($user['role'] ?? '') !== 'admin') {
+            jsonError('Kuis tidak ditemukan.', 404);
+        }
+    }
     $required=!empty($quiz['require_camera']);
     $faceCheckInterval=5;
     if ($assignmentId>0) {

@@ -352,10 +352,17 @@ function challenge_submit(): void {
     $attemptId   = (int)($body['attempt_id'] ?? 0);
     if (!$challengeId || !$attemptId) jsonError('parameter diperlukan');
 
-    $room = DB::one("SELECT c.quiz_id FROM challenges c JOIN challenge_participants cp ON cp.challenge_id = c.id
+    $room = DB::one("SELECT c.quiz_id, c.status, cp.attempt_id FROM challenges c JOIN challenge_participants cp ON cp.challenge_id = c.id
                     WHERE c.id = ? AND cp.user_id = ? AND cp.status = 'accepted'", [$challengeId, $user['id']]);
     if (!$room) jsonError('Akses ditolak', 403);
-    $attempt = DB::one("SELECT score, time_taken FROM attempts WHERE id = ? AND user_id = ? AND quiz_id = ? AND mode = 'challenge'", [$attemptId, $user['id'], $room['quiz_id']]);
+    if (($room['status'] ?? '') !== 'playing') jsonError('Tantangan tidak sedang berlangsung', 409);
+    if (!empty($room['attempt_id'])) jsonError('Anda sudah mengumpulkan hasil untuk tantangan ini', 409);
+    $attempt = DB::one(
+        "SELECT score, time_taken FROM attempts
+         WHERE id = ? AND user_id = ? AND quiz_id = ? AND mode = 'challenge'
+           AND NOT EXISTS (SELECT 1 FROM challenge_participants WHERE attempt_id = ? AND challenge_id != ?)",
+        [$attemptId, $user['id'], $room['quiz_id'], $attemptId, $challengeId]
+    );
     if (!$attempt) jsonError('Attempt invalid', 404);
 
     DB::execute("UPDATE challenge_participants SET attempt_id = ?, score_final = ?, time_taken = ? WHERE challenge_id = ? AND user_id = ?", [$attemptId, $attempt['score'], $attempt['time_taken'], $challengeId, $user['id']]);

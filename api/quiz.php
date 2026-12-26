@@ -194,26 +194,41 @@ function quiz_questions(): void {
     $createdById = $quizCreatorRow ? (int)$quizCreatorRow['created_by'] : 0;
     $isCreator = $user && $createdById === (int)$user['id'];
     $isAdmin = $user && ($user['role'] ?? '') === 'admin';
-    $isAssigned = $assignmentId > 0;
+    $isAssigned = false;
     $isTeacherStudent = false;
 
-    if ($user && $createdById > 0) {
-        $isTeacherStudent = (bool)DB::one(
-            "SELECT cm.id FROM class_members cm
-             JOIN classes c ON c.id = cm.class_id
-             WHERE cm.user_id = ? AND c.teacher_id = ? AND c.is_active = 1
-             LIMIT 1",
-            [$user['id'], $createdById]
-        );
-        if (!$isAssigned) {
-            $isAssigned = (bool)DB::one(
-                "SELECT a.id FROM assignments a
-                 JOIN class_members cm ON cm.class_id = a.class_id
-                 WHERE cm.user_id = ? AND a.is_active = 1
+    if ($user) {
+        if ($assignmentId > 0) {
+            $aAccess = DB::one(
+                "SELECT a.id, a.teacher_id
+                 FROM assignments a
+                 LEFT JOIN class_members cm ON cm.class_id = a.class_id AND cm.user_id = ?
+                 WHERE a.id = ? AND a.is_active = 1
                    AND (a.quiz_id = ? OR a.id IN (SELECT assignment_id FROM assignment_quiz_packages WHERE quiz_id = ?))
+                   AND (cm.id IS NOT NULL OR a.teacher_id = ? OR ? = 1)
                  LIMIT 1",
-                [$user['id'], $quizId, $quizId]
+                [$user['id'], $assignmentId, $quizId, $quizId, $user['id'], $isAdmin ? 1 : 0]
             );
+            $isAssigned = (bool)$aAccess;
+        }
+        if ($createdById > 0) {
+            $isTeacherStudent = (bool)DB::one(
+                "SELECT cm.id FROM class_members cm
+                 JOIN classes c ON c.id = cm.class_id
+                 WHERE cm.user_id = ? AND c.teacher_id = ? AND c.is_active = 1
+                 LIMIT 1",
+                [$user['id'], $createdById]
+            );
+            if (!$isAssigned) {
+                $isAssigned = (bool)DB::one(
+                    "SELECT a.id FROM assignments a
+                     JOIN class_members cm ON cm.class_id = a.class_id
+                     WHERE cm.user_id = ? AND a.is_active = 1
+                       AND (a.quiz_id = ? OR a.id IN (SELECT assignment_id FROM assignment_quiz_packages WHERE quiz_id = ?))
+                     LIMIT 1",
+                    [$user['id'], $quizId, $quizId]
+                );
+            }
         }
     }
     

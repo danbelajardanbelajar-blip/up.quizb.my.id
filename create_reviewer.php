@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/csrf.php';
 
 $isCli = (php_sapi_name() === 'cli');
 $isAuthorized = false;
@@ -14,19 +15,12 @@ if ($isCli) {
     $isAuthorized = true;
 } else {
     // Jika diakses melalui browser / HTTP:
-    // 1. Cek apakah pengguna sudah login sebagai Admin
+    // Hanya mengizinkan sesi Admin yang sah + metode POST + CSRF token valid
     if (isLoggedIn()) {
         $currentUser = getCurrentUser();
         if ($currentUser && ($currentUser['role'] ?? '') === 'admin') {
             $isAuthorized = true;
         }
-    }
-
-    // 2. Fallback cek secret key via query param (?key=...) jika diset
-    $providedKey = $_GET['key'] ?? '';
-    $envKey = defined('APP_KEY') ? APP_KEY : (getenv('APP_KEY') ?: '');
-    if (!empty($providedKey) && !empty($envKey) && hash_equals($envKey, $providedKey)) {
-        $isAuthorized = true;
     }
 }
 
@@ -39,6 +33,16 @@ if (!$isAuthorized) {
         'code'    => 403
     ], JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+if (!$isCli) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'error' => 'Method not allowed', 'code' => 405], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    verifyCsrfToken();
 }
 
 $cliOpts = $isCli ? (getopt('', ['email::', 'password::']) ?: []) : [];

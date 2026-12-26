@@ -200,7 +200,20 @@ function proctoring_swap_question(): void {
 
     ensureProctoringTables();
 
-    proctoringScope($user,$quizId,$assignmentId);
+    $scope = proctoringScope($user,$quizId,$assignmentId);
+    if (!empty($scope['required'])) {
+        $sessionKey = $_SESSION['proctoring_current'][$user['id'].':'.$quizId.':'.$assignmentId] ?? '';
+        $procSession = $_SESSION['proctoring_v2'][$sessionKey] ?? null;
+        if (!$procSession
+            || (int)($procSession['user_id'] ?? 0) !== (int)$user['id']
+            || (int)($procSession['quiz_id'] ?? 0) !== $quizId
+            || (int)($procSession['assignment_id'] ?? 0) !== $assignmentId
+            || empty($procSession['questions_released_at'])
+            || !empty($procSession['attempt_id'])
+            || (time() - (int)($procSession['started_at'] ?? 0)) > 21600) {
+            jsonError('Sesi pengawasan kamera belum terverifikasi.', 403);
+        }
+    }
 
     DB::execute(
         "INSERT INTO assignment_proctoring_logs 
@@ -286,7 +299,7 @@ function proctoring_swap_question(): void {
  */
 function proctoring_get_logs(): void {
     $user = requireAuth();
-    if (!in_array($user['role'] ?? '', ['admin', 'teacher'], true)) {
+    if (!in_array($user['role'] ?? '', ['admin', 'pengajar'], true)) {
         jsonError('Akses ditolak', 403);
     }
 
@@ -301,7 +314,7 @@ function proctoring_get_logs(): void {
 
     $where = [];
     $params = [];
-    if (($user['role']??'')==='teacher') {
+    if (($user['role']??'')==='pengajar') {
         $where[]='EXISTS (SELECT 1 FROM assignments a WHERE a.id = l.assignment_id AND a.teacher_id = ?)';
         $params[]=$user['id'];
     }

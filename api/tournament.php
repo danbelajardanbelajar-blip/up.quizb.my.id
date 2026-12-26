@@ -270,10 +270,20 @@ function tournament_detail(): void {
     );
     if (!$t) jsonError('Turnamen tidak ditemukan', 404);
 
+    $isCreator = ((int)$t['creator_id'] === (int)$user['id']);
+    $isAdmin   = (($user['role'] ?? '') === 'admin');
+    if (!$isCreator && !$isAdmin) {
+        $isParticipant = DB::one(
+            "SELECT id FROM tournament_participants WHERE tournament_id = ? AND user_id = ?",
+            [$id, $user['id']]
+        );
+        if (!$isParticipant) jsonError('Akses ditolak', 403);
+    }
+
     // Ambil partisipan kompetisi (HANYA peserta yang diundang, BUKAN creator / juri)
     $participants = DB::all(
         "SELECT tp.id, tp.tournament_id, tp.user_id, 0 AS is_creator, tp.status, tp.attempt_id,
-                tp.score_final, tp.time_taken, tp.progress, u.name, u.email
+                tp.score_final, tp.time_taken, tp.progress, u.name
          FROM tournament_participants tp
          JOIN users u ON u.id = tp.user_id
          WHERE tp.tournament_id = ? AND tp.user_id != ?
@@ -304,9 +314,9 @@ function tournament_detail(): void {
             $diffPing = $now - (int)$prog['last_ping'];
             $p['disconnected'] = ($diffPing > 35);
 
-            // Jika peserta terputus > 45 detik tanpa ping, otomatis finalisasi dengan skor terakhir agar peserta lain tidak menunggu lama
+            // Jika peserta terputus > 45 detik tanpa ping, otomatis finalisasi dengan skor 0 agar tidak bisa memalsukan skor via live_score
             if ($diffPing > 45) {
-                $finalScore = (int)($prog['s'] ?? 0);
+                $finalScore = 0;
                 DB::execute(
                     "UPDATE tournament_participants SET score_final = ?, time_taken = 999999 WHERE id = ?",
                     [$finalScore, $p['id']]
@@ -637,15 +647,15 @@ function tournament_sync(): void {
     ensureTournamentTables();
     $body = getBody();
     $id = (int)($body['tournament_id'] ?? 0);
-    $score = isset($body['live_score']) ? (int)$body['live_score'] : (int)($body['score'] ?? 0);
-    $qIndex = (int)($body['q_index'] ?? 0);
+    $score = max(0, isset($body['live_score']) ? (int)$body['live_score'] : (int)($body['score'] ?? 0));
+    $qIndex = max(0, (int)($body['q_index'] ?? 0));
     if (!$id) jsonError('Tournament ID diperlukan');
 
-    $t = DB::one('SELECT creator_id FROM tournaments WHERE id = ?', [$id]);
+    $t = DB::one('SELECT creator_id, status FROM tournaments WHERE id = ?', [$id]);
     if (!$t) jsonError('Turnamen tidak ditemukan', 404);
 
     $isCreator = ((int)$t['creator_id'] === (int)$user['id']);
-    if (!$isCreator) {
+    if (!$isCreator && $t['status'] === 'in_progress') {
         $member = DB::one("SELECT user_id FROM tournament_participants WHERE tournament_id = ? AND user_id = ? AND status = 'accepted'", [$id, $user['id']]);
         if (!$member) jsonError('Akses ditolak', 403);
 
@@ -695,26 +705,32 @@ function tournament_submit(): void {
 
     $room = DB::one("SELECT quiz_id, status, creator_id FROM tournaments WHERE id = ?", [$tournamentId]);
     if (!$room) jsonError('Turnamen tidak ditemukan', 404);
+    if ($room['status'] !== 'in_progress') {
+        jsonError('Turnamen tidak sedang berlangsung', 409);
+    }
 
     if ((int)$room['creator_id'] === (int)$user['id']) {
         jsonError('Pembuat turnamen bertindak sebagai juri/pengawas dan tidak mengikuti pengerjaan kuis.', 403);
     }
 
-    $part = DB::one("SELECT id, status FROM tournament_participants WHERE tournament_id = ? AND user_id = ?", [$tournamentId, $user['id']]);
+    $part = DB::one("SELECT id, status, attempt_id FROM tournament_participants WHERE tournament_id = ? AND user_id = ?", [$tournamentId, $user['id']]);
     if (!$part || $part['status'] !== 'accepted') {
         jsonError('Anda bukan peserta aktif turnamen ini', 403);
+    }
+    if (!empty($part['attempt_id'])) {
+        jsonError('Anda sudah mengumpulkan hasil untuk turnamen ini', 409);
     }
 
     if ($attemptId <= 0) {
         jsonError('Parameter attempt_id diperlukan', 400);
     }
 
-    // Keamanan: Validasi bahwa attempt ini benar-benar milik user yang bersangkutan dan untuk kuis turnamen ini.
-    // Nilai akhir (score_final) dan waktu (time_taken) WAJIB diambil dari record resmi di tabel attempts,
-    // BUKAN dari payload klien, guna mencegah manipulasi skor dan kecurangan instan.
+    // Keamanan: Validasi bahwa attempt ini benar-benar milik user yang bersangkutan, belum dipakai di turnamen lain, dan untuk kuis turnamen ini.
     $attempt = DB::one(
-        "SELECT score, time_taken FROM attempts WHERE id = ? AND user_id = ? AND quiz_id = ?",
-        [$attemptId, $user['id'], $room['quiz_id']]
+        "SELECT score, time_taken FROM attempts
+         WHERE id = ? AND user_id = ? AND quiz_id = ?
+           AND NOT EXISTS (SELECT 1 FROM tournament_participants WHERE attempt_id = ? AND tournament_id != ?)",
+        [$attemptId, $user['id'], $room['quiz_id'], $attemptId, $tournamentId]
     );
     if (!$attempt) {
         jsonError('Attempt pengerjaan tidak valid untuk kuis turnamen ini', 404);
