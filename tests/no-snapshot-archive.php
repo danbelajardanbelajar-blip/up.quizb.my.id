@@ -17,7 +17,7 @@ class DB {
  static function lastId(){return self::$pdo->lastInsertId();}
 }
 DB::$pdo=new PDO('sqlite::memory:');DB::$pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);DB::$pdo->sqliteCreateFunction('NOW',fn()=>date('Y-m-d H:i:s'));
-DB::$pdo->exec("CREATE TABLE quizzes (id INTEGER,require_camera INTEGER);INSERT INTO quizzes VALUES (1,1);
+DB::$pdo->exec("CREATE TABLE quizzes (id INTEGER,require_camera INTEGER,is_published INTEGER,created_by INTEGER);INSERT INTO quizzes VALUES (1,1,1,7);
 CREATE TABLE questions (id INTEGER,quiz_id INTEGER);
 CREATE TABLE assignment_proctoring_logs (id INTEGER PRIMARY KEY,assignment_id INTEGER,attempt_id INTEGER,user_id INTEGER,event_type TEXT,similarity_score REAL,status TEXT,notes TEXT,created_at TEXT);");
 require __DIR__.'/../api/proctoring.php';require __DIR__.'/../api/attempt.php';require __DIR__.'/../api/assignment.php';require __DIR__.'/../api/admin.php';
@@ -28,6 +28,10 @@ foreach (['attempt_upload_snapshot','assignment_attempt_snapshots','admin_attemp
 $body=['quiz_id'=>1,'assignment_id'=>0,'event_type'=>'fullscreen_violation','snapshot'=>'data:image/jpeg;base64,'.base64_encode(str_repeat('x',2000))];
 try {proctoring_log_event();}catch(ArchiveReply $reply){if($reply->status!==200)throw $reply;}
 $body['current_question_id']=1;
+$_SESSION=[];
+try {proctoring_swap_question();throw new LogicException('No response');}catch(ArchiveReply $reply){if($reply->status!==403)throw $reply;}
+echo 'PASS swap question rejected without a verified camera session'.PHP_EOL;
+$_SESSION=['proctoring_current'=>['7:1:0'=>'k'],'proctoring_v2'=>['k'=>['user_id'=>7,'quiz_id'=>1,'assignment_id'=>0,'started_at'=>time(),'questions_released_at'=>time()]]];
 try {proctoring_swap_question();}catch(ArchiveReply $reply){if($reply->status!==404)throw $reply;}
 $rows=DB::all('SELECT * FROM assignment_proctoring_logs');
 if(count($rows)!==2 || $rows[0]['status']!=='CLIENT_REPORTED' || $rows[1]['event_type']!=='audio_violation')throw new RuntimeException('Metadata logging broken');

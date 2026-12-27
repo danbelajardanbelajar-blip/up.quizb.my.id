@@ -635,3 +635,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-28 01:40:07 WIB] — Deploy prompt soal Mode Learn
 - Berkas `includes/learn.php` dari commit 8625bca dipasang di produksi. Tanpa migrasi database.
 - Verifikasi: php -l lolos; SHA-256 berkas sama dengan commit; beranda 200; uji pembuatan soal tanpa menulis database menghasilkan 3/3 soal sah.
+
+
+### [2026-12-28 01:45:02 WIB] — Perbaikan pra-deploy dan penyelarasan tes
+- Paket: Perbaikan pra-deploy: create_reviewer.php memanggil validateCsrfToken() (nama fungsi yang benar); api/attempt.php tidak lagi memunculkan peringatan variabel tak terdefinisi saat submit (batas max_questions saat submit memang belum aktif, perilaku tidak berubah); fixture tes diselaraskan dengan kolom dan fungsi terbaru, ditambah uji penolakan ganti soal tanpa sesi kamera. Verifikasi: php -l; git diff --check; assignment-submission 22/22; no-snapshot-archive, proctoring-state 52, reset-photo-access 26, activity-sources 139, admin-delete-user-photo, dan test-proctoring-suite lolos. Tes notifikasi dan proctoring-runtime tidak dijalankan (butuh MySQL uji / foto uji).
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261228-014502.json](docs/change-audit/proctoring-20261228-014502.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

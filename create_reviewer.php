@@ -42,7 +42,7 @@ if (!$isCli) {
         echo json_encode(['success' => false, 'error' => 'Method not allowed', 'code' => 405], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    verifyCsrfToken();
+    validateCsrfToken();
 }
 
 $cliOpts = $isCli ? (getopt('', ['email::', 'password::']) ?: []) : [];

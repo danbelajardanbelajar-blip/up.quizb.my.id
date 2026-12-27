@@ -5,7 +5,7 @@ $path = tempnam(sys_get_temp_dir(), 'quizb-submission-');
 DB::$pdo = new PDO('sqlite:'.$path, null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $schema = [
     'CREATE TABLE users(id INTEGER PRIMARY KEY, total_points INT DEFAULT 0, quizzes_taken INT DEFAULT 0, exam_reference_photo TEXT, exam_reference_updated_at TEXT)',
-    'CREATE TABLE quizzes(id INTEGER PRIMARY KEY, title TEXT, total_questions INT, passing_score INT, require_camera INT, total_attempts INT DEFAULT 0, difficulty TEXT)',
+    'CREATE TABLE quizzes(id INTEGER PRIMARY KEY, title TEXT, total_questions INT, passing_score INT, require_camera INT, is_published INT DEFAULT 1, created_by INT DEFAULT 8, total_attempts INT DEFAULT 0, difficulty TEXT)',
     'CREATE TABLE questions(id INTEGER PRIMARY KEY, quiz_id INT, points INT)',
     'CREATE TABLE options(id INTEGER PRIMARY KEY, question_id INT, is_correct INT)',
     'CREATE TABLE assignments(id INTEGER PRIMARY KEY, quiz_id INT, class_id INT, teacher_id INT, is_active INT, deadline TEXT, require_camera INT DEFAULT 0, require_full_score INT DEFAULT 0)',

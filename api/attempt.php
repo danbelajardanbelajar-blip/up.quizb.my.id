@@ -134,7 +134,7 @@ function attempt_submit(): void {
         $validQuizIds
     )['cnt'] ?? 0);
     $minAllowedQuestions = min($totalQuestionsInQuiz, 5);
-    if ($assignment && isset($assignment['max_questions']) && (int)$assignment['max_questions'] > 0 && $mode !== 'learn') {
+    if (isset($assignment['max_questions']) && (int)$assignment['max_questions'] > 0 && $mode !== 'learn') {
         $minAllowedQuestions = max($minAllowedQuestions, min($totalQuestionsInQuiz, (int)$assignment['max_questions']));
     }
     if (count($questions) < $minAllowedQuestions) {

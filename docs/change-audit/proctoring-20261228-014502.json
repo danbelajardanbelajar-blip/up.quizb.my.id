@@ -1,0 +1,84 @@
+{
+  "recorded_at_wib": "2026-12-28T01:45:02+07:00",
+  "baseline": "2d8f5fc073935b58e455b8f4ca9bfb0a43ac43bc",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "api/attempt.php",
+      "last_write_wib": "2026-12-28T01:44:01+07:00",
+      "sha256": "9478906b0050ca98ebeb829aae23fe1bef0768cda5a9b28cfe82c41e622310fb",
+      "hunks": [
+        {
+          "old_start": 137,
+          "old_count": 1,
+          "new_start": 137,
+          "new_count": 1,
+          "section": "function attempt_submit(): void {"
+        }
+      ]
+    },
+    {
+      "file": "create_reviewer.php",
+      "last_write_wib": "2026-12-28T01:44:01+07:00",
+      "sha256": "0bcf424d532bc6a4b8fe348b07ab5d421cd2db5d4e3c83639c4a73c54fe18b4c",
+      "hunks": [
+        {
+          "old_start": 45,
+          "old_count": 1,
+          "new_start": 45,
+          "new_count": 1,
+          "section": "if (!$isCli) {"
+        }
+      ]
+    },
+    {
+      "file": "tests/assignment-request-fixture.php",
+      "last_write_wib": "2026-12-28T01:44:46+07:00",
+      "sha256": "aa72dd3b37275ed11a2148498994fa98570d79f31ed5ac5eacec8dc7feef5343",
+      "hunks": [
+        {
+          "old_start": 32,
+          "old_count": 0,
+          "new_start": 33,
+          "new_count": 2,
+          "section": "function curl_close(...$args) {}"
+        }
+      ]
+    },
+    {
+      "file": "tests/assignment-submission.php",
+      "last_write_wib": "2026-12-28T01:44:23+07:00",
+      "sha256": "ca2601eee0b23f767f92b733d9922842b1953eb076cf3c0cf7e68b2ab59da11e",
+      "hunks": [
+        {
+          "old_start": 8,
+          "old_count": 1,
+          "new_start": 8,
+          "new_count": 1,
+          "section": "$schema = ["
+        }
+      ]
+    },
+    {
+      "file": "tests/no-snapshot-archive.php",
+      "last_write_wib": "2026-12-28T01:44:23+07:00",
+      "sha256": "febd2bc6f2f5ecea725afb0ccc23b84569ea85f8978f404c241e5c371fe6f506",
+      "hunks": [
+        {
+          "old_start": 20,
+          "old_count": 1,
+          "new_start": 20,
+          "new_count": 1,
+          "section": "DB::$pdo=new PDO('sqlite::memory:');DB::$pdo->setAttribute(PDO::ATTR_ERRMODE,PDO"
+        },
+        {
+          "old_start": 30,
+          "old_count": 0,
+          "new_start": 31,
+          "new_count": 4,
+          "section": "$body['current_question_id']=1;"
+        }
+      ]
+    }
+  ]
+}

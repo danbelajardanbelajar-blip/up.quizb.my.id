@@ -30,6 +30,8 @@ function curl_init($url) { return null; }
 function curl_setopt(...$args) { return true; }
 function curl_exec(...$args) { return ''; }
 function curl_close(...$args) {}
+function recordEventIp(string $entity, int $entityId): void {} // butuh tabel notifikasi MySQL
+function notifyAdminActivity(string $message): void {}
 require __DIR__.'/../api/attempt.php';
 require __DIR__.'/../api/assignment.php';
 require __DIR__.'/../api/proctoring.php';
