@@ -645,3 +645,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-28 01:45:19 WIB] — Deploy perbaikan keamanan dan stabilitas
 - Commit sampai fcc8d63 dipasang di produksi (fast-forward), dengan backup sebelum deploy. Tanpa migrasi database.
 - Verifikasi: beranda dan kuis tamu normal; endpoint privat menolak tanpa login; login Google menolak state palsu dan state yang dipakai ulang; query baru berjalan di skema produksi. Alur setelah login belum diuji dengan akun sungguhan.
+
+
+### [2026-12-28 01:49:20 WIB] — Penghapusan foto acuan wajah dan kebijakan privasi
+- Paket: Foto acuan wajah: resetExamReferencePhoto() mengembalikan gagal bila berkas foto tidak dapat dihapus, sehingga akun tidak dihapus lebih dulu; kebijakan privasi menjelaskan data foto wajah serta izin CAMERA dan VIBRATE; tes baru admin-delete-user-photo. Verifikasi: php -l; git diff --check; admin-delete-user-photo 5/5 (uji izin folder hanya berjalan di Linux, dilewati), reset-photo-access 26, proctoring-state 52, assignment-submission 22/22, no-snapshot-archive, dan test-proctoring-suite lolos.
+- Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261228-014920.json](docs/change-audit/proctoring-20261228-014920.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.

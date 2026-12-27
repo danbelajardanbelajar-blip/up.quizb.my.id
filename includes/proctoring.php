@@ -242,8 +242,9 @@ function resetExamReferencePhoto(int $userId): bool {
 
     if (!empty($user['exam_reference_photo'])) {
         $oldFile = __DIR__ . '/../' . ltrim(str_replace('\\', '/', $user['exam_reference_photo']), '/');
-        if (is_file($oldFile)) {
-            @unlink($oldFile);
+        if (is_file($oldFile) && !@unlink($oldFile)) {
+            error_log('[Proctoring] Gagal menghapus foto acuan user ' . $userId);
+            return false;
         }
     }
 

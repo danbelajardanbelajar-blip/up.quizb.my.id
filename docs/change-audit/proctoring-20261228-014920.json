@@ -1,0 +1,84 @@
+{
+  "recorded_at_wib": "2026-12-28T01:49:20+07:00",
+  "baseline": "b7965fa52cc568214d30c81358e7bacc36ff1487",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "includes/proctoring.php",
+      "last_write_wib": "2026-12-28T01:46:10+07:00",
+      "sha256": "a6b8c6e7e4892246188e8cba1f4a16652cf91977dc8f3899c5d230a19e3c1e40",
+      "hunks": [
+        {
+          "old_start": 245,
+          "old_count": 2,
+          "new_start": 245,
+          "new_count": 3,
+          "section": "function resetExamReferencePhoto(int $userId): bool {"
+        }
+      ]
+    },
+    {
+      "file": "pages/privacy.html",
+      "last_write_wib": "2026-12-28T01:46:10+07:00",
+      "sha256": "d3301fd4a7d248e28a26f825365a6c14079e99502dce5de5d35bef230d307501",
+      "hunks": [
+        {
+          "old_start": 7,
+          "old_count": 1,
+          "new_start": 7,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 31,
+          "old_count": 0,
+          "new_start": 32,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 41,
+          "old_count": 0,
+          "new_start": 43,
+          "new_count": 2,
+          "section": ""
+        },
+        {
+          "old_start": 53,
+          "old_count": 0,
+          "new_start": 57,
+          "new_count": 1,
+          "section": ""
+        },
+        {
+          "old_start": 79,
+          "old_count": 0,
+          "new_start": 84,
+          "new_count": 3,
+          "section": ""
+        },
+        {
+          "old_start": 96,
+          "old_count": 1,
+          "new_start": 103,
+          "new_count": 1,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/admin-delete-user-photo.php",
+      "last_write_wib": "2026-12-26T09:46:53+07:00",
+      "sha256": "639a16f82725fe9329608e97f1e869264b260b7caf4d009497ea058649487b9c",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 61,
+          "section": ""
+        }
+      ]
+    }
+  ]
+}

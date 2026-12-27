@@ -4,7 +4,7 @@
   <div class="text-center mb-10">
     <div class="text-5xl mb-3">🔒</div>
     <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Kebijakan Privasi QuizB</h1>
-    <p class="text-gray-500 dark:text-gray-400 mt-2 text-sm">Terakhir diperbarui: 22 Oktober 2026</p>
+    <p class="text-gray-500 dark:text-gray-400 mt-2 text-sm">Terakhir diperbarui: 26 Desember 2026</p>
   </div>
 
   <div class="space-y-6 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
@@ -29,6 +29,7 @@
         <li><strong>Data Aktivitas Pembelajaran & Kuis:</strong> Riwayat kuis yang dikerjakan, skor, jawaban, waktu penyelesaian, status KKM penugasan kelas, dan keikutsertaan dalam papan peringkat (*Leaderboard*).</li>
         <li><strong>Ruang Kelas & Penugasan (*Classroom*):</strong> Kode kelas, data kelas yang diikuti, pengumpulan tugas kuis, dan pesan komunikasi interaktif antar siswa dan pengajar.</li>
         <li><strong>Informasi Perangkat & Token Notifikasi:</strong> Token registrasi Firebase Cloud Messaging (FCM Device Token) untuk keperluan pengiriman notifikasi kuis tantangan dan tugas baru. Kami juga mencatat data teknis dasar seperti model perangkat dan versi OS untuk optimalisasi performa dan pelaporan bug.</li>
+        <li><strong>Foto Wajah (khusus kuis/tugas berkamera):</strong> Foto acuan wajah diambil saat pertama kali diperlukan dan disimpan di server untuk dipakai kembali pada tugas berkamera berikutnya. Foto verifikasi dikirim ke server untuk dicocokkan dengan foto acuan, lalu tidak disimpan. Kami menyimpan catatan hasil pemeriksaannya, seperti waktu, status, dan tingkat kemiripan.</li>
       </ul>
     </div>
 
@@ -39,6 +40,8 @@
       <ul class="mt-3 space-y-2 list-disc list-inside text-gray-500 dark:text-gray-400">
         <li><code>POST_NOTIFICATIONS</code> (Android 13+): Digunakan secara eksklusif untuk menampilkan pemberitahuan instan saat ada tantangan kuis duel multiplayer baru dari pemain lain, pengumuman tugas kelas dari guru, atau pesan masuk. Pengguna dapat mengubah atau mematikan izin ini kapan saja melalui menu Pengaturan perangkat.</li>
         <li><code>INTERNET</code> & <code>ACCESS_NETWORK_STATE</code>: Digunakan untuk menghubungkan aplikasi secara aman ke server kuis dan memeriksa ketersediaan koneksi data/WiFi.</li>
+        <li><code>CAMERA</code>: Hanya diminta saat pengguna membuka kuis atau tugas yang mewajibkan pengawasan kamera. Izin dapat dicabut kapan saja melalui Pengaturan perangkat, tetapi tugas tersebut tidak dapat dikerjakan tanpa kamera.</li>
+        <li><code>VIBRATE</code>: Digunakan untuk getaran umpan balik jawaban dan notifikasi.</li>
       </ul>
     </div>
 
@@ -51,6 +54,7 @@
         <li>Memfasilitasi fitur duel multiplayer dan sistem notifikasi tantangan secara *real-time*.</li>
         <li>Menghitung skor, peringkat di leaderboard, dan memantau kemajuan belajar siswa bagi pengajar.</li>
         <li>Menjaga keamanan akun dan mencegah kecurangan atau penyalahgunaan platform.</li>
+        <li>Mencocokkan wajah pada tugas berkamera untuk memastikan soal dikerjakan oleh pemilik akun. Pada aplikasi Android, foto berkala selama pengerjaan diproses di perangkat dan tidak diunggah; pada versi web, foto berkala dikirim ke server untuk diperiksa. Foto wajah tidak digunakan untuk iklan.</li>
       </ul>
     </div>
 
@@ -77,6 +81,9 @@
       <p class="mt-2">
         Seluruh transmisi data antara aplikasi seluler dan server kami dienkripsi menggunakan protokol HTTPS/TLS berstandar industri. Penyimpanan lokal di perangkat menggunakan ruang privat aplikasi yang tidak dapat diakses oleh aplikasi lain.
       </p>
+      <p class="mt-2">
+        <strong>Penyimpanan foto acuan wajah:</strong> Foto disimpan sampai direset oleh pengajar atau admin, atau sampai akun dihapus. Foto acuan dapat dilihat oleh pengajar yang mengelola kelas Anda dan oleh admin.
+      </p>
     </div>
 
     <!-- 6. Privasi Pengguna Anak & Siswa -->
@@ -93,7 +100,7 @@
       <p>Anda memiliki hak penuh atas data pribadi Anda:</p>
       <ul class="mt-3 space-y-2 list-disc list-inside text-gray-500 dark:text-gray-400">
         <li><strong>Akses & Pembaruan:</strong> Anda dapat melihat dan memperbarui nama serta kata sandi kapan saja melalui menu Edit Profil di aplikasi.</li>
-        <li><strong>Penghapusan Akun & Data (*Data Deletion Request*):</strong> Sesuai kebijakan Google Play, Anda berhak meminta penghapusan permanen akun beserta seluruh data riwayat kuis, tugas, dan pesan. Untuk mengajukan penghapusan akun, Anda dapat menghubungi kami melalui email ke <a href="mailto:zenhkm@gmail.com" class="text-primary-600 dark:text-primary-400 font-medium underline">zenhkm@gmail.com</a> dengan subjek <em>"Permohonan Hapus Akun QuizB"</em> atau melalui WhatsApp ke <a href="https://wa.me/6285743399595" target="_blank" rel="noopener noreferrer" class="text-primary-600 dark:text-primary-400 font-medium underline">085743399595</a>. Akun dan seluruh data Anda akan dihapus secara permanen dari basis data kami selambat-lambatnya dalam 7 (tujuh) hari kerja.</li>
+        <li><strong>Penghapusan Akun & Data (*Data Deletion Request*):</strong> Sesuai kebijakan Google Play, Anda berhak meminta penghapusan permanen akun beserta seluruh data riwayat kuis, tugas, pesan, dan foto acuan wajah. Untuk mengajukan penghapusan akun, Anda dapat menghubungi kami melalui email ke <a href="mailto:zenhkm@gmail.com" class="text-primary-600 dark:text-primary-400 font-medium underline">zenhkm@gmail.com</a> dengan subjek <em>"Permohonan Hapus Akun QuizB"</em> atau melalui WhatsApp ke <a href="https://wa.me/6285743399595" target="_blank" rel="noopener noreferrer" class="text-primary-600 dark:text-primary-400 font-medium underline">085743399595</a>. Akun dan seluruh data Anda akan dihapus secara permanen dari basis data kami selambat-lambatnya dalam 7 (tujuh) hari kerja.</li>
       </ul>
     </div>
 
