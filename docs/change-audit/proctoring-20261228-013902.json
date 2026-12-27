@@ -1,0 +1,42 @@
+{
+  "recorded_at_wib": "2026-12-28T01:39:02+07:00",
+  "baseline": "032c237b447a5c4933b0cc116ab7227251658f45",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "includes/learn.php",
+      "last_write_wib": "2026-12-28T01:38:12+07:00",
+      "sha256": "d10299f1aee5e502ec95f622ce2ad1d38f20ef26c71a1a8ce6ffecadbe9c2358",
+      "hunks": [
+        {
+          "old_start": 257,
+          "old_count": 1,
+          "new_start": 257,
+          "new_count": 1,
+          "section": "const LEARN_SYSTEM_PROMPT = <<<TXT"
+        },
+        {
+          "old_start": 262,
+          "old_count": 1,
+          "new_start": 262,
+          "new_count": 8,
+          "section": "Aturan wajib:"
+        },
+        {
+          "old_start": 264,
+          "old_count": 2,
+          "new_start": 271,
+          "new_count": 2,
+          "section": "Aturan wajib:"
+        },
+        {
+          "old_start": 266,
+          "old_count": 0,
+          "new_start": 274,
+          "new_count": 1,
+          "section": "Aturan wajib:"
+        }
+      ]
+    }
+  ]
+}
