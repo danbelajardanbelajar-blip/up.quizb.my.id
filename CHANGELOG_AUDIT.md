@@ -630,3 +630,8 @@ Dokumen ini mencatat setiap perubahan, perbaikan bug, dan penguatan keamanan yan
 ### [2026-12-28 01:39:02 WIB] — Prompt soal Mode Learn setingkat olimpiade
 - Paket: Prompt generate soal Mode Learn (LEARN_SYSTEM_PROMPT) diperketat: tingkat olimpiade, panjang pilihan setara dan kunci tidak terpanjang/terpendek, pengecoh dari miskonsepsi, jawaban harus berbeda, soal hitungan berisi angka saja, tanpa petunjuk ke kunci, pembahasan final. Verifikasi: php -l; git diff --check; uji Gemini langsung (gemini-flash-lite-latest, 2 slide contoh, 20 soal): 20/20 lolos normalisasi, kunci terpanjang 7/20 dan terpendek 1/20 (prompt lama: 6/10 dan 2/10). Tidak ada jaminan mutlak dari prompt. tests/learn-flow.php tidak dijalankan karena tidak ada database uji lokal. Belum di-deploy.
 - Manifest waktu penulisan akhir, SHA-256, file dan hunk baris: [proctoring-20261228-013902.json](docs/change-audit/proctoring-20261228-013902.json). Timestamp tidak mengklaim merekonstruksi riwayat edit yang tidak direkam.
+
+
+### [2026-12-28 01:40:07 WIB] — Deploy prompt soal Mode Learn
+- Berkas `includes/learn.php` dari commit 8625bca dipasang di produksi. Tanpa migrasi database.
+- Verifikasi: php -l lolos; SHA-256 berkas sama dengan commit; beranda 200; uji pembuatan soal tanpa menulis database menghasilkan 3/3 soal sah.
