@@ -310,11 +310,154 @@ function learnImageParts(array $slide): array {
     return $parts;
 }
 
+/** Pilihan pendek/angka ("250 kJ", "Hasan") tidak dinilai panjangnya. */
+function learnLengthExempt(array $options): bool {
+    if (max(array_map('mb_strlen', $options)) <= 12) return true;
+    foreach ($options as $o) {
+        if (!preg_match('/^[^\p{L}\d]*\d[\d.,\s]*[\p{L}%°²³\/]{0,12}$/u', $o)) return false;
+    }
+    return true;
+}
+
+/** 'longest'/'shortest' bila kunci dapat ditebak dari panjangnya; null bila aman. */
+function learnKeyLengthIssue(array $options, int $correct): ?string {
+    if (learnLengthExempt($options)) return null;
+    $len = array_map('mb_strlen', $options);
+    $key = $len[$correct];
+    unset($len[$correct]);
+    if ($key >= max($len)) return 'longest';
+    if ($key < min($len)) return 'shortest'; // seri terpendek tidak menonjol; mewajibkannya memunculkan pengecoh ekstrem
+    return null;
+}
+
+function learnRewriteSchema(): array {
+    $variant = ['type' => 'OBJECT', 'properties' => ['longer' => ['type' => 'STRING'], 'shorter' => ['type' => 'STRING']], 'required' => ['longer', 'shorter']];
+    return [
+        'type' => 'OBJECT',
+        'properties' => ['items' => ['type' => 'ARRAY', 'items' => [
+            'type' => 'OBJECT',
+            'properties' => ['no' => ['type' => 'INTEGER'], 'distractors' => ['type' => 'ARRAY', 'items' => $variant]],
+            'required' => ['no', 'distractors'],
+        ]]],
+        'required' => ['items'],
+    ];
+}
+
+const LEARN_REWRITE_SYSTEM_PROMPT = <<<TXT
+Anda adalah editor soal pilihan ganda setingkat olimpiade. Jawaban benar pada soal berikut mudah ditebak dari panjangnya.
+Untuk SETIAP pengecoh, tulis dua versi dengan maksud dan kesalahan konsep yang sama:
+- longer: lebih panjang daripada jawaban benar, sekitar 3 sampai 10 karakter lebih banyak.
+- shorter: lebih pendek daripada jawaban benar, sekitar 3 sampai 10 karakter lebih sedikit.
+Aturan:
+- Urutan distractors harus sama dengan urutan pengecoh yang diberikan, dan jumlahnya tepat 4 per soal.
+- Setiap versi harus tetap SALAH, masuk akal bagi siswa yang belum paham, dan tidak bermakna sama dengan jawaban benar.
+- Gaya bahasa dan struktur kalimat setara dengan jawaban benar. Perpanjang dengan rincian yang wajar, bukan kata pengisi.
+- Jangan menulis huruf A–E, jumlah karakter, atau komentar apa pun. Gunakan bahasa yang sama dengan soal.
+TXT;
+
+function learnBuildRewritePrompt(array $questions): string {
+    $blocks = [];
+    foreach ($questions as $no => $q) {
+        $key = $q['options'][$q['correct_index']];
+        $n = mb_strlen($key);
+        $lines = ['=== SOAL no ' . $no . ' ===', $q['question_text'], 'Jawaban benar (' . $n . ' karakter, JANGAN diubah): ' . $key,
+            'Sasaran panjang: longer ' . ($n + 3) . '–' . ($n + 10) . ' karakter, shorter ' . max(1, $n - 10) . '–' . max(1, $n - 3) . ' karakter.', 'Pengecoh:'];
+        $i = 0;
+        foreach ($q['options'] as $k => $o) {
+            if ($k !== $q['correct_index']) $lines[] = (++$i) . ') ' . $o . ' (' . mb_strlen($o) . ' karakter)';
+        }
+        $blocks[] = implode("\n", $lines);
+    }
+    return implode("\n\n", $blocks);
+}
+
+/**
+ * Pilih satu versi (asli/longer/shorter) untuk tiap pengecoh sehingga kunci tidak terpanjang/terpendek
+ * dan rentang panjangnya sekecil mungkin. Kunci tidak pernah diubah. Null bila tidak ada kombinasi sah.
+ */
+function learnPickBalancedOptions(array $q, array $variants): ?array {
+    $slots = array_values(array_diff(array_keys($q['options']), [$q['correct_index']]));
+    if (count($variants) !== count($slots)) return null;
+    $combos = [$q['options']];
+    foreach ($slots as $i => $slot) {
+        $v = is_array($variants[$i] ?? null) ? $variants[$i] : [];
+        $choices = [$q['options'][$slot]];
+        foreach (['longer', 'shorter'] as $kind) {
+            $t = mb_substr(learnStripOptionLabel(trim((string)($v[$kind] ?? ''))), 0, 500);
+            if ($t !== '') $choices[] = $t;
+        }
+        $next = [];
+        foreach ($combos as $c) foreach ($choices as $t) { $c[$slot] = $t; $next[] = $c; }
+        $combos = $next;
+    }
+    $best = null;
+    $bestScore = PHP_INT_MAX;
+    foreach ($combos as $c) {
+        if (learnKeyLengthIssue($c, $q['correct_index']) !== null) continue;
+        if (count(array_unique(array_map('mb_strtolower', $c))) !== LEARN_OPTION_COUNT) continue;
+        $len = array_map('mb_strlen', $c);
+        $score = max($len) - min($len);
+        if ($score < $bestScore) { $bestScore = $score; $best = $c; }
+    }
+    return $best;
+}
+
+/**
+ * Minta Gemini menulis ulang pengecoh pada soal yang kuncinya terpanjang/terpendek (maks 2 putaran).
+ * Kegagalan di sini tidak membatalkan soal: soal asli tetap dipakai. $remaining = sisa detik.
+ */
+function learnBalanceLengths(array $questions, callable $rewriter, callable $remaining): array {
+    for ($round = 0; $round < 2; $round++) {
+        $bad = array_filter($questions, fn($q) => learnKeyLengthIssue($q['options'], $q['correct_index']) !== null);
+        if (!$bad || $remaining() < 12) break;
+        try {
+            $reply = $rewriter([['text' => learnBuildRewritePrompt($bad)]], min(35, $remaining()));
+        } catch (GeminiException $e) {
+            error_log('[learn] penyeimbangan pilihan gagal: ' . $e->getMessage());
+            break;
+        }
+        $decoded = json_decode(learnStripJsonFence((string)$reply['text']), true);
+        foreach ((array)($decoded['items'] ?? []) as $it) {
+            $no = is_array($it) ? (int)($it['no'] ?? -1) : -1;
+            if (!isset($bad[$no])) continue;
+            $picked = learnPickBalancedOptions($bad[$no], array_values((array)($it['distractors'] ?? [])));
+            if ($picked) $questions[$no]['options'] = $picked;
+        }
+    }
+    return $questions;
+}
+
+/** Acak pilihan dengan kunci di posisi yang paling jarang dipakai. $used = jumlah kunci per posisi 0–4. */
+function learnSpreadKeys(array $questions, array $used): array {
+    foreach ($questions as &$q) {
+        // Pembahasan yang menyebut posisi ("pilihan pertama", "opsi B") akan salah bila pilihan diacak.
+        if (!preg_match('/\b(?:pilihan|opsi|jawaban)\s+(?:pertama|kedua|ketiga|keempat|kelima|[A-E]\b)/ui', $q['explanation'])) {
+            $least = array_keys($used, min($used), true);
+            $target = $least[array_rand($least)];
+            $key = $q['options'][$q['correct_index']];
+            $rest = $q['options'];
+            unset($rest[$q['correct_index']]);
+            $rest = array_values($rest);
+            shuffle($rest);
+            array_splice($rest, $target, 0, [$key]);
+            $q['options'] = $rest;
+            $q['correct_index'] = $target;
+        }
+        $used[$q['correct_index']]++;
+    }
+    unset($q);
+    return $questions;
+}
+
+function learnStripJsonFence(string $text): string {
+    return trim(preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text)));
+}
+
 /**
  * Minta Gemini membuat soal untuk satu slide lalu simpan sebagai draf pending.
  * Draf pending/rejected lama milik slide ini diganti; draf yang sudah disetujui dipertahankan.
  */
-function learnGenerateForSlide(array $material, int $slideId, int $count, ?callable $generator = null): array {
+function learnGenerateForSlide(array $material, int $slideId, int $count, ?callable $generator = null, ?callable $rewriter = null): array {
     $slide = DB::one('SELECT * FROM learn_slides WHERE id = ? AND material_id = ?', [$slideId, (int)$material['id']]);
     if (!$slide) throw new LearnException('Slide tidak ditemukan', 404);
     $count = max(1, min(LEARN_MAX_QUESTIONS_PER_SLIDE, $count));
@@ -343,11 +486,25 @@ function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla
             throw $e;
         }
         $model = $reply['model'] ?? '';
-        $text = trim(preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim((string)$reply['text'])));
-        $fresh = learnNormalizeGenerated(json_decode($text, true), $count - count($questions));
+        $fresh = learnNormalizeGenerated(json_decode(learnStripJsonFence((string)$reply['text']), true), $count - count($questions));
         $questions = array_merge($questions, $fresh);
     }
     if (!$questions) throw new LearnException('Gemini belum menghasilkan soal yang valid untuk slide ini. Coba buat ulang.', 502);
+
+    $rewriter = $rewriter ?? fn(array $p, float $deadline) => geminiGenerate($p, [
+        'system' => LEARN_REWRITE_SYSTEM_PROMPT, 'schema' => learnRewriteSchema(),
+        'temperature' => 0.4, 'max_tokens' => 8192, 'deadline' => $deadline, 'attempt_timeout' => 20,
+    ]);
+    $questions = learnBalanceLengths($questions, $rewriter, fn() => 95 - (microtime(true) - $started));
+    $unbalanced = count(array_filter($questions, fn($q) => learnKeyLengthIssue($q['options'], $q['correct_index']) !== null));
+    if ($unbalanced) error_log('[learn] slide ' . $slideId . ': ' . $unbalanced . ' soal masih dengan kunci terpanjang/terpendek');
+
+    // Ratakan posisi kunci terhadap draf lain pada materi ini (draf yang akan diganti tidak dihitung).
+    $used = array_fill(0, LEARN_OPTION_COUNT, 0);
+    foreach (DB::all("SELECT correct_index FROM learn_question_drafts WHERE material_id = ? AND status <> 'rejected' AND NOT (slide_id = ? AND status <> 'approved' AND question_id IS NULL)", [(int)$material['id'], $slideId]) as $row) {
+        if (isset($used[(int)$row['correct_index']])) $used[(int)$row['correct_index']]++;
+    }
+    $questions = learnSpreadKeys($questions, $used);
 
     DB::execute("DELETE FROM learn_question_drafts WHERE slide_id = ? AND status <> 'approved' AND question_id IS NULL", [$slideId]);
     $order = (int)(DB::one('SELECT COALESCE(MAX(order_num), 0) AS m FROM learn_question_drafts WHERE slide_id = ?', [$slideId])['m'] ?? 0);
@@ -361,7 +518,7 @@ function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla
     }
     DB::execute('UPDATE learn_slides SET question_count = ? WHERE id = ?', [$count, $slideId]);
     $drafts = DB::all('SELECT * FROM learn_question_drafts WHERE slide_id = ? ORDER BY order_num, id', [$slideId]);
-    return ['drafts' => array_map('learnDecodeDraft', $drafts), 'model' => $model, 'generated' => count($questions)];
+    return ['drafts' => array_map('learnDecodeDraft', $drafts), 'model' => $model, 'generated' => count($questions), 'unbalanced' => $unbalanced];
 }
 
 /** Validasi masukan edit draf dari pengajar. */

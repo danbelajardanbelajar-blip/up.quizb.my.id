@@ -228,7 +228,7 @@ function LearnStudio() {
       try {
         const r = await api.post('learn.generate', { material_id: this.material.id, slide_id: s.id, count: Number(s.question_count) || 2 });
         this.replaceSlideDrafts(s.id, r.drafts);
-        if (!quiet) this.showToast(r.generated + ' usulan soal HOTS dibuat untuk slide ' + s.slide_no, 'success', '✨');
+        if (!quiet) this.showToast(r.generated + ' usulan soal HOTS dibuat untuk slide ' + s.slide_no + (r.unbalanced ? '. ' + r.unbalanced + ' soal perlu dicek: panjang kunci masih menonjol' : ''), 'success', '✨');
         return true;
       } catch (e) {
         if (!quiet) this.showToast(e.message, 'error', '❌');

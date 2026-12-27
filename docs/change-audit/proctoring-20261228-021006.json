@@ -1,0 +1,91 @@
+{
+  "recorded_at_wib": "2026-12-28T02:10:06+07:00",
+  "baseline": "7683c153c40eadfbebdb8882bc9af5db44846207",
+  "timestamp_note": "last_write_wib is the final filesystem write time, not a reconstruction of every prior edit",
+  "files": [
+    {
+      "file": "assets/js/learn-studio.v1.js",
+      "last_write_wib": "2026-12-28T02:07:30+07:00",
+      "sha256": "f2260053879f2a31f7e5cfb71cf51b7a567709f0c346f58f3cf67985c5696f65",
+      "hunks": [
+        {
+          "old_start": 231,
+          "old_count": 1,
+          "new_start": 231,
+          "new_count": 1,
+          "section": "function LearnStudio() {"
+        }
+      ]
+    },
+    {
+      "file": "includes/learn.php",
+      "last_write_wib": "2026-12-28T02:09:05+07:00",
+      "sha256": "488292a2d35df0bd413794a18969c6665a68e13ab4b76c65bda9125c85fc252a",
+      "hunks": [
+        {
+          "old_start": 312,
+          "old_count": 0,
+          "new_start": 313,
+          "new_count": 143,
+          "section": "function learnImageParts(array $slide): array {"
+        },
+        {
+          "old_start": 317,
+          "old_count": 1,
+          "new_start": 460,
+          "new_count": 1,
+          "section": "function learnImageParts(array $slide): array {"
+        },
+        {
+          "old_start": 346,
+          "old_count": 2,
+          "new_start": 489,
+          "new_count": 1,
+          "section": "function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla"
+        },
+        {
+          "old_start": 351,
+          "old_count": 0,
+          "new_start": 494,
+          "new_count": 15,
+          "section": "function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla"
+        },
+        {
+          "old_start": 364,
+          "old_count": 1,
+          "new_start": 521,
+          "new_count": 1,
+          "section": "function learnGenerateForSlide(array $material, int $slideId, int $count, ?calla"
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-balance.php",
+      "last_write_wib": "2026-12-28T02:09:05+07:00",
+      "sha256": "96592b960b198d11d36f107aa366572f800a56927d81b0b2c63d8758df940773",
+      "hunks": [
+        {
+          "old_start": 0,
+          "old_count": 0,
+          "new_start": 1,
+          "new_count": 78,
+          "section": ""
+        }
+      ]
+    },
+    {
+      "file": "tests/learn-flow.php",
+      "last_write_wib": "2026-12-28T02:09:05+07:00",
+      "sha256": "defccfc492861a8900ef5ff557d8413e059a624c23638da2166d543d6d2b4841",
+      "hunks": [
+        {
+          "old_start": 101,
+          "old_count": 1,
+          "new_start": 101,
+          "new_count": 2,
+          "section": "$stub = function (array $parts) {"
+        }
+      ]
+    }
+  ]
+}

@@ -98,7 +98,8 @@ $stub = function (array $parts) {
         ['question' => 'Evaluasi strategi konservasi berikut?', 'options' => ['Opsi 1', 'Opsi 2', 'Opsi 3', 'Opsi 4', 'Opsi 5'], 'correct_index' => 4, 'explanation' => 'Opsi 5 tepat.', 'bloom_level' => 'C5'],
     ]])];
 };
-$gen = learnGenerateForSlide($m, $slideIds[1], 2, $stub);
+$noRewrite = fn() => ['text' => '{}'];
+$gen = learnGenerateForSlide($m, $slideIds[1], 2, $stub, $noRewrite);
 check($gen['generated'] === 2 && count($gen['drafts']) === 2 && $gen['drafts'][0]['status'] === 'pending', 'dua draf pending tersimpan');
 DB::execute("INSERT INTO learn_slides (material_id, slide_no, title, body, images, is_selected) VALUES (?, 99, '', '', '[]', 0)", [$mid]);
 $emptyManual = (int)DB::lastId();
